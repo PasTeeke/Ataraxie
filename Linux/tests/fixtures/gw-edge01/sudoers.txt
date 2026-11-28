@@ -1,0 +1,5 @@
+### /etc/sudoers
+Defaults env_reset
+Defaults use_pty
+Defaults logfile="/var/log/sudo.log"
+%sudo ALL=(ALL:ALL) ALL

@@ -1,0 +1,3 @@
+journald_storage	persistent
+var_log_journal	1
+remote_forward	1

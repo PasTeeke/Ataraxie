@@ -1,0 +1,17 @@
+permitrootlogin	yes
+permitemptypasswords	no
+maxauthtries	4
+hostbasedauthentication	no
+ignorerhosts	yes
+x11forwarding	no
+loglevel	VERBOSE
+clientaliveinterval	300
+clientalivecountmax	1
+logingracetime	60
+permituserenvironment	no
+ciphers	aes256-gcm@openssh.com,chacha20-poly1305@openssh.com,aes256-ctr,aes128-cbc
+macs	hmac-sha2-256-etm@openssh.com,hmac-sha2-512-etm@openssh.com,hmac-sha2-512
+kexalgorithms	curve25519-sha256,ecdh-sha2-nistp256,diffie-hellman-group14-sha256
+banner	/etc/issue.net
+allowgroups	ssh-users
+passwordauthentication	no

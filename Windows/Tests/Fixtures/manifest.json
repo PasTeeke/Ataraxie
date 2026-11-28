@@ -1,0 +1,26 @@
+{
+  "SchemaVersion": "1.0",
+  "RunId": "HSF-FIXTURES",
+  "Platform": "Windows",
+  "CollectorVersion": "0.1.0",
+  "Files": [
+    {
+      "Host": "SRV-APP01",
+      "File": "SRV-APP01.json",
+      "Sha256": "0e9d1c49183643a054861905e41c8637657f2b3f5ac88414e911fd75ac3f71be",
+      "CollectedAt": "2026-11-20T09:00:00.0000000Z"
+    },
+    {
+      "Host": "PC-0042",
+      "File": "PC-0042.json",
+      "Sha256": "572d45c70bb77c99411fd8e60bcf2cd5eff2318e26da1e3998af8adfde810832",
+      "CollectedAt": "2026-11-20T09:00:00.0000000Z"
+    },
+    {
+      "Host": "DC01",
+      "File": "DC01.json",
+      "Sha256": "69fcb55c150a1f387bbe81241c93024f094dba644bacf4f331ed6490fd46df30",
+      "CollectedAt": "2026-11-20T09:00:00.0000000Z"
+    }
+  ]
+}

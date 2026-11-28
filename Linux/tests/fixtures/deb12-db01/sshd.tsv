@@ -1,0 +1,4 @@
+permitrootlogin	no
+kbdinteractiveauthentication	no
+usepam	yes
+x11forwarding	yes

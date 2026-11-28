@@ -1,0 +1,1 @@
+BOOT_IMAGE=(hd0,gpt2)/vmlinuz root=/dev/mapper/rhel-root ro audit=1 audit_backlog_limit=8192 crashkernel=1G-4G:192M

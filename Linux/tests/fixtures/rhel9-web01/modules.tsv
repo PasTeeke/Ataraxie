@@ -1,0 +1,10 @@
+dccp	0	1	install /bin/false
+sctp	0	1	install /bin/false
+rds	0	1	install /bin/false
+tipc	0	1	install /bin/false
+cramfs	0	1	install /bin/false
+freevxfs	0	1	install /bin/false
+hfs	0	1	install /bin/false
+hfsplus	0	1	install /bin/false
+jffs2	0	1	install /bin/false
+usb-storage	0	0	install /bin/false

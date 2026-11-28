@@ -1,0 +1,10 @@
+dccp	0	0	insmod /lib/modules/6.1.0/kernel/x.ko
+sctp	0	0	insmod /lib/modules/6.1.0/kernel/x.ko
+rds	0	0	insmod /lib/modules/6.1.0/kernel/x.ko
+tipc	0	0	insmod /lib/modules/6.1.0/kernel/x.ko
+cramfs	0	0	insmod /lib/modules/6.1.0/kernel/x.ko
+freevxfs	0	0	insmod /lib/modules/6.1.0/kernel/x.ko
+hfs	0	0	insmod /lib/modules/6.1.0/kernel/x.ko
+hfsplus	0	0	insmod /lib/modules/6.1.0/kernel/x.ko
+jffs2	0	0	insmod /lib/modules/6.1.0/kernel/x.ko
+usb-storage	0	0	insmod /lib/modules/6.1.0/kernel/x.ko

@@ -1,0 +1,5 @@
+firewalld	active
+ufw_conf	
+nftables_service	inactive
+nft_input_hooks	3
+iptables_rules	0

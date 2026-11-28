@@ -1,0 +1,10 @@
+### /etc/sudoers
+Defaults !visiblepw
+Defaults always_set_home
+Defaults env_reset
+Defaults use_pty
+root ALL=(ALL) ALL
+%wheel ALL=(ALL) ALL
+#includedir /etc/sudoers.d
+### /etc/sudoers.d/ansible
+ansible ALL=(ALL) NOPASSWD: ALL

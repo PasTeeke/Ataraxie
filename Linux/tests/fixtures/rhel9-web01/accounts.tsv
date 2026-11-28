@@ -1,0 +1,6 @@
+root	0	0	/bin/bash	set
+bin	1	1	/sbin/nologin	locked
+alice	1000	1000	/bin/bash	set
+oracle	54321	54321	/bin/bash	set
+backdoor	0	0	/bin/bash	set
+legacy	998	998	/bin/bash	empty

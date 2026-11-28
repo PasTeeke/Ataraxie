@@ -1,0 +1,6 @@
+selinux	Enforcing
+selinux_config	enforcing
+apparmor_enabled	
+aa_enforce	
+aa_complain	
+aa_unconfined	

@@ -1,0 +1,17 @@
+hostname	gw-edge01
+fqdn	gw-edge01.corp.exemple.fr
+os_id	ubuntu
+os_version_id	24.04
+os_pretty	Ubuntu 24.04.3 LTS
+os_id_like	debian
+kernel	6.1.0-28-amd64
+arch	x86_64
+uid	0
+user	root
+collected_at	2026-11-24T08:10:00Z
+collected_epoch	1795600000
+collector_version	0.1.0
+virt	kvm
+init	systemd
+uptime_s	86400
+uid_min	1000

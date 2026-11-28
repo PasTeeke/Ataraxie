@@ -1,0 +1,6 @@
+selinux	absent
+selinux_config	
+apparmor_enabled	Y
+aa_enforce	48
+aa_complain	2
+aa_unconfined	0

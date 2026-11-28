@@ -1,0 +1,17 @@
+hostname	rhel9-web01
+fqdn	rhel9-web01.corp.exemple.fr
+os_id	rhel
+os_version_id	9.4
+os_pretty	Red Hat Enterprise Linux 9.4 (Plow)
+os_id_like	fedora
+kernel	5.14.0-427.el9.x86_64
+arch	x86_64
+uid	0
+user	root
+collected_at	2026-11-24T08:00:00Z
+collected_epoch	1795600000
+collector_version	0.1.0
+virt	kvm
+init	systemd
+uptime_s	86400
+uid_min	1000

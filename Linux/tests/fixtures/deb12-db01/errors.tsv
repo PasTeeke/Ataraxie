@@ -1,0 +1,3 @@
+shadow	/etc/shadow illisible (profil Standard)
+sudoers	/etc/sudoers illisible (profil Standard)
+audit	auditctl exige root : règles lues dans les fichiers lisibles seulement

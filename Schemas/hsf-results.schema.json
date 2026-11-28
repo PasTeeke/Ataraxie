@@ -1,0 +1,670 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hostsecframework.local/schemas/hsf-results-1.0.json",
+  "title": "HostSecFramework - résultats d'audit (results.json), schéma commun Windows et Linux",
+  "description": "Structure commune aux deux outils. Les champs propres à une plateforme (Host, Mission) restent ouverts. Chaque constat porte un verdict séparé par référentiel ; aucun champ ne fusionne les référentiels.",
+  "type": "object",
+  "required": [
+    "SchemaVersion",
+    "Tool",
+    "Run",
+    "Mission",
+    "Summary",
+    "Warnings",
+    "Failures",
+    "Exceptions",
+    "Hosts"
+  ],
+  "properties": {
+    "SchemaVersion": {
+      "const": "1.0"
+    },
+    "Tool": {
+      "type": "object",
+      "required": [
+        "Name",
+        "Platform",
+        "Version",
+        "CatalogVersion",
+        "CatalogSha256",
+        "Rules"
+      ],
+      "properties": {
+        "Name": {
+          "const": "HostSecFramework"
+        },
+        "Platform": {
+          "enum": [
+            "Windows",
+            "Linux"
+          ]
+        },
+        "Version": {
+          "type": "string"
+        },
+        "CatalogVersion": {
+          "type": "string"
+        },
+        "CatalogSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "Rules": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "Run": {
+      "type": "object",
+      "required": [
+        "RunId",
+        "Started",
+        "Ended",
+        "ExecutionProfile",
+        "Mode",
+        "Operator",
+        "Machine",
+        "Controls"
+      ],
+      "properties": {
+        "RunId": {
+          "type": "string",
+          "pattern": "^HSF-"
+        },
+        "Started": {
+          "type": "string"
+        },
+        "Ended": {
+          "type": "string"
+        },
+        "ExecutionProfile": {
+          "enum": [
+            "Standard",
+            "Privileged"
+          ]
+        },
+        "Mode": {
+          "enum": [
+            "Audit",
+            "Offline"
+          ]
+        },
+        "Operator": {
+          "type": "string"
+        },
+        "Machine": {
+          "type": "string"
+        },
+        "Controls": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "Control",
+              "Result"
+            ],
+            "properties": {
+              "Control": {
+                "type": "string"
+              },
+              "Result": {
+                "enum": [
+                  "Pass",
+                  "Warn",
+                  "Fail",
+                  "Acknowledged"
+                ]
+              },
+              "Detail": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "Selection": {
+          "description": "Contrôles retenus pour cette exécution. La sélection restreint l'évaluation, jamais la collecte.",
+          "type": "object",
+          "required": [
+            "Origin",
+            "Partial",
+            "SelectedRules",
+            "CatalogRules",
+            "Categories",
+            "IncludeRules",
+            "ExcludeRules",
+            "MinimumSeverity"
+          ],
+          "properties": {
+            "Origin": {
+              "type": "string"
+            },
+            "Partial": {
+              "type": "boolean"
+            },
+            "SelectedRules": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "CatalogRules": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "Categories": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "IncludeRules": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "ExcludeRules": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "MinimumSeverity": {
+              "enum": [
+                "Critical",
+                "High",
+                "Medium",
+                "Low",
+                "Info"
+              ]
+            },
+            "Description": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "Mission": {
+      "type": "object"
+    },
+    "Summary": {
+      "type": "object",
+      "required": [
+        "Hosts",
+        "Failed",
+        "MaxScore",
+        "AverageCoverage"
+      ],
+      "properties": {
+        "Hosts": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "Failed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "MaxScore": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "AverageCoverage": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        }
+      }
+    },
+    "Warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "Failures": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "Host",
+          "Error"
+        ],
+        "properties": {
+          "Host": {
+            "type": "string"
+          },
+          "Error": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "Exceptions": {
+      "type": "object",
+      "required": [
+        "Valid",
+        "Rejected"
+      ],
+      "properties": {
+        "Valid": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RuleId"
+          }
+        },
+        "Rejected": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "RuleId",
+              "Problems"
+            ],
+            "properties": {
+              "RuleId": {
+                "type": "string"
+              },
+              "Problems": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    "Hosts": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/HostResult"
+      }
+    }
+  },
+  "$defs": {
+    "RuleId": {
+      "type": "string",
+      "pattern": "^HSF-[WL]-[A-Z]+-[0-9]{3}$"
+    },
+    "Index": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 100
+    },
+    "HostResult": {
+      "type": "object",
+      "required": [
+        "Host",
+        "Counts",
+        "Coverage",
+        "ComplianceIndex",
+        "ByReferential",
+        "Scores",
+        "Findings"
+      ],
+      "properties": {
+        "Host": {
+          "type": "object",
+          "required": [
+            "Name",
+            "Role",
+            "Os",
+            "CollectedAt",
+            "CollectedAs",
+            "Elevated",
+            "CollectionErrors"
+          ],
+          "properties": {
+            "Name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "Role": {
+              "type": "string"
+            },
+            "Os": {
+              "type": "string"
+            },
+            "CollectedAt": {
+              "type": "string"
+            },
+            "CollectedAs": {
+              "type": "string"
+            },
+            "Elevated": {
+              "type": "boolean"
+            }
+          }
+        },
+        "Counts": {
+          "type": "object",
+          "required": [
+            "Compliant",
+            "NonCompliant",
+            "Exception",
+            "NotEvaluated",
+            "NotApplicable"
+          ],
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "Coverage": {
+          "type": "object",
+          "required": [
+            "Applicable",
+            "Evaluated",
+            "Percent"
+          ],
+          "properties": {
+            "Applicable": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "Evaluated": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "Percent": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            }
+          }
+        },
+        "ComplianceIndex": {
+          "$ref": "#/$defs/Index"
+        },
+        "ByReferential": {
+          "type": "object",
+          "propertyNames": {
+            "enum": [
+              "ANSSI",
+              "Microsoft",
+              "CIS",
+              "STIG"
+            ]
+          },
+          "additionalProperties": {
+            "type": "object",
+            "required": [
+              "Selected",
+              "Compliant",
+              "NonCompliant",
+              "Index"
+            ],
+            "properties": {
+              "Selected": {
+                "type": "boolean"
+              },
+              "Compliant": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "NonCompliant": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "Index": {
+                "$ref": "#/$defs/Index"
+              }
+            }
+          }
+        },
+        "Scores": {
+          "type": "object",
+          "required": [
+            "Host",
+            "Categories"
+          ],
+          "properties": {
+            "Host": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "Categories": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              }
+            }
+          }
+        },
+        "Findings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Finding"
+          }
+        }
+      }
+    },
+    "Finding": {
+      "type": "object",
+      "required": [
+        "RuleId",
+        "Title",
+        "Category",
+        "Severity",
+        "Points",
+        "Status",
+        "Basis",
+        "Cause",
+        "Observed",
+        "Origin",
+        "Referentials",
+        "Exception",
+        "Remediation"
+      ],
+      "properties": {
+        "RuleId": {
+          "$ref": "#/$defs/RuleId"
+        },
+        "Title": {
+          "type": "string"
+        },
+        "Category": {
+          "type": "string"
+        },
+        "Severity": {
+          "enum": [
+            "Critical",
+            "High",
+            "Medium",
+            "Low",
+            "Info"
+          ]
+        },
+        "Points": {
+          "enum": [
+            0,
+            1,
+            5,
+            15,
+            40
+          ]
+        },
+        "Status": {
+          "enum": [
+            "Compliant",
+            "NonCompliant",
+            "NotApplicable",
+            "NotEvaluated",
+            "Exception"
+          ]
+        },
+        "Basis": {
+          "enum": [
+            "",
+            "Référentiels",
+            "Cible HSF"
+          ]
+        },
+        "Cause": {
+          "type": "string"
+        },
+        "Observed": {
+          "type": "string"
+        },
+        "Origin": {
+          "type": "string"
+        },
+        "HsfExpected": {
+          "type": "string"
+        },
+        "Referentials": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Reference"
+          }
+        },
+        "Exception": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "required": [
+                "Owner",
+                "ApprovedBy",
+                "Justification",
+                "Expires",
+                "State"
+              ],
+              "properties": {
+                "State": {
+                  "type": "string"
+                },
+                "Expires": {
+                  "type": "string"
+                }
+              }
+            }
+          ]
+        },
+        "Remediation": {
+          "type": [
+            "object",
+            "null"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "Status": {
+                "const": "NotEvaluated"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "Cause": {
+                "minLength": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "Status": {
+                "const": "Compliant"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "Points": {
+                "const": 0
+              }
+            }
+          }
+        }
+      ]
+    },
+    "Reference": {
+      "type": "object",
+      "required": [
+        "Source",
+        "Doc",
+        "Id",
+        "Title",
+        "Nature",
+        "Precision",
+        "Level",
+        "Expected",
+        "Verdict",
+        "Reason",
+        "Selected"
+      ],
+      "properties": {
+        "Source": {
+          "enum": [
+            "ANSSI",
+            "Microsoft",
+            "CIS",
+            "STIG"
+          ]
+        },
+        "Doc": {
+          "type": "string"
+        },
+        "Id": {
+          "type": "string"
+        },
+        "Title": {
+          "type": "string"
+        },
+        "Nature": {
+          "enum": [
+            "Recommandation",
+            "AvisEditeur",
+            "BonnePratique",
+            "ExigenceReglementaire"
+          ]
+        },
+        "Precision": {
+          "enum": [
+            "Exacte",
+            "Thematique"
+          ]
+        },
+        "Level": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "Expected": {
+          "type": "string"
+        },
+        "Verdict": {
+          "enum": [
+            "",
+            "Compliant",
+            "NonCompliant",
+            "NotApplicable"
+          ]
+        },
+        "Reason": {
+          "type": "string"
+        },
+        "Selected": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

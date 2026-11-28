@@ -1,0 +1,16 @@
+permitrootlogin	no
+permitemptypasswords	no
+maxauthtries	3
+hostbasedauthentication	no
+ignorerhosts	yes
+x11forwarding	no
+loglevel	INFO
+clientaliveinterval	300
+clientalivecountmax	3
+logingracetime	30
+permituserenvironment	no
+ciphers	chacha20-poly1305@openssh.com,aes256-gcm@openssh.com
+macs	hmac-sha2-512-etm@openssh.com
+kexalgorithms	sntrup761x25519-sha512@openssh.com,curve25519-sha256
+banner	none
+passwordauthentication	yes

@@ -1,0 +1,4 @@
+root	0	0	/bin/bash	unreadable
+www-data	33	33	/usr/sbin/nologin	unreadable
+postgres	105	110	/bin/bash	unreadable
+bob	1000	1000	/bin/bash	unreadable

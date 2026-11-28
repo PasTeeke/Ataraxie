@@ -1,0 +1,5 @@
+/etc/passwd	644	0	0
+/etc/group	644	0	0
+/etc/shadow	640	0	42
+/etc/gshadow	640	0	42
+/boot/grub/grub.cfg	444	0	0
