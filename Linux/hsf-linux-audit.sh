@@ -61,6 +61,8 @@ Options :
   -s, --from-snapshot DOSSIER         Évalue des instantanés déjà collectés.
       --collect-only                  Collecte sans évaluer.
   -r, --referentials LISTE            ANSSI,CIS,STIG (sinon ceux de la mission, sinon les trois).
+      --role server|workstation       Rôle des hôtes (sinon fiche de mission, sinon détection :
+                                      environnement graphique = poste). Demandé en lancement local.
       --quick                         Saute la recherche des répertoires inscriptibles par tous.
       --ack-untrusted-host            Acquitte le profil privilégié hors des postes approuvés.
       --verify-log FICHIER            Vérifie la chaîne d'un journal journal.jsonl.
@@ -87,6 +89,15 @@ c_clean() { tr -d '\r' | tr '\t\n' '  ' | sed 's/[[:space:]]*$//'; }
 c_err() { printf '%s\t%s\n' "$1" "$(printf '%s' "$2" | c_clean)" >> "$C_DIR/errors.tsv"; }
 c_osr() { sed -n "s/^$1=//p" /etc/os-release 2>/dev/null | head -n1 | tr -d '"' | c_clean; }
 c_have() { command -v "$1" >/dev/null 2>&1; }
+c_graphical() {
+    # Nom du gestionnaire de session graphique installé, ou rien : sert à distinguer un poste d'un serveur.
+    local b d
+    for b in gdm3 gdm lightdm sddm lxdm xdm slim; do
+        for d in /usr/sbin /usr/bin; do [ -x "$d/$b" ] && { printf '%s\n' "$b"; return 0; }; done
+    done
+    [ -L /etc/systemd/system/display-manager.service ] && { printf 'display-manager.service\n'; return 0; }
+    return 1
+}
 
 c_sshd_parse() {
     # Lecture des fichiers sshd_config quand « sshd -T » est impossible : première valeur trouvée,
@@ -148,6 +159,7 @@ hsf_collect() {
         printf 'virt\t%s\n' "$( (systemd-detect-virt 2>/dev/null || echo inconnu) | c_clean)"
         if [ -d /run/systemd/system ]; then printf 'init\tsystemd\n'; else printf 'init\tautre\n'; fi
         printf 'uptime_s\t%s\n' "$(cut -d. -f1 /proc/uptime 2>/dev/null)"
+        if v=$(c_graphical); then printf 'graphical\t1\ngraphical_source\t%s\n' "$v"; else printf 'graphical\t0\n'; fi
     } > "$C_DIR/facts.tsv"
 
     # --- Paramètres du noyau (lus dans /proc/sys)
@@ -514,7 +526,7 @@ declare -A M
 mission_load() {
     M[CLIENT]='NonRenseigne'; M[MISSION_REFERENCE]='SansMission'; M[MANDATE]=''; M[START_DATE]=''; M[END_DATE]=''
     M[AUTHORIZED_PROFILE]='standard'; M[AUTHORIZATION_PRIVILEGED]=''; M[SCOPE_HOSTS]='*'; M[REFERENTIALS]='ANSSI,CIS,STIG'
-    M[ANSSI_LEVEL]='intermediaire'; M[CIS_LEVEL]='1'; M[HOST_ROLE]='server'; M[MAX_DAYS_SINCE_UPDATE]='45'
+    M[ANSSI_LEVEL]='intermediaire'; M[CIS_LEVEL]='1'; M[HOST_ROLE]='auto'; M[MAX_DAYS_SINCE_UPDATE]='45'
     M[TRUSTED_HOSTS]=''; M[PAW_ENFORCEMENT]='warn'; M[EXCEPTIONS_FILE]=''; M[ROUTER_HOSTS]=''; M[WORKSTATION_HOSTS]=''
     M[LOADED]=0; M[PATH]=''
     local file=$1 line key val
@@ -538,6 +550,8 @@ mission_load() {
     [[ ${M[AUTHORIZED_PROFILE]} =~ ^(standard|privileged)$ ]] || die HSF.CONF.013 "AUTHORIZED_PROFILE : standard ou privileged"
     [[ ${M[ANSSI_LEVEL]} =~ ^(minimal|intermediaire|renforce|eleve)$ ]] || die HSF.CONF.015 "ANSSI_LEVEL : minimal, intermediaire, renforce ou eleve"
     [[ ${M[CIS_LEVEL]} =~ ^[12]$ ]] || die HSF.CONF.016 "CIS_LEVEL : 1 ou 2"
+    M[HOST_ROLE]=$(lower "${M[HOST_ROLE]}")
+    [[ ${M[HOST_ROLE]} =~ ^(auto|server|workstation)$ ]] || die HSF.CONF.018 "HOST_ROLE : auto, server ou workstation"
     is_int "${M[MAX_DAYS_SINCE_UPDATE]}" || die HSF.CONF.017 "MAX_DAYS_SINCE_UPDATE doit être un entier"
     M[LOADED]=1; M[PATH]=$(readlink -f "$file")
 }
@@ -757,8 +771,13 @@ snapshot_load() {
         sles|sled) H_DISTRO="sle$major" ;;
     esac
     H_NAME=${F[hostname]:-inconnu}
-    H_ROLE=${M[HOST_ROLE]}
-    match_any "$H_NAME" "${M[WORKSTATION_HOSTS]}" && H_ROLE=workstation
+    # Ordre : rôle déclaré (option ou réponse), fiche de mission, détection, serveur par défaut.
+    if [ -n "${ROLE_OPT:-}" ]; then H_ROLE=$ROLE_OPT; H_ROLE_ORIGIN=$ROLE_OPT_ORIGIN
+    elif match_any "$H_NAME" "${M[WORKSTATION_HOSTS]}"; then H_ROLE=workstation; H_ROLE_ORIGIN='Fiche de mission (WORKSTATION_HOSTS)'
+    elif [ "${M[HOST_ROLE]}" != auto ]; then H_ROLE=${M[HOST_ROLE]}; H_ROLE_ORIGIN='Fiche de mission (HOST_ROLE)'
+    elif [ "${F[graphical]:-}" = 1 ]; then H_ROLE=workstation; H_ROLE_ORIGIN="Détection : environnement graphique (${F[graphical_source]:-inconnu})"
+    elif [ "${F[graphical]:-}" = 0 ]; then H_ROLE=server; H_ROLE_ORIGIN='Détection : aucun environnement graphique'
+    else H_ROLE=server; H_ROLE_ORIGIN="Par défaut : instantané sans information sur l'environnement graphique"; fi
     H_ROOT=0; [ "${F[uid]:-1}" = 0 ] && H_ROOT=1
 }
 
@@ -1267,7 +1286,7 @@ evaluate_host() {
     done
     local errs
     errs=$(awk -F'\t' 'NF>=1 && $1!="" {printf "%s\"%s\":%s", (n++?",":""), $1, "true"}' "$SNAP/errors.tsv" 2>/dev/null)
-    HOST_JSON="{\"Host\":{\"Name\":$(json_esc "$H_NAME"),\"Fqdn\":$(json_esc "${F[fqdn]:-}"),\"Role\":$(json_esc "$H_ROLE"),\"Family\":$(json_esc "$H_FAMILY"),\"DistroKey\":$(json_esc "$H_DISTRO"),\"Os\":$(json_esc "${F[os_pretty]:-}"),\"Kernel\":$(json_esc "${F[kernel]:-}"),\"Virtualization\":$(json_esc "${F[virt]:-}"),\"CollectedAt\":$(json_esc "${F[collected_at]:-}"),\"CollectedAs\":$(json_esc "${F[user]:-}"),\"Elevated\":$( [ "$H_ROOT" = 1 ] && echo true || echo false),\"CollectionErrors\":{${errs}}},\"Counts\":{\"Compliant\":$n_c,\"NonCompliant\":$n_nc,\"Exception\":$n_exc,\"NotEvaluated\":$n_ne,\"NotApplicable\":$n_na},\"Coverage\":{\"Applicable\":$applicable,\"Evaluated\":$evaluated,\"Percent\":$coverage},\"ComplianceIndex\":$compliance,\"ByReferential\":{${byref}},\"Scores\":{\"Host\":$score,\"Categories\":{${cats}}},\"Findings\":[${findings}]}"
+    HOST_JSON="{\"Host\":{\"Name\":$(json_esc "$H_NAME"),\"Fqdn\":$(json_esc "${F[fqdn]:-}"),\"Role\":$(json_esc "$H_ROLE"),\"RoleOrigin\":$(json_esc "$H_ROLE_ORIGIN"),\"Family\":$(json_esc "$H_FAMILY"),\"DistroKey\":$(json_esc "$H_DISTRO"),\"Os\":$(json_esc "${F[os_pretty]:-}"),\"Kernel\":$(json_esc "${F[kernel]:-}"),\"Virtualization\":$(json_esc "${F[virt]:-}"),\"CollectedAt\":$(json_esc "${F[collected_at]:-}"),\"CollectedAs\":$(json_esc "${F[user]:-}"),\"Elevated\":$( [ "$H_ROOT" = 1 ] && echo true || echo false),\"CollectionErrors\":{${errs}}},\"Counts\":{\"Compliant\":$n_c,\"NonCompliant\":$n_nc,\"Exception\":$n_exc,\"NotEvaluated\":$n_ne,\"NotApplicable\":$n_na},\"Coverage\":{\"Applicable\":$applicable,\"Evaluated\":$evaluated,\"Percent\":$coverage},\"ComplianceIndex\":$compliance,\"ByReferential\":{${byref}},\"Scores\":{\"Host\":$score,\"Categories\":{${cats}}},\"Findings\":[${findings}]}"
     H_SCORE=$score; H_COVERAGE=$coverage; H_NC=$n_nc; H_NE=$n_ne
     SUMMARY_ROWS+="<tr><td><a href=\"#h-$(html_esc "$H_NAME")\">$(html_esc "$H_NAME")</a></td><td>$(html_esc "${F[os_pretty]:-}")</td><td>$H_ROLE</td><td class=\"num\">$score</td><td class=\"num\">$coverage %</td>$bhtml<td class=\"num\">$n_nc</td><td class=\"num\">$n_ne</td></tr>"
     local sect="<section id=\"h-$(html_esc "$H_NAME")\"><h2>$(html_esc "$H_NAME") <span class=\"pill\">$(html_esc "${F[os_pretty]:-}")</span> <span class=\"pill\">score $score</span></h2><p><small>Clé de distribution ${H_DISTRO:-aucune} · famille $H_FAMILY · noyau $(html_esc "${F[kernel]:-}") · collecté le $(html_esc "${F[collected_at]:-}") par $(html_esc "${F[user]:-}") (root : $H_ROOT)</small></p>"
@@ -1470,6 +1489,14 @@ wizard() {
                    privileged 'Privilégié : root, fiche de mission et autorisation écrite obligatoires') || ui_abort ;;
     esac
 
+    # Rôle de ce système (audit local) : la détection sert de réponse par défaut.
+    if [ "$action" = local ] && [ "$collect_only" != 1 ]; then
+        local det=server; c_graphical >/dev/null && det=workstation
+        role=$(ui_menu "$t" "Rôle de ce système (détecté : $( [ "$det" = workstation ] && echo 'poste, environnement graphique présent' || echo 'serveur, aucun environnement graphique'))" "${role:-$det}" \
+                   workstation 'Poste de travail' \
+                   server 'Serveur') || ui_abort
+    fi
+
     # Fiche de mission
     while :; do
         v=$(ui_input "$t" "Fiche de mission (chemin)$( [ "$profile" = privileged ] && echo ' : obligatoire en profil Privilégié' || echo ' : facultative')" "$mission_file") || ui_abort
@@ -1524,7 +1551,7 @@ Acquitter et continuer ?" n; then ack=1; ack_via=assistant; else ui_abort; fi
             v=$(ui_checklist "$t" "Référentiels retenus pour le statut des règles.
 Les verdicts des référentiels non retenus restent visibles dans les résultats." \
                 ANSSI "ANSSI-BP-028 v2.0 (niveau visé par la mission : ${M[ANSSI_LEVEL]})" "$(ui_onoff ANSSI "$cur")" \
-                CIS "CIS Benchmarks (niveau L${M[CIS_LEVEL]}, rôle ${M[HOST_ROLE]})" "$(ui_onoff CIS "$cur")" \
+                CIS "CIS Benchmarks (niveau L${M[CIS_LEVEL]}, rôle ${M[HOST_ROLE]/auto/détecté par hôte})" "$(ui_onoff CIS "$cur")" \
                 STIG 'DISA STIG' "$(ui_onoff STIG "$cur")") || ui_abort
             [ -n "$v" ] && { referentials=$v; break; }
             ui_msg "$t" 'Cocher au moins un référentiel.'
@@ -1592,6 +1619,7 @@ Les verdicts des référentiels non retenus restent visibles dans les résultats
     [ -n "$ssh_port" ] && a+=(--ssh-port "$ssh_port")
     [ "$use_sudo" = 1 ] && a+=(--sudo)
     [ -n "$from_snapshot" ] && a+=(-s "$from_snapshot")
+    [ -n "$role" ] && a+=(--role "$role")
     [ "$collect_only" = 1 ] && a+=(--collect-only)
     if [ "$collect_only" != 1 ]; then
         a+=(-r "$referentials")
@@ -1647,7 +1675,7 @@ $cmd"
 main() {
     local profile=standard mission_file='' exc_file='' outdir='' hosts='' hosts_file='' ssh_user='' identity='' ssh_port='' use_sudo=0
     local from_snapshot='' collect_only=0 referentials='' quick=0 ack=0 verify='' nohtml=0 collect_stdout=0 lists=''
-    local interactive=0 ui_mode='' sel_file='' save_sel='' cats='' rules='' excl='' minsev='' cli_sel=0 ack_via=option
+    local role='' interactive=0 ui_mode='' sel_file='' save_sel='' cats='' rules='' excl='' minsev='' cli_sel=0 ack_via=option
     while [ $# -gt 0 ]; do
         case "$1" in
             -p|--profile) profile=$(lower "$2"); shift 2 ;;
@@ -1663,6 +1691,7 @@ main() {
             -s|--from-snapshot) from_snapshot=$2; shift 2 ;;
             --collect-only) collect_only=1; shift ;;
             -r|--referentials) referentials=$2; shift 2 ;;
+            --role) role=$(lower "$2"); shift 2 ;;
             --quick) quick=1; shift ;;
             --ack-untrusted-host) ack=1; shift ;;
             --verify-log) verify=$2; shift 2 ;;
@@ -1718,6 +1747,9 @@ main() {
         sel_origin='Assistant interactif'
     fi
     mission_load "$mission_file"
+    [[ $role =~ ^(|server|workstation)$ ]] || die HSF.CONF.019 "--role : server ou workstation"
+    ROLE_OPT=$role; ROLE_OPT_ORIGIN='Option --role'
+    [ "$interactive" = 1 ] && [ -n "$role" ] && ROLE_OPT_ORIGIN="Déclaré par l'opérateur"
     SELECTED=$(list_norm "${referentials:-${M[REFERENTIALS]}}")
     local r_sel; local -a r_arr=()
     IFS=',' read -r -a r_arr <<< "$SELECTED"
@@ -1755,6 +1787,21 @@ main() {
             [ "$ack" = 1 ] || die HSF.CORE.007 "$me n'est pas un poste d'administration approuvé : relancer avec --ack-untrusted-host après accord écrit du client."
             warnings+=("Profil privilégié exécuté depuis $me, hors postes approuvés, avec acquittement$( [ "$ack_via" = assistant ] && echo ' (assistant interactif)'). Changer les secrets du compte utilisé en fin de mission.")
         fi
+    fi
+    # Lancement local de base dans un terminal : le rôle est demandé, la détection sert de réponse par défaut.
+    if [ -z "$role" ] && [ "$interactive" != 1 ] && [ "$remote" = 0 ] && [ -z "$from_snapshot" ] && [ "$collect_only" != 1 ] \
+        && [ "${M[LOADED]}" != 1 ] && [ -t 2 ] && { : < /dev/tty; } 2>/dev/null; then
+        local gui det=2 ans; gui=$(c_graphical) && det=1
+        say "Rôle de cette machine ($( [ "$det" = 1 ] && echo "environnement graphique détecté ($gui) : poste de travail" || echo 'aucun environnement graphique détecté : serveur')) :"
+        say "  1) Poste de travail"
+        say "  2) Serveur"
+        while :; do
+            printf 'Choix [%s] : ' "$det" >&2
+            read -r ans < /dev/tty || ans=''
+            ans=${ans:-$det}
+            case "$ans" in 1) role=workstation; break ;; 2) role=server; break ;; esac
+        done
+        ROLE_OPT=$role; ROLE_OPT_ORIGIN="Déclaré par l'opérateur"
     fi
     # Intégrité du paquet (avertissement)
     local manifest="$HSF_ROOT/../HSF.sha256"
@@ -1921,7 +1968,7 @@ EOF
         printf '<section><h2>Synthèse</h2><table class="kv">'
         printf '<tr><td>Hôtes évalués</td><td>%s</td></tr><tr><td>Hôtes non collectés</td><td>%s</td></tr>' "$nh" "$failed"
         printf '<tr><td>Score de risque le plus élevé (0 à 100)</td><td>%s</td></tr><tr><td>Couverture moyenne</td><td>%s %%</td></tr>' "$maxscore" "$avgcov"
-        printf '<tr><td>Référentiels retenus pour le statut</td><td>%s</td></tr><tr><td>Niveau ANSSI visé / niveau CIS</td><td>%s / L%s (rôle %s)</td></tr>' "$(html_esc "$SELECTED")" "${M[ANSSI_LEVEL]}" "${M[CIS_LEVEL]}" "${M[HOST_ROLE]}"
+        printf '<tr><td>Référentiels retenus pour le statut</td><td>%s</td></tr><tr><td>Niveau ANSSI visé / niveau CIS</td><td>%s / L%s (rôle %s)</td></tr>' "$(html_esc "$SELECTED")" "${M[ANSSI_LEVEL]}" "${M[CIS_LEVEL]}" "${M[HOST_ROLE]/auto/détecté par hôte}"
         printf '<tr><td>Contrôles évalués</td><td>%s</td></tr>' "$( selection_partial && printf '<b>Sélection partielle</b> : %s règles sur %s (%s)' "${#SEL_IDX[@]}" "${#R_ID[@]}" "$(html_esc "$(selection_desc)")" || printf 'Toutes les règles du catalogue (%s)' "${#R_ID[@]}")"
         printf '<tr><td>Catalogue</td><td>%s règles, version %s, SHA-256 %s</td></tr><tr><td>Exécution</td><td>%s, RunId %s</td></tr></table>' "${#R_ID[@]}" "${HSF_CATALOG_VERSION:-}" "$sha" "$(html_esc "$operator")" "$RUN_ID"
         printf '<h3>Indice de conformité par référentiel</h3><p><small>Chaque référentiel est évalué séparément, avec ses propres valeurs attendues et, pour le CIS et le STIG, la numérotation propre à chaque distribution. Les indices ne sont jamais fusionnés et ne valent pas certification.</small></p>'

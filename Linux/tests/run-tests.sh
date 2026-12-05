@@ -177,6 +177,34 @@ EOF
 (cd "$WORK/cwd" && PATH="$WORK/bin:$PATH" "$AUDIT" -p privileged -m "$HERE/mission.test.conf" -H srv-a --ack-untrusted-host --quick --category SSH -o "$WORK/glob" >/dev/null 2>&1)
 expect "motif de périmètre non développé par le shell" "$(jq_py "$WORK/glob/results.json" "print(d['Summary']['Hosts'], len(d['Failures']))")" "1 0"
 
+echo "== Rôle de l'hôte (poste ou serveur)"
+role() { jq_py "$1" "h=[x for x in d['Hosts'] if x['Host']['Name']=='$2'][0]['Host']; print(h['Role'], '|', h.get('RoleOrigin',''))"; }
+# Copie d'un instantané de test avec le fait « graphical » ajouté et le manifeste recalculé.
+mkdir -p "$WORK/gui"; cp -r "$HERE/fixtures/gw-edge01" "$WORK/gui/"
+printf 'graphical\t1\ngraphical_source\tgdm3\n' >> "$WORK/gui/gw-edge01/facts.tsv"
+(cd "$WORK/gui/gw-edge01" && sha256sum $(awk '{print $2}' manifest.sha256) > manifest.sha256.new && mv manifest.sha256.new manifest.sha256)
+"$AUDIT" -s "$HERE/fixtures" -o "$WORK/role-none" >/dev/null 2>&1
+expect "sans fiche ni détection : serveur par défaut" "$(role "$WORK/role-none/results.json" gw-edge01)" "server | Par défaut : instantané sans information sur l'environnement graphique"
+"$AUDIT" -s "$WORK/gui" -o "$WORK/role-gui" >/dev/null 2>&1
+expect "environnement graphique détecté : poste" "$(role "$WORK/role-gui/results.json" gw-edge01)" "workstation | Détection : environnement graphique (gdm3)"
+expect "poste : référence CIS L2 hors niveau L1" "$(finding "$WORK/role-gui/results.json" gw-edge01 HSF-L-FS-008 Referentials.CIS.Verdict)" NotApplicable
+"$AUDIT" -s "$WORK/gui" --role server -o "$WORK/role-forced" >/dev/null 2>&1
+expect "--role server l'emporte sur la détection" "$(role "$WORK/role-forced/results.json" gw-edge01)" "server | Option --role"
+expect "serveur : référence CIS L1 évaluée" "$(finding "$WORK/role-forced/results.json" gw-edge01 HSF-L-FS-008 Referentials.CIS.Verdict)" Compliant
+"$AUDIT" -s "$WORK/gui" -m "$HERE/mission.test.conf" -o "$WORK/role-mission" >/dev/null 2>&1
+expect "HOST_ROLE de la fiche l'emporte sur la détection" "$(role "$WORK/role-mission/results.json" gw-edge01)" "server | Fiche de mission (HOST_ROLE)"
+out=$("$AUDIT" -s "$WORK/gui" --role routeur -o "$WORK/role-bad" 2>&1)
+[[ $out == *HSF.CONF.019* ]] && ok "--role invalide refusé (HSF.CONF.019)" || ko "--role invalide refusé (HSF.CONF.019)"
+"$AUDIT" --collect-only --quick -o "$WORK/role-collect" < /dev/null >/dev/null 2>&1
+check "collecte : fait graphical relevé" bash -c "grep -qE '^graphical	[01]$' '$WORK'/role-collect/snapshot/*/facts.tsv"
+if command -v script >/dev/null 2>&1; then
+    printf '1\n' | timeout 300 script -qec "$AUDIT --quick --no-html -o $WORK/role-ask" /dev/null > "$WORK/role-ask.out" 2>&1
+    check "lancement local en terminal : rôle demandé" grep -q 'Rôle de cette machine' "$WORK/role-ask.out"
+    expect "réponse « poste » retenue" "$(jq_py "$WORK/role-ask/results.json" "print(d['Hosts'][0]['Host']['Role'], '|', d['Hosts'][0]['Host']['RoleOrigin'])" 2>/dev/null)" "workstation | Déclaré par l'opérateur"
+else
+    printf '  [IGNORÉ] question du rôle : commande script (util-linux) absente\n'
+fi
+
 echo "== Assistant interactif (menus texte, terminal simulé)"
 out=$(setsid "$AUDIT" -I -o "$WORK/notty" < /dev/null 2>&1); sleep 1
 [[ $out == *HSF.CORE.013* ]] && ok "assistant refusé sans terminal" || ko "assistant refusé sans terminal"
@@ -202,6 +230,10 @@ if command -v script >/dev/null 2>&1; then
     wiz 2 "$HERE/mission.test.conf" srv-a '' '' n o '' a 1 '' '' n '' n "$WORK/wiz3" 1
     expect "assistant SSH : profil privilégié, catégorie SSH" "$(jq_py "$WORK/wiz3/results.json" "print(d['Run']['ExecutionProfile'], d['Run']['Selection']['Categories'])" 2>/dev/null)" "Privileged ['SSH']"
     check "assistant SSH : acquittement journalisé" grep -q 'avec acquittement (assistant interactif)' "$WORK/wiz3/journal.jsonl"
+    # Audit local : rôle demandé (poste), recherche des répertoires inscriptibles sautée.
+    wiz 1 1 1 '' '' '' '' '' '' n "$WORK/wiz4" 1
+    expect "assistant local : rôle « poste » retenu" "$(jq_py "$WORK/wiz4/results.json" "h=d['Hosts'][0]['Host']; print(h['Role'], '|', h['RoleOrigin'])" 2>/dev/null)" "workstation | Déclaré par l'opérateur"
+    check "assistant local : --role dans la commande équivalente" grep -q -- '--role workstation' "$WORK/wiz.out"
     # Refus de l'acquittement : arrêt.
     wiz 2 "$HERE/mission.test.conf" srv-a '' '' n n
     check "assistant SSH : refus de l'acquittement, arrêt" grep -q 'Assistant abandonné' "$WORK/wiz.out"

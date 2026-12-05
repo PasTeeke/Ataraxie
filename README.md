@@ -31,7 +31,7 @@ par défaut. Il n'a besoin ni de fiche de mission ni de choix préalable :
 | Référentiels retenus | ANSSI, Microsoft Security Baseline, CIS | ANSSI-BP-028, CIS, DISA STIG |
 | Niveau ANSSI | Intermédiaire | Intermédiaire |
 | Niveau CIS | L1 | L1 |
-| Rôle | Détecté (serveur membre, contrôleur de domaine ou poste) | Serveur |
+| Rôle | Détecté (serveur membre, contrôleur de domaine ou poste) | Demandé au lancement, détecté sinon (poste ou serveur) |
 | Âge maximal des correctifs (cible HSF) | 45 jours | 45 jours |
 
 ```powershell
@@ -45,6 +45,30 @@ par défaut. Il n'a besoin ni de fiche de mission ni de choix préalable :
 Ce mode lit la configuration et produit le rapport sans rien modifier. Le rapport signale qu'aucune fiche de
 mission n'est rattachée. Pour viser un autre niveau ou d'autres référentiels, on passe par `-Referential` /
 `-r` ou par une fiche de mission (section 3).
+
+### Poste ou serveur
+
+Un poste et un serveur ne se durcissent pas de la même façon, et l'outil évalue chaque machine selon son
+rôle.
+
+Sous Windows, le rôle se lit dans le système : poste, serveur membre ou contrôleur de domaine. Chaque règle
+et chaque référence indique les rôles qu'elle vise ; une règle qui ne vise pas le rôle de la machine donne
+NotApplicable, avec la raison. La valeur attendue peut aussi changer : Credential Guard doit tourner sur un
+poste ou un serveur membre, et rester désactivé sur un contrôleur de domaine.
+
+Sous Linux, le rôle se décide dans cet ordre :
+
+1. l'option `--role server` ou `--role workstation`, ou la réponse donnée au lancement ;
+2. la fiche de mission (`WORKSTATION_HOSTS`, puis `HOST_ROLE`) ;
+3. la détection : une machine où un gestionnaire de session graphique est installé (gdm, lightdm, sddm…)
+   est un poste, les autres sont des serveurs.
+
+Lancé en local dans un terminal, sans option ni fiche de mission, l'outil demande le rôle et propose le rôle
+détecté comme réponse par défaut. En collecte SSH, en réévaluation hors ligne ou sans terminal, il ne pose
+pas de question et applique l'ordre ci-dessus. Le rôle retenu et son origine figurent dans `results.json`
+(`Host.Role`, `Host.RoleOrigin`). Sous Linux, le rôle choisit le niveau des recommandations CIS dont le
+benchmark distingue les deux profils : une recommandation de niveau 1 pour un serveur peut être de niveau 2
+pour un poste.
 
 ### Windows (PowerShell 5.1 ou 7.2+)
 
@@ -196,8 +220,8 @@ dates, profil autorisé, référence d'autorisation, périmètre (motifs d'hôte
 ANSSI visé, niveaux CIS, seuils et postes d'administration approuvés.
 
 La fiche Windows décrit en plus le tiering (tier par motif d'hôte, principaux Tier 0 supplémentaires) et
-les administrateurs locaux autorisés pour chaque tier. La fiche Linux indique le rôle CIS par défaut
-(`server` ou `workstation`) et les hôtes où le routage IP est légitime. Elle est lue comme une donnée et
+les administrateurs locaux autorisés pour chaque tier. La fiche Linux indique le rôle par défaut
+(`auto`, `server` ou `workstation`), les hôtes à traiter comme postes et ceux où le routage IP est légitime. Elle est lue comme une donnée et
 n'est jamais exécutée.
 
 ## 4. Comment les référentiels restent séparés
@@ -372,7 +396,7 @@ Côté Linux :
 bash Linux/tests/run-tests.sh
 ```
 
-La suite compte 84 tests. Ils couvrent le catalogue, la lecture seule, l'évaluation hors ligne de trois
+La suite compte 96 tests. Ils couvrent le catalogue, la lecture seule, l'évaluation hors ligne de trois
 instantanés (RHEL 9, Debian 12 sans droits, passerelle Ubuntu), les dérogations, un journal et un instantané
 altérés, les garde-fous, une collecte SSH simulée avec une archive hostile, la sélection des contrôles et
 l'assistant en menus texte dans un terminal simulé (parcours hors ligne, SSH avec acquittement,
