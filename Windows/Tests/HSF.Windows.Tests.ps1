@@ -168,9 +168,9 @@ Describe 'Évaluation hors ligne des instantanés de test' {
         (Get-Finding 'SRV-APP01' 'HSF-W-SYS-002').Status | Should -Be 'Compliant'
         (Get-Finding 'PC-0042' 'HSF-W-SYS-002').Status | Should -Be 'NonCompliant'
     }
-    It 'ne retient pas les références CIS de niveau 2 en mission L1' {
+    It 'évalue les références CIS de niveau 2 même avec une fiche de niveau 1 (audit au maximum)' {
         $f = Get-Finding 'SRV-APP01' 'HSF-W-LOG-001'
-        @($f.Referentials | Where-Object { $_.Source -eq 'CIS' })[0].Verdict | Should -Be 'NotApplicable'
+        @($f.Referentials | Where-Object { $_.Source -eq 'CIS' })[0].Verdict | Should -Not -Be 'NotApplicable'
     }
     It 'calcule un score plafonné à 100 et un indice par référentiel' {
         foreach ($h in $Results.Hosts) {
@@ -370,7 +370,7 @@ Describe 'Rapport HTML' {
     }
 }
 
-Describe 'Niveaux de sécurité (-Level)' {
+Describe 'Audit toujours au niveau maximal' {
     BeforeAll {
         function Invoke-Level {
             param([string] $Name, [hashtable] $Extra)
@@ -384,61 +384,29 @@ Describe 'Niveaux de sécurité (-Level)' {
             return @($Results.Hosts | ForEach-Object { $_.Findings } | ForEach-Object { $_.Referentials } | Where-Object { $_.Reason -like $Pattern }).Count
         }
         $script:Std = Invoke-Level -Name 'lvl-std' -Extra @{}
-        $script:Ren = Invoke-Level -Name 'lvl-ren' -Extra @{ Level = 'Renforce' }
-        $script:Ess = Invoke-Level -Name 'lvl-ess' -Extra @{ Level = 'Essentiel' }
     }
-    It 'Renforce règle ANSSI Renforcé et CIS L1 + L2' {
-        $Ren.Mission.Level | Should -Be 'Renforce'
-        $Ren.Mission.AnssiLevel | Should -Be 'Renforce'
-        @($Ren.Mission.CisLevels) | Should -Be @('L1', 'L2')
+    It 'audite au niveau Maximal : ANSSI Élevé, CIS L1 et L2' {
+        $Std.Mission.Level | Should -Be 'Maximal'
+        $Std.Mission.AnssiLevel | Should -Be 'Eleve'
+        @($Std.Mission.CisLevels) | Should -Be @('L1', 'L2')
     }
-    It 'Renforce évalue les références ANSSI renforcées et CIS L2 écartées en standard' {
-        Get-NotRetained -Results $Std -Pattern '*renforcé non retenu*' | Should -BeGreaterThan 0
-        Get-NotRetained -Results $Ren -Pattern '*renforcé non retenu*' | Should -Be 0
-        Get-NotRetained -Results $Std -Pattern 'Niveau CIS L2*' | Should -BeGreaterThan 0
-        Get-NotRetained -Results $Ren -Pattern 'Niveau CIS L2*' | Should -Be 0
+    It 'évalue les références ANSSI renforcées et CIS L2' {
+        Get-NotRetained -Results $Std -Pattern '*renforcé non retenu*' | Should -Be 0
+        Get-NotRetained -Results $Std -Pattern 'Niveau CIS L2*' | Should -Be 0
     }
-    It 'Essentiel ne garde que les règles High et Critical' {
-        $Ess.Mission.AnssiLevel | Should -Be 'Minimal'
-        $Ess.Run.Selection.MinimumSeverity | Should -Be 'High'
-    }
-    It 'une sévérité explicite l''emporte sur Essentiel' {
-        $r = Invoke-Level -Name 'lvl-ess-sev' -Extra @{ Level = 'Essentiel'; MinimumSeverity = 'Low' }
-        $r.Run.Selection.MinimumSeverity | Should -Be 'Low'
-    }
-    It 'Maximal règle ANSSI Élevé et CIS L1 + L2' {
-        $r = Invoke-Level -Name 'lvl-max' -Extra @{ Level = 'Maximal' }
-        $r.Mission.Level | Should -Be 'Maximal'
-        $r.Mission.AnssiLevel | Should -Be 'Eleve'
-        @($r.Mission.CisLevels) | Should -Be @('L1', 'L2')
-    }
-    It 'n''évalue un ajout de durcissement (Extra) qu''au niveau Maximal' {
-        $cat = Join-Path -Path $TestDrive -ChildPath 'extra.psd1'
-        $text = [System.IO.File]::ReadAllText($Catalog, [System.Text.Encoding]::UTF8)
-        $text = $text.Replace("Id = 'HSF-W-SYS-008'", "Id = 'HSF-W-SYS-008'`r`n            Extra = `$true")
-        [System.IO.File]::WriteAllText($cat, $text, (New-Object System.Text.UTF8Encoding $true))
-        $std = Invoke-Level -Name 'extra-std' -Extra @{ CatalogPath = $cat }
-        $max = Invoke-Level -Name 'extra-max' -Extra @{ CatalogPath = $cat; Level = 'Maximal' }
-        $f = @($std.Hosts[0].Findings | Where-Object { $_.RuleId -eq 'HSF-W-SYS-008' })[0]
-        $f.Status | Should -Be 'NotApplicable'
-        $f.Cause | Should -Be 'Ajout de durcissement Ataraxie : évalué au niveau Maximal'
-        @($max.Hosts[0].Findings | Where-Object { $_.RuleId -eq 'HSF-W-SYS-008' })[0].Status | Should -Not -Be 'NotApplicable'
-    }
-    It 'Maximal évalue les ajouts NTLM sortant et Sysmon, proposés seulement aux autres niveaux' {
-        $max = Invoke-Level -Name 'extra-real-max' -Extra @{ Level = 'Maximal' }
+    It 'évalue les ajouts NTLM sortant et Sysmon' {
         foreach ($id in 'HSF-W-NTLM-005', 'HSF-W-LOG-007') {
-            @($Std.Hosts[0].Findings | Where-Object { $_.RuleId -eq $id })[0].Cause | Should -Be 'Ajout de durcissement Ataraxie : évalué au niveau Maximal'
-            @($max.Hosts[0].Findings | Where-Object { $_.RuleId -eq $id })[0].Status | Should -Be 'NonCompliant'
+            @($Std.Hosts[0].Findings | Where-Object { $_.RuleId -eq $id })[0].Status | Should -Be 'NonCompliant'
         }
     }
-    It 'lit le niveau dans le fichier de sélection' {
+    It 'ignore le niveau d''un fichier de sélection' {
         $sel = Join-Path -Path $TestDrive -ChildPath 'lvl-sel.psd1'
-        Set-Content -LiteralPath $sel -Value "@{ Level = 'Renforce'; Categories = @('RDP') }" -Encoding UTF8
+        Set-Content -LiteralPath $sel -Value "@{ Level = 'Essentiel'; Categories = @('RDP') }" -Encoding UTF8
         $r = Invoke-Level -Name 'lvl-sel' -Extra @{ SelectionPath = $sel }
-        $r.Mission.Level | Should -Be 'Renforce'
+        $r.Mission.Level | Should -Be 'Maximal'
         @($r.Run.Selection.Categories) | Should -Be @('RDP')
     }
-    It 'refuse un niveau inconnu' {
-        { & $Audit -FromSnapshot $Fixtures -OutputPath (Join-Path -Path $TestDrive -ChildPath 'lvl-bad') -Level 'Ultime' 6>$null } | Should -Throw
+    It 'refuse -Level, réservé au durcissement' {
+        { & $Audit -FromSnapshot $Fixtures -OutputPath (Join-Path -Path $TestDrive -ChildPath 'lvl-bad') -Level 'Renforce' 6>$null } | Should -Throw '*HSF.CONF.038*'
     }
 }

@@ -161,7 +161,7 @@ nav.top a:hover, nav.top a[aria-current] { border-bottom-color: var(--t-essentie
 
     <section class="step" aria-labelledby="h-level">
       <h2 id="h-level"><span class="n">2</span>Niveau de sécurité</h2>
-      <p class="help">Comme l'acier qu'on trempe, chaque niveau durcit davantage : plus d'exigences, des valeurs plus strictes.</p>
+      <p class="help">Comme l'acier qu'on trempe, chaque niveau durcit davantage. L'audit, lui, vérifie toujours tout : le niveau servira au durcissement automatique, en préparation.</p>
       <div class="temper" role="radiogroup" aria-labelledby="h-level" id="temper"></div>
       <p class="level-note" id="level-note" aria-live="polite"></p>
     </section>
@@ -333,14 +333,14 @@ nav.top a:hover, nav.top a[aria-current] { border-bottom-color: var(--t-essentie
   }
   function commands(s) {
     if (st.os === 'linux') {
-      var c = ['./Linux/hsf-linux-audit.sh', '--level', s.level.id, '-r', s.refs.join(',')];
+      var c = ['./Linux/hsf-linux-audit.sh', '-r', s.refs.join(',')];
       if (s.cats.length) c.push('--category', s.cats.join(','));
       if (s.inc.length) c.push('--rule', s.inc.join(','));
       if (s.exc.length) c.push('--exclude-rule', s.exc.join(','));
       if (s.sev) c.push('--min-severity', s.sev);
       return { file: './Linux/hsf-linux-audit.sh --selection hsf-selection.conf', direct: c.join(' ') };
     }
-    var w = ['.\\Windows\\Invoke-HSFWindowsAudit.ps1', '-Level', s.level.win, '-Referential', s.refs.join(',')];
+    var w = ['.\\Windows\\Invoke-HSFWindowsAudit.ps1', '-Referential', s.refs.join(',')];
     if (s.cats.length) w.push('-Category', s.cats.join(','));
     if (s.inc.length) w.push('-RuleId', s.inc.join(','));
     if (s.exc.length) w.push('-ExcludeRuleId', s.exc.join(','));

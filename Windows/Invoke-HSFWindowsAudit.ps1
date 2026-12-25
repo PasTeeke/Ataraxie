@@ -1826,7 +1826,7 @@ section.warn{background:#fbf1dc;border-top-color:var(--r-mid);padding:16px 18px}
     }
     $chip = ''; if ($lvlKey) { $chip = ' style="--c:var(--t-{0})"' -f $lvlKey }
     [void]$sb.AppendFormat('<section aria-labelledby="brief-h"><h2 id="brief-h">En bref</h2><div class="brief-grid"><div class="risk {0}"><p class="k">Score de risque le plus élevé</p><p class="v"><b>{1}</b> sur 100, <span>{2}</span></p><div class="gauge" role="img" aria-label="{1} sur 100"><span style="width:{1}%"></span></div><p class="note">Plus le score est haut, plus il y a à faire. Il reflète la famille de contrôles la plus exposée.</p></div>', $band, $worst, $bandFr)
-    [void]$sb.AppendFormat('<div><p class="k">Niveau de sécurité</p><p class="v"><span class="chip"{0}></span>{1}</p></div>', $chip, (& $e $lvlName))
+    [void]$sb.AppendFormat('<div><p class="k">Niveau d''audit</p><p class="v"><span class="chip"{0}></span>{1}</p><p class="note">Tout est vérifié ; chaque constat indique ce qu''exige chaque référentiel.</p></div>', $chip, (& $e $lvlName))
     [void]$sb.AppendFormat('<div><p class="k">Machines évaluées</p><p class="v"><b>{0}</b></p><p class="note">{1} non collectée(s)</p></div>', $Results.Summary.Hosts, $Results.Summary.Failed)
     [void]$sb.AppendFormat('<div><p class="k">Couverture moyenne</p><p class="v"><b>{0} %</b></p><p class="note">Part des contrôles applicables qui ont pu être évalués.</p></div></div></section>', $Results.Summary.AverageCoverage)
     # Détails de l'exécution
@@ -2134,19 +2134,6 @@ function Invoke-HSFWizard {
     }
 
     if (-not $r['CollectOnly']) {
-        # Niveau de sécurité (sans fiche de mission : c'est elle qui fixe les niveaux sinon)
-        if (-not $mission.Loaded) {
-            $v = Read-HSFUiChoice -Title $t -Prompt 'Niveau de sécurité visé' -Default $(if ($r['Level']) { $r['Level'] } else { 'Standard' }) -Items @(
-                (New-HSFUiItem 'Essentiel' 'Essentiel : les points les plus graves (High et Critical), ANSSI Minimal, CIS L1'),
-                (New-HSFUiItem 'Standard' 'Standard : ANSSI Intermédiaire, CIS L1 (recommandé)'),
-                (New-HSFUiItem 'Renforce' 'Renforcé : ANSSI Renforcé, CIS L2'),
-                (New-HSFUiItem 'Eleve' 'Élevé : ANSSI Élevé, CIS L2'),
-                (New-HSFUiItem 'Maximal' 'Maximal : Élevé + ajouts de durcissement Ataraxie'))
-            if ($null -eq $v) { return $null }
-            $r['Level'] = $v
-            $r['MinimumSeverity'] = Set-HSFLevel -Mission $mission -Level $v -Severity $r['MinimumSeverity'] -SeverityExplicit $false
-        }
-
         # Référentiels
         $cur = ConvertTo-HSFList -Value $r['Referentials']
         if ($cur.Count -eq 0) { $cur = ConvertTo-HSFList -Value $mission.Referentials }
@@ -2256,13 +2243,12 @@ function Invoke-HSFWizard {
     if ($null -ne $r['Credential']) { $cmd.Add('-Credential (Get-Credential)') }
     if ($r['FromSnapshot']) { $cmd.Add('-FromSnapshot ' + (Format-HSFArg $r['FromSnapshot'])) }
     if ($r['CollectOnly']) { $cmd.Add('-CollectOnly') }
-    if ($r['Level']) { $cmd.Add('-Level ' + $r['Level']) }
     if ($null -ne $sel) {
         $cmd.Add('-Referential ' + (Format-HSFArg $r['Referentials']))
         if ($sel.Categories.Count -gt 0) { $cmd.Add('-Category ' + (Format-HSFArg $sel.Categories)) }
         if ($sel.IncludeRules.Count -gt 0) { $cmd.Add('-RuleId ' + (Format-HSFArg $sel.IncludeRules)) }
         if ($sel.ExcludeRules.Count -gt 0) { $cmd.Add('-ExcludeRuleId ' + (Format-HSFArg $sel.ExcludeRules)) }
-        if ($sel.MinimumSeverity -ne 'Info' -or $r['Level'] -eq 'Essentiel') { $cmd.Add('-MinimumSeverity ' + $sel.MinimumSeverity) }
+        if ($sel.MinimumSeverity -ne 'Info') { $cmd.Add('-MinimumSeverity ' + $sel.MinimumSeverity) }
     }
     if ($r['Acknowledge']) { $cmd.Add('-AcknowledgeUntrustedHost') }
     if ($r['OutputPath']) { $cmd.Add('-OutputPath ' + (Format-HSFArg $r['OutputPath'])) }
@@ -2355,10 +2341,6 @@ if ($SelectionPath) {
     if (-not $PSBoundParameters.ContainsKey('RuleId') -and $sf.ContainsKey('Rules')) { $selRules = $sf['Rules'] }
     if (-not $PSBoundParameters.ContainsKey('ExcludeRuleId') -and $sf.ContainsKey('ExcludeRules')) { $selExcl = $sf['ExcludeRules'] }
     if (-not $PSBoundParameters.ContainsKey('MinimumSeverity') -and $sf.ContainsKey('MinimumSeverity')) { $selSev = $sf['MinimumSeverity'] }
-    if (-not $PSBoundParameters.ContainsKey('Level') -and $sf.ContainsKey('Level')) {
-        if ([string]$sf['Level'] -notin 'Essentiel', 'Standard', 'Renforce', 'Eleve', 'Maximal') { throw (New-HSFError 'HSF.CONF.037' ('Niveau inconnu dans le fichier de sélection : {0}' -f $sf['Level']) $SelectionPath) }
-        $Level = [string]$sf['Level']
-    }
     $selOrigin = 'Fichier de sélection ' + (Split-Path -Path $SelectionPath -Leaf)
     if ($cliSel) { $selOrigin += ' et paramètres' }
 } elseif ($cliSel) {
@@ -2387,7 +2369,6 @@ if ($Interactive) {
     $AcknowledgeUntrustedHost = [bool]$wz['Acknowledge']
     $SaveSelectionPath = $wz['SaveSelectionPath']
     $refSel = $wz['Referentials']; $selCats = $wz['Categories']; $selRules = $wz['Rules']; $selExcl = $wz['Exclude']; $selSev = $wz['MinimumSeverity']
-    if ($wz['Level']) { $Level = $wz['Level'] }
     $ackVia = $wz['AcknowledgeVia']
     $saveOnly = [bool]$wz['SaveOnly']
     $wizardCommand = $wz['Command']
@@ -2396,11 +2377,9 @@ if ($Interactive) {
     $selOrigin = 'Assistant interactif'
 }
 $mission = Import-HSFMission -Path $MissionPath
-$mission.Level = ''
-if ($Level) {
-    $sevExplicit = [bool]$Interactive -or $PSBoundParameters.ContainsKey('MinimumSeverity') -or ($SelectionPath -and $null -ne $selSev -and $selSev -ne '')
-    $selSev = Set-HSFLevel -Mission $mission -Level $Level -Severity $selSev -SeverityExplicit $sevExplicit
-}
+# L'audit vérifie toujours tout, au niveau le plus exigeant ; chaque verdict garde son référentiel et son niveau.
+if ($PSBoundParameters.ContainsKey('Level')) { throw (New-HSFError 'HSF.CONF.038' "L'audit vérifie toujours tout, au niveau Maximal : le niveau sert au durcissement." $null) }
+$null = Set-HSFLevel -Mission $mission -Level 'Maximal' -Severity $selSev -SeverityExplicit $true
 
 # --- Référentiels retenus et règles sélectionnées (erreurs signalées avant toute sortie)
 $selected = @($mission.Referentials)

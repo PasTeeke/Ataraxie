@@ -53,7 +53,7 @@ L'outil travaille en trois temps, toujours séparés :
 
 1. Il relève les réglages de la machine et les enregistre dans un instantané, sans rien modifier.
 2. Il compare cet instantané aux référentiels choisis et calcule les résultats. Cette étape peut être
-   refaite plus tard, sans retoucher la machine, par exemple avec un autre niveau de sécurité.
+   refaite plus tard, sans retoucher la machine, par exemple avec d'autres dérogations.
 3. Il produit un rapport et une liste de corrections proposées. Il ne les applique jamais.
 
 Il existe deux versions de l'outil, qui fonctionnent de la même façon :
@@ -70,21 +70,24 @@ des serveurs.
 
 ## 3. Les niveaux de sécurité
 
-Vous choisissez le niveau d'exigence. Plus il est élevé, plus l'outil vérifie de réglages et plus les
-valeurs attendues sont strictes.
+L'audit vérifie toujours tout, au niveau le plus exigeant. Pour chaque point, le rapport indique ce que
+demande chaque référentiel et à quel niveau : vous voyez ainsi ce qui relève du minimum et ce qui relève
+d'un durcissement poussé.
 
-| Niveau | Pour qui | Ce qui est vérifié |
+Les niveaux décrivent jusqu'où durcir une machine. Ils serviront au durcissement automatique, en
+préparation ; aujourd'hui, l'outil propose les corrections et vous les appliquez vous-même.
+
+| Niveau | Pour qui | Ce que couvre la correction |
 |---|---|---|
 | Essentiel | Un premier bilan rapide, ou une machine personnelle | Seulement les points les plus graves (sévérité High et Critical). ANSSI niveau Minimal, CIS niveau 1 |
-| Standard (par défaut) | La plupart des machines d'une entreprise | Tous les points. ANSSI niveau Intermédiaire, CIS niveau 1 |
+| Standard | La plupart des machines d'une entreprise | Tous les points. ANSSI niveau Intermédiaire, CIS niveau 1 |
 | Renforcé | Machines sensibles : serveurs exposés, postes d'administrateurs | Tous les points, avec les recommandations renforcées. ANSSI niveau Renforcé, CIS niveau 2 |
 | Élevé | Systèmes critiques | Tous les points, au plus haut niveau d'exigence. ANSSI niveau Élevé, CIS niveau 2 |
-| Maximal | Qui veut aller au-delà des référentiels | Le niveau Élevé, plus des ajouts de durcissement proposés par l'outil |
+| Maximal | Qui veut aller au-delà des référentiels | Le niveau Élevé, plus des ajouts de durcissement proposés par l'outil, logiciels compris |
 
-Microsoft et la DISA STIG n'ont pas de niveaux : leurs recommandations s'appliquent quel que soit le
-niveau choisi.
+Microsoft et la DISA STIG n'ont pas de niveaux : leurs recommandations valent pour tous les niveaux.
 
-Les ajouts du niveau Maximal sont des mesures utiles qu'aucun référentiel officiel n'exige à ce niveau :
+Les ajouts sont des mesures utiles qu'aucun référentiel officiel n'exige. L'audit les vérifie toujours :
 
 | Système | Ajout |
 |---|---|
@@ -95,26 +98,9 @@ Les ajouts du niveau Maximal sont des mesures utiles qu'aucun référentiel offi
 | Windows | Trafic NTLM sortant refusé, pour imposer Kerberos |
 | Windows | Sysmon installé, pour un journal détaillé de l'activité |
 
-L'outil vérifie ces ajouts et propose la correction, sans rien installer. Aux autres niveaux, ils figurent
-dans le rapport comme « non applicables », avec la mention « évalué au niveau Maximal » : on voit ce qu'on
-pourrait encore renforcer.
-
-Pour choisir un niveau :
-
-```powershell
-.\Windows\Invoke-HSFWindowsAudit.ps1 -Level Renforce
-```
-
-```bash
-./Linux/hsf-linux-audit.sh --level renforce
-```
-
-Les valeurs possibles sont `Essentiel`, `Standard`, `Renforce`, `Eleve` et `Maximal` (sous Linux, en
-minuscules ou avec accents). L'assistant interactif (section 5) pose aussi la question.
-
 ## 4. Choisir à la carte
 
-Si un niveau ne vous convient pas tel quel, vous pouvez composer votre propre sélection.
+Par défaut, l'audit vérifie tout. Vous pouvez aussi le restreindre à certaines familles ou à certaines règles.
 
 Choisir les familles de contrôles :
 
@@ -153,13 +139,13 @@ D'autres options affinent la sélection :
 | `-SaveSelectionPath ma-selection.psd1` | `--save-selection ma-selection.conf` | Enregistrer sa sélection |
 | `-SelectionPath ma-selection.psd1` | `--selection ma-selection.conf` | Réutiliser une sélection enregistrée |
 
-Ces options se combinent avec un niveau : par exemple `--level renforce --category SSH`. Une sélection
-partielle est toujours signalée dans le rapport, pour qu'on ne la prenne pas pour un audit complet.
+Une sélection partielle est toujours signalée dans le rapport, pour qu'on ne la prenne pas pour un audit
+complet.
 
 ### Avec l'interface graphique
 
 Ouvrez `ui/index.html` dans un navigateur (double-clic sur le fichier), ou la version en ligne si elle est hébergée. La page fonctionne hors ligne et
-n'envoie rien sur Internet. Vous y choisissez le système, le niveau, les familles et, si besoin, les règles
+n'envoie rien sur Internet. Vous y choisissez le système, les familles et, si besoin, les règles
 une par une ; chaque règle est expliquée, avec sa gravité et les référentiels qui la demandent. La page
 prépare le fichier de sélection (`hsf-selection.conf` pour Linux, `hsf-selection.psd1` pour Windows) et la
 commande à lancer :
@@ -172,8 +158,8 @@ commande à lancer :
 .\Windows\Invoke-HSFWindowsAudit.ps1 -SelectionPath .\hsf-selection.psd1
 ```
 
-Le fichier contient aussi le niveau choisi. En ligne de commande, l'assistant interactif (`-I` /
-`-Interactive`) propose les mêmes choix sous forme de listes à cocher.
+En ligne de commande, l'assistant interactif (`-I` / `-Interactive`) propose les mêmes choix sous forme de
+listes à cocher.
 
 ## 5. Mode d'emploi
 
@@ -192,11 +178,11 @@ Ouvrez PowerShell dans le dossier de l'outil, puis :
 # Le plus simple : l'assistant pose les questions une à une
 .\Windows\Invoke-HSFWindowsAudit.ps1 -Interactive
 
-# Ou directement : audit de cette machine au niveau Standard
+# Ou directement : audit complet de cette machine
 .\Windows\Invoke-HSFWindowsAudit.ps1
 
-# Ou ciblé : seulement l'accès à distance (RDP, WinRM), au niveau Renforcé
-.\Windows\Invoke-HSFWindowsAudit.ps1 -Level Renforce -Category RDP,WINRM
+# Ou ciblé : seulement l'accès à distance (RDP, WinRM)
+.\Windows\Invoke-HSFWindowsAudit.ps1 -Category RDP,WINRM
 ```
 
 Si Windows refuse d'exécuter le script, autorisez-le pour la session en cours seulement :
@@ -214,11 +200,11 @@ Il faut Bash 4.3 ou plus, présent sur toutes les distributions récentes.
 # Le plus simple : l'assistant pose les questions une à une
 ./Linux/hsf-linux-audit.sh -I
 
-# Ou directement : audit de cette machine au niveau Standard
+# Ou directement : audit complet de cette machine
 ./Linux/hsf-linux-audit.sh
 
-# Ou ciblé : seulement l'accès à distance (SSH), au niveau Renforcé
-./Linux/hsf-linux-audit.sh --level renforce --category SSH
+# Ou ciblé : seulement l'accès à distance (SSH)
+./Linux/hsf-linux-audit.sh --category SSH
 ```
 
 Lancé dans un terminal, l'outil demande si la machine est un poste de travail ou un serveur ; appuyez sur
@@ -237,15 +223,15 @@ Ouvrez `report.html` dans un navigateur. On peut choisir un autre dossier avec `
 
 ### Refaire l'analyse sans relancer la collecte
 
-L'instantané reste dans le dossier des résultats. On peut le réévaluer avec un autre niveau ou une autre
-sélection, sans toucher à la machine :
+L'instantané reste dans le dossier des résultats. On peut le réévaluer avec d'autres dérogations ou une
+autre sélection, sans toucher à la machine :
 
 ```powershell
-.\Windows\Invoke-HSFWindowsAudit.ps1 -FromSnapshot <dossier des résultats>\snapshot -Level Renforce
+.\Windows\Invoke-HSFWindowsAudit.ps1 -FromSnapshot <dossier des résultats>\snapshot -Category RDP,WINRM
 ```
 
 ```bash
-./Linux/hsf-linux-audit.sh -s <dossier des résultats>/snapshot --level renforce
+./Linux/hsf-linux-audit.sh -s <dossier des résultats>/snapshot --category SSH
 ```
 
 ## 6. Lire les résultats
@@ -267,7 +253,7 @@ Chaque point reçoit un statut :
 |---|---|
 | Conforme (`Compliant`) | Le réglage respecte tous les référentiels retenus |
 | Non conforme (`NonCompliant`) | Au moins un référentiel retenu n'est pas respecté |
-| Non applicable (`NotApplicable`) | Le point ne concerne pas cette machine (rôle, système, niveau choisi) |
+| Non applicable (`NotApplicable`) | Le point ne concerne pas cette machine (rôle de la machine, système) |
 | Non évalué (`NotEvaluated`) | Le réglage n'a pas pu être lu ; la raison est indiquée. Ce n'est jamais compté comme conforme |
 | Dérogation (`Exception`) | L'écart est connu et accepté pour une durée limitée (section 7) |
 
@@ -301,9 +287,9 @@ machine non prévue, ou depuis un poste non approuvé sans acquittement explicit
 
 Des modèles commentés se trouvent dans `Windows/Config/` et `Linux/config/` : fiche de mission
 (`Mission.Example.psd1`, `mission.example.conf`), dérogations (`Exceptions.Example.psd1`,
-`exceptions.example.conf`) et sélection. Copiez-les hors du dossier de l'outil avant de les remplir. La
-fiche de mission peut aussi fixer le niveau ANSSI et le niveau CIS ; l'option `-Level` / `--level` l'emporte
-sur elle.
+`exceptions.example.conf`) et sélection. Copiez-les hors du dossier de l'outil avant de les remplir. Même
+si la fiche indique un niveau ANSSI ou CIS, l'audit vérifie tout ; le rapport précise ce que demande chaque
+référentiel.
 
 Une dérogation déclare qu'un écart est connu et accepté : elle indique la règle, les machines concernées,
 la justification, le responsable, la personne qui l'a approuvée et une date de fin (12 mois au plus). Elle

@@ -61,9 +61,6 @@ Options :
   -s, --from-snapshot DOSSIER         Évalue des instantanés déjà collectés.
       --collect-only                  Collecte sans évaluer.
   -r, --referentials LISTE            ANSSI,CIS,STIG (sinon ceux de la mission, sinon les trois).
-      --level NIVEAU                  essentiel, standard (défaut), renforce, eleve ou maximal : règle les
-                                      niveaux ANSSI et CIS (essentiel : règles High et Critical seulement ;
-                                      maximal : élevé + ajouts de durcissement Ataraxie hors référentiels).
       --role server|workstation       Rôle des hôtes (sinon fiche de mission, sinon détection :
                                       environnement graphique = poste). Demandé en lancement local.
       --quick                         Saute la recherche des répertoires inscriptibles par tous.
@@ -1579,17 +1576,6 @@ Acquitter et continuer ?" n; then ack=1; ack_via=assistant; else ui_abort; fi
     fi
 
     if [ "$collect_only" != 1 ]; then
-        # Niveau de sécurité (sans fiche de mission : c'est elle qui fixe les niveaux sinon)
-        if [ "${M[LOADED]}" != 1 ]; then
-            level=$(ui_menu "$t" 'Niveau de sécurité visé' "${level:-standard}" \
-                essentiel 'Essentiel : les points les plus graves (High et Critical), ANSSI Minimal, CIS L1' \
-                standard 'Standard : ANSSI Intermédiaire, CIS L1 (recommandé)' \
-                renforce 'Renforcé : ANSSI Renforcé, CIS L2' \
-                eleve 'Élevé : ANSSI Élevé, CIS L2' \
-                maximal 'Maximal : Élevé + ajouts de durcissement Ataraxie (fail2ban…)') || ui_abort
-            level_apply
-        fi
-
         # Référentiels
         local cur; cur=$(list_norm "${referentials:-${M[REFERENTIALS]}}")
         while :; do
@@ -1665,7 +1651,6 @@ Les verdicts des référentiels non retenus restent visibles dans les résultats
     [ "$use_sudo" = 1 ] && a+=(--sudo)
     [ -n "$from_snapshot" ] && a+=(-s "$from_snapshot")
     [ -n "$role" ] && a+=(--role "$role")
-    [ -n "$level" ] && a+=(--level "$level")
     [ "$collect_only" = 1 ] && a+=(--collect-only)
     if [ "$collect_only" != 1 ]; then
         a+=(-r "$referentials")
@@ -1739,7 +1724,7 @@ main() {
             --collect-only) collect_only=1; shift ;;
             -r|--referentials) referentials=$2; shift 2 ;;
             --role) role=$(lower "$2"); shift 2 ;;
-            --level) level=$(lower "$2"); level=${level//é/e}; shift 2 ;;
+            --level) die HSF.CONF.038 "L'audit vérifie toujours tout, au niveau Maximal : le niveau sert au durcissement." ;;
             --quick) quick=1; shift ;;
             --ack-untrusted-host) ack=1; shift ;;
             --verify-log) verify=$2; shift 2 ;;
@@ -1785,7 +1770,6 @@ main() {
         [ -n "$rules" ] || rules=$SF_RULES
         [ -n "$excl" ] || excl=$SF_EXCL
         [ -n "$minsev" ] || minsev=$SF_MINSEV
-        [ -n "$level" ] || { level=$(lower "$SF_LEVEL"); level=${level//é/e}; }
         sel_origin="Fichier de sélection $(basename "$sel_file")$( [ "$cli_sel" = 1 ] && echo ' et options')"
     elif [ "$cli_sel" = 1 ]; then
         sel_origin='Options de la ligne de commande'
@@ -1797,7 +1781,8 @@ main() {
     fi
     mission_load "$mission_file"
     [[ $role =~ ^(|server|workstation)$ ]] || die HSF.CONF.019 "--role : server ou workstation"
-    level_apply; M[LEVEL]=$level
+    # L'audit vérifie toujours tout, au niveau le plus exigeant ; chaque verdict garde son référentiel et son niveau.
+    level=maximal; level_apply; M[LEVEL]=$level
     ROLE_OPT=$role; ROLE_OPT_ORIGIN='Option --role'
     [ "$interactive" = 1 ] && [ -n "$role" ] && ROLE_OPT_ORIGIN="Déclaré par l'opérateur"
     SELECTED=$(list_norm "${referentials:-${M[REFERENTIALS]}}")
@@ -2031,7 +2016,7 @@ EOF
             *) if [ "${M[LOADED]}" = 1 ]; then lvlkey=''; lvlname='Fixé par la fiche de mission'; else lvlkey=standard; lvlname='Standard (par défaut)'; fi ;; esac
         [ -n "$lvlkey" ] && chip=" style=\"--c:var(--t-$lvlkey)\""
         printf '<section aria-labelledby="brief-h"><h2 id="brief-h">En bref</h2><div class="brief-grid"><div class="risk %s"><p class="k">Score de risque le plus élevé</p><p class="v"><b>%s</b> sur 100, <span>%s</span></p><div class="gauge" role="img" aria-label="%s sur 100"><span style="width:%s%%"></span></div><p class="note">Plus le score est haut, plus il y a à faire. Il reflète la famille de contrôles la plus exposée.</p></div>' "$band" "$maxscore" "$bandfr" "$maxscore" "$maxscore"
-        printf '<div><p class="k">Niveau de sécurité</p><p class="v"><span class="chip"%s></span>%s</p></div>' "$chip" "$lvlname"
+        printf '<div><p class="k">Niveau d'"'"'audit</p><p class="v"><span class="chip"%s></span>%s</p><p class="note">Tout est vérifié ; chaque constat indique ce qu'"'"'exige chaque référentiel.</p></div>' "$chip" "$lvlname"
         printf '<div><p class="k">Machines évaluées</p><p class="v"><b>%s</b></p><p class="note">%s non collectée(s)</p></div>' "$nh" "$failed"
         printf '<div><p class="k">Couverture moyenne</p><p class="v"><b>%s %%</b></p><p class="note">Part des contrôles applicables qui ont pu être évalués.</p></div></div></section>' "$avgcov"
         printf '<section><h2>Détails de l'"'"'exécution</h2><table class="kv">'

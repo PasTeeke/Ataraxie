@@ -93,7 +93,8 @@ expect "minlen 14 : CIS conforme" "$(finding "$R" deb12-db01 HSF-L-ACC-006 Refer
 expect "minlen 14 : ANSSI en écart" "$(finding "$R" deb12-db01 HSF-L-ACC-006 Referentials.ANSSI.Verdict)" NonCompliant
 expect "SELinux enforcing conforme sur RHEL" "$(finding "$R" rhel9-web01 HSF-L-MAC-001 Status)" Compliant
 expect "règle SELinux non applicable sur Debian" "$(finding "$R" deb12-db01 HSF-L-MAC-001 Status)" NotApplicable
-expect "AppArmor : ANSSI R45 hors niveau intermédiaire" "$(finding "$R" gw-edge01 HSF-L-MAC-002 Referentials.ANSSI.Verdict)" NotApplicable
+v=$(finding "$R" gw-edge01 HSF-L-MAC-002 Referentials.ANSSI.Verdict)
+[[ $v == Compliant || $v == NonCompliant ]] && ok "audit au maximum : ANSSI R45 (niveau Renforcé) évaluée" || ko "audit au maximum : ANSSI R45 évaluée (obtenu « $v »)"
 expect "routage légitime sur une passerelle déclarée" "$(finding "$R" gw-edge01 HSF-L-NET-001 Status)" NotApplicable
 expect "profil Standard : /etc/shadow non évalué" "$(finding "$R" deb12-db01 HSF-L-ACC-002 Status)" NotEvaluated
 expect "cause du non-évalué indiquée" "$(finding "$R" deb12-db01 HSF-L-SUDO-001 Cause)" "Nécessite le profil Privilégié (/etc/sudoers)"
@@ -199,7 +200,6 @@ printf 'graphical\t1\ngraphical_source\tgdm3\n' >> "$WORK/gui/gw-edge01/facts.ts
 expect "sans fiche ni détection : serveur par défaut" "$(role "$WORK/role-none/results.json" gw-edge01)" "server | Par défaut : instantané sans information sur l'environnement graphique"
 "$AUDIT" -s "$WORK/gui" -o "$WORK/role-gui" >/dev/null 2>&1
 expect "environnement graphique détecté : poste" "$(role "$WORK/role-gui/results.json" gw-edge01)" "workstation | Détection : environnement graphique (gdm3)"
-expect "poste : référence CIS L2 hors niveau L1" "$(finding "$WORK/role-gui/results.json" gw-edge01 HSF-L-FS-008 Referentials.CIS.Verdict)" NotApplicable
 "$AUDIT" -s "$WORK/gui" --role server -o "$WORK/role-forced" >/dev/null 2>&1
 expect "--role server l'emporte sur la détection" "$(role "$WORK/role-forced/results.json" gw-edge01)" "server | Option --role"
 expect "serveur : référence CIS L1 évaluée" "$(finding "$WORK/role-forced/results.json" gw-edge01 HSF-L-FS-008 Referentials.CIS.Verdict)" Compliant
@@ -218,41 +218,30 @@ else
 fi
 
 echo "== Protection SSH contre les tentatives répétées (fail2ban, sshguard, CrowdSec)"
-expect "ajout hors niveau Maximal : proposé, non évalué" "$(finding "$R" gw-edge01 HSF-L-SSH-017 Status) | $(finding "$R" gw-edge01 HSF-L-SSH-017 Cause)" "NotApplicable | Ajout de durcissement Ataraxie : évalué au niveau Maximal"
-"$AUDIT" -s "$HERE/fixtures" --level maximal -o "$WORK/max" >/dev/null 2>&1
-expect "maximal : ANSSI Élevé, CIS L2" "$(jq_py "$WORK/max/results.json" "m=d['Mission']; print(m['Level'], m['AnssiLevel'], m['CisLevel'])")" "maximal eleve 2"
-expect "maximal : aucun outil actif, écart jugé sur la cible Ataraxie" "$(finding "$WORK/max/results.json" gw-edge01 HSF-L-SSH-017 Status) $(finding "$WORK/max/results.json" gw-edge01 HSF-L-SSH-017 Basis)" "NonCompliant Cible Ataraxie"
+expect "aucun outil actif : écart jugé sur la cible Ataraxie" "$(finding "$R" gw-edge01 HSF-L-SSH-017 Status) $(finding "$R" gw-edge01 HSF-L-SSH-017 Basis)" "NonCompliant Cible Ataraxie"
 mkdir -p "$WORK/guard"; cp -r "$HERE/fixtures/gw-edge01" "$HERE/fixtures/deb12-db01" "$WORK/guard/"
 printf 'fail2ban\tenabled\tactive\n' >> "$WORK/guard/gw-edge01/services.tsv"
 printf 'absent\n' > "$WORK/guard/deb12-db01/sshd_state.txt"
 for h in gw-edge01 deb12-db01; do (cd "$WORK/guard/$h" && sha256sum $(awk '{print $2}' manifest.sha256) > m.new && mv m.new manifest.sha256); done
-"$AUDIT" -s "$WORK/guard" --level maximal -o "$WORK/guard-run" >/dev/null 2>&1
+"$AUDIT" -s "$WORK/guard" -o "$WORK/guard-run" >/dev/null 2>&1
 expect "fail2ban actif : conforme" "$(finding "$WORK/guard-run/results.json" gw-edge01 HSF-L-SSH-017 Status)" Compliant
 expect "sans serveur SSH : non applicable" "$(finding "$WORK/guard-run/results.json" deb12-db01 HSF-L-SSH-017 Status)" NotApplicable
 
-expect "maximal : mises à jour automatiques absentes, écart" "$(finding "$WORK/max/results.json" deb12-db01 HSF-L-UPD-005 Status)" NonCompliant
-expect "maximal : USBGuard absent, écart" "$(finding "$WORK/max/results.json" gw-edge01 HSF-L-FS-009 Status)" NonCompliant
-expect "standard : ajouts UPD-005 et FS-009 proposés, non évalués" "$(finding "$R" deb12-db01 HSF-L-UPD-005 Status) $(finding "$R" deb12-db01 HSF-L-FS-009 Status)" "NotApplicable NotApplicable"
+expect "mises à jour automatiques absentes, écart" "$(finding "$R" deb12-db01 HSF-L-UPD-005 Status)" NonCompliant
+expect "USBGuard absent, écart" "$(finding "$R" gw-edge01 HSF-L-FS-009 Status)" NonCompliant
 mkdir -p "$WORK/upd"; cp -r "$HERE/fixtures/rhel9-web01" "$WORK/upd/"
 printf 'dnf-automatic-install.timer\tenabled\tactive\n' >> "$WORK/upd/rhel9-web01/services.tsv"
 (cd "$WORK/upd/rhel9-web01" && sha256sum $(awk '{print $2}' manifest.sha256) > m.new && mv m.new manifest.sha256)
-"$AUDIT" -s "$WORK/upd" --level maximal -o "$WORK/upd-run" >/dev/null 2>&1
-expect "maximal : dnf-automatic actif, conforme" "$(finding "$WORK/upd-run/results.json" rhel9-web01 HSF-L-UPD-005 Status)" Compliant
+"$AUDIT" -s "$WORK/upd" -o "$WORK/upd-run" >/dev/null 2>&1
+expect "dnf-automatic actif, conforme" "$(finding "$WORK/upd-run/results.json" rhel9-web01 HSF-L-UPD-005 Status)" Compliant
 
-echo "== Niveaux de sécurité (--level)"
-"$AUDIT" -s "$HERE/fixtures" --level renforce -o "$WORK/lvl-r" >/dev/null 2>&1
-expect "renforcé : ANSSI Renforcé et CIS L2" "$(jq_py "$WORK/lvl-r/results.json" "m=d['Mission']; print(m.get('Level'), m['AnssiLevel'], m['CisLevel'])")" "renforce renforce 2"
-v=$(finding "$WORK/lvl-r/results.json" gw-edge01 HSF-L-MAC-002 Referentials.ANSSI.Verdict 2>/dev/null)
-[[ $v == Compliant || $v == NonCompliant ]] && ok "renforcé : référence ANSSI R45 désormais évaluée" || ko "renforcé : référence ANSSI R45 désormais évaluée (obtenu « $v »)"
-"$AUDIT" -s "$HERE/fixtures" --level essentiel -o "$WORK/lvl-e" >/dev/null 2>&1
-expect "essentiel : ANSSI Minimal, règles High et Critical" "$(jq_py "$WORK/lvl-e/results.json" "print(d['Mission']['AnssiLevel'], d['Run']['Selection']['MinimumSeverity'])")" "minimal High"
-"$AUDIT" -s "$HERE/fixtures" -m "$HERE/mission.test.conf" --level élevé -o "$WORK/lvl-m" >/dev/null 2>&1
-expect "--level (avec accents) l'emporte sur la fiche" "$(jq_py "$WORK/lvl-m/results.json" "print(d['Mission']['Level'], d['Mission']['AnssiLevel'])")" "eleve eleve"
-printf 'LEVEL="renforcé"\nCATEGORIES="SSH"\n' > "$WORK/lvl-sel.conf"
+echo "== Audit toujours au niveau maximal"
+expect "fiche au niveau intermédiaire : audit quand même au maximum" "$(jq_py "$R" "m=d['Mission']; print(m['Level'], m['AnssiLevel'], m['CisLevel'])")" "maximal eleve 2"
+printf 'LEVEL="essentiel"\nCATEGORIES="SSH"\n' > "$WORK/lvl-sel.conf"
 "$AUDIT" -s "$HERE/fixtures" --selection "$WORK/lvl-sel.conf" -o "$WORK/lvl-sel" >/dev/null 2>&1
-expect "niveau lu dans le fichier de sélection" "$(jq_py "$WORK/lvl-sel/results.json" "print(d['Mission']['Level'], d['Run']['Selection']['Categories'])")" "renforce ['SSH']"
-out=$("$AUDIT" -s "$HERE/fixtures" --level ultime -o "$WORK/lvl-bad" 2>&1)
-[[ $out == *HSF.CONF.037* ]] && ok "--level invalide refusé (HSF.CONF.037)" || ko "--level invalide refusé (HSF.CONF.037)"
+expect "niveau d'un fichier de sélection ignoré par l'audit" "$(jq_py "$WORK/lvl-sel/results.json" "print(d['Mission']['Level'], d['Run']['Selection']['Categories'])")" "maximal ['SSH']"
+out=$("$AUDIT" -s "$HERE/fixtures" --level renforce -o "$WORK/lvl-bad" 2>&1)
+[[ $out == *HSF.CONF.038* ]] && ok "--level refusé par l'audit (HSF.CONF.038)" || ko "--level refusé par l'audit (HSF.CONF.038)"
 
 echo "== Recherche des répertoires inscriptibles coupée"
 # Faux timeout qui simule une coupure (code 124) : la limite doit être consignée.
@@ -291,10 +280,10 @@ if command -v script >/dev/null 2>&1; then
     expect "assistant SSH : profil privilégié, catégorie SSH" "$(jq_py "$WORK/wiz3/results.json" "print(d['Run']['ExecutionProfile'], d['Run']['Selection']['Categories'])" 2>/dev/null)" "Privileged ['SSH']"
     check "assistant SSH : acquittement journalisé" grep -q 'avec acquittement (assistant interactif)' "$WORK/wiz3/journal.jsonl"
     # Audit local : rôle demandé (poste), recherche des répertoires inscriptibles sautée.
-    wiz 1 1 1 '' 3 '' '' '' '' '' n "$WORK/wiz4" 1
+    wiz 1 1 1 '' '' '' '' '' '' n "$WORK/wiz4" 1
     expect "assistant local : rôle « poste » retenu" "$(jq_py "$WORK/wiz4/results.json" "h=d['Hosts'][0]['Host']; print(h['Role'], '|', h['RoleOrigin'])" 2>/dev/null)" "workstation | Déclaré par l'opérateur"
     check "assistant local : --role dans la commande équivalente" grep -q -- '--role workstation' "$WORK/wiz.out"
-    expect "assistant local : niveau renforcé retenu" "$(jq_py "$WORK/wiz4/results.json" "print(d['Mission']['Level'])" 2>/dev/null)" renforce
+    expect "assistant local : audit au maximum" "$(jq_py "$WORK/wiz4/results.json" "print(d['Mission']['Level'])" 2>/dev/null)" maximal
     # Refus de l'acquittement : arrêt.
     wiz 2 "$HERE/mission.test.conf" srv-a '' '' n n
     check "assistant SSH : refus de l'acquittement, arrêt" grep -q 'Assistant abandonné' "$WORK/wiz.out"
