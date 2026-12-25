@@ -1,5 +1,11 @@
 # Historique des versions
 
+## En cours
+
+- Durcissement Windows : les droits utilisateur sont corrigés automatiquement (secedit), avec sauvegarde et
+  retour arrière. Un droit qui doit contenir des comptes les reçoit sans perdre les autres ; un droit
+  réservé (« Déboguer des programmes ») ne garde que les comptes admis.
+
 ## 1.1.0 (2026-12-25)
 
 L'audit vérifie tout ; le durcissement corrige, au niveau choisi, avec retour arrière.
@@ -42,7 +48,7 @@ L'audit vérifie tout ; le durcissement corrige, au niveau choisi, avec retour a
 ### Limites connues
 
 - Le durcissement n'a été testé que sur des systèmes simulés : à essayer d'abord sur une machine de test.
-- Restent manuels : droits utilisateur, LAPS, administrateurs locaux, BitLocker, pare-feu sous Windows ;
+- Restent manuels : droits utilisateur (corrigés depuis, voir « En cours »), LAPS, administrateurs locaux, BitLocker, pare-feu sous Windows ;
   PAM, sudo, `login.defs`, montages, auditd, GRUB sous Linux. Ils figurent dans la liste à cocher du
   rapport.
 - Sysmon est installé avec sa configuration par défaut ; les PC Windows ARM ne sont pas pris en charge.

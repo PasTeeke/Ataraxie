@@ -31,6 +31,19 @@ Describe 'Valeur à poser' {
     It 'concilie égalité et minimum' { Get-HSFHardenTarget @(@{ Op = 'eq'; Value = 20 }, @{ Op = 'ge'; Value = 15 }) | Should -Be 20 }
     It 'renonce si les référentiels se contredisent' { Get-HSFHardenTarget @(@{ Op = 'eq'; Value = 1 }, @{ Op = 'eq'; Value = 2 }) | Should -BeNullOrEmpty }
     It 'renonce si la valeur n''est pas numérique' { Get-HSFHardenTarget @(@{ Op = 'eq'; Value = 'O:BAG' }) | Should -BeNullOrEmpty }
+    It 'droit : ajoute l''union des SID exigés' {
+        $t = Get-HSFRightTarget @(@{ Op = 'contains'; Value = @('S-1-5-114') }, @{ Op = 'contains'; Value = @('S-1-5-32-546', 'S-1-5-113') })
+        $t.Mode | Should -Be 'Add'
+        @($t.Sids | Sort-Object) | Should -Be @('S-1-5-113', 'S-1-5-114', 'S-1-5-32-546')
+    }
+    It 'droit : réserve à l''intersection des SID admis' {
+        $t = Get-HSFRightTarget @(@{ Op = 'subsetof'; Value = @('S-1-5-32-544', 'S-1-5-19') }, @{ Op = 'subsetof'; Value = @('S-1-5-32-544') })
+        $t.Mode | Should -Be 'Restrict'
+        @($t.Sids) | Should -Be @('S-1-5-32-544')
+    }
+    It 'droit : renonce si les exigences sont de nature différente' {
+        Get-HSFRightTarget @(@{ Op = 'contains'; Value = @('S-1-5-114') }, @{ Op = 'subsetof'; Value = @('S-1-5-32-544') }) | Should -BeNullOrEmpty
+    }
 }
 
 Describe 'Plan de durcissement' {
@@ -43,8 +56,19 @@ Describe 'Plan de durcissement' {
         @($Std.Actions).Count | Should -BeGreaterThan 0
         @($Std.Manual).Count | Should -BeGreaterThan 0
     }
-    It 'ne corrige automatiquement que le registre, la stratégie d''audit et Sysmon' {
-        @($Max.Actions | Where-Object { $_.Type -notin 'Registry', 'AuditPolicy', 'Install' }).Count | Should -Be 0
+    It 'ne corrige automatiquement que le registre, la stratégie d''audit, les droits et Sysmon' {
+        @($Max.Actions | Where-Object { $_.Type -notin 'Registry', 'AuditPolicy', 'UserRight', 'Install' }).Count | Should -Be 0
+    }
+    It 'corrige les droits utilisateur selon le rôle de la machine' {
+        $deny = @($Std.Actions | Where-Object { $_.RuleId -eq 'HSF-W-ADM-006' })[0]
+        $deny.Type | Should -Be 'UserRight'
+        $deny.Right | Should -Be 'SeDenyNetworkLogonRight'
+        $deny.Mode | Should -Be 'Add'
+        $deny.Sids | Should -Contain 'S-1-5-113'
+        $deny.Sids | Should -Contain 'S-1-5-32-546'
+        $dbg = @($Std.Actions | Where-Object { $_.RuleId -eq 'HSF-W-ADM-010' })[0]
+        $dbg.Mode | Should -Be 'Restrict'
+        @($dbg.Sids) | Should -Be @('S-1-5-32-544')
     }
     It 'installe Sysmon au niveau Maximal, sans toucher au registre du service' {
         @($Max.Actions | Where-Object { $_.RuleId -eq 'HSF-W-LOG-007' -and $_.Type -eq 'Install' -and $_.Software -eq 'Sysmon' }).Count | Should -Be 1
@@ -91,6 +115,10 @@ Describe 'Application et retour arrière (registre simulé)' {
         $script:SysmonInstalled = { $script:Sysmon.Installed }
         $script:SysmonInstall = { param($Source) $script:Sysmon.Source = $Source; $script:Sysmon.Installed = $true }
         $script:SysmonUninstall = { $script:Sysmon.Uninstalled++; $script:Sysmon.Installed = $false }
+        # Droits d'avant : déboguer accordé aussi à un compte local, refus réseau vide.
+        $script:Rights = @{ SeDebugPrivilege = @('S-1-5-32-544', 'S-1-5-21-4000-5000-6000-1001') }
+        $script:RightGet = { param($Right) if ($script:Rights.ContainsKey($Right)) { @($script:Rights[$Right]) } else { @() } }
+        $script:RightSet = { param($Right, $Sids) $script:Rights[$Right] = @($Sids) }
         $script:Plan = New-Plan 'PC-0042' 'Maximal'
         $reg = @($Plan.Actions | Where-Object { $_.Type -eq 'Registry' })
         # Une valeur existait déjà (type chaîne), les autres étaient absentes.
@@ -99,6 +127,10 @@ Describe 'Application et retour arrière (registre simulé)' {
         $script:Backup = Join-Path -Path $TestDrive -ChildPath 'backup.json'
         $script:Journal = Join-Path -Path $TestDrive -ChildPath 'journal.jsonl'
         $script:Res = Invoke-HSFHardenApply -Plan $Plan -BackupPath $Backup -JournalPath $Journal -SysmonSource 'C:\dl\Sysmon.zip'
+    }
+    It 'ajoute les SID exigés et retire les comptes non admis' {
+        $Rights.SeDenyNetworkLogonRight | Should -Contain 'S-1-5-113'
+        @($Rights.SeDebugPrivilege) | Should -Be @('S-1-5-32-544')
     }
     It 'installe Sysmon depuis la source fournie et note qu''il était absent' {
         $Sysmon.Installed | Should -BeTrue
@@ -142,6 +174,8 @@ Describe 'Application et retour arrière (registre simulé)' {
         $Store["$($Pre.Path)|$($Pre.Name)"].Kind | Should -Be 'String'
         @($Audits.Values | Where-Object { $_ -ne 0 }).Count | Should -Be 0
         $Sysmon.Uninstalled | Should -Be 1
+        @($Rights.SeDebugPrivilege) | Should -Be @('S-1-5-32-544', 'S-1-5-21-4000-5000-6000-1001')
+        @($Rights.SeDenyNetworkLogonRight).Count | Should -Be 0
     }
     It 'ne réinstalle ni ne retire un Sysmon déjà présent' {
         $script:Sysmon = @{ Installed = $true; Source = $null; Uninstalled = 0 }

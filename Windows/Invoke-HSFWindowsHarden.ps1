@@ -8,9 +8,9 @@
     affiché et enregistré. Avec -Apply, chaque valeur d'origine est sauvegardée avant d'être changée ;
     -Restore remet ces valeurs.
 
-    Corrigé automatiquement : valeurs de registre numériques, stratégie d'audit avancée et, au niveau Maximal,
-    l'installation de Sysmon. Le reste (droits utilisateur, LAPS, administrateurs locaux, BitLocker,
-    pare-feu…) figure au plan comme correction manuelle, avec la marche à suivre.
+    Corrigé automatiquement : valeurs de registre numériques, stratégie d'audit avancée, droits utilisateur
+    (secedit) et, au niveau Maximal, l'installation de Sysmon. Le reste (LAPS, administrateurs locaux,
+    BitLocker, pare-feu…) figure au plan comme correction manuelle, avec la marche à suivre.
 
 .PARAMETER ResultsPath
     results.json produit par l'audit de cette machine.
@@ -128,6 +128,40 @@ $script:AuditSet = {
     if ($LASTEXITCODE -ne 0) { throw ('auditpol a échoué pour {0}' -f $Guid) }
 }
 
+# Droits utilisateur : liste des SID d'un droit (stratégie effective, secedit) et écriture d'une liste.
+$script:RightGet = {
+    param([string] $Right)
+    $cfg = Join-Path -Path $env:TEMP -ChildPath ('hsf-{0}.inf' -f [guid]::NewGuid())
+    try {
+        $null = & secedit.exe /export /cfg $cfg /areas USER_RIGHTS /quiet
+        if ($LASTEXITCODE -ne 0) { throw ('Export secedit refusé (code {0})' -f $LASTEXITCODE) }
+        foreach ($line in Get-Content -LiteralPath $cfg) {
+            if ($line -notmatch ('^\s*{0}\s*=\s*(.*)$' -f [regex]::Escape($Right))) { continue }
+            return @($Matches[1] -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ } | ForEach-Object {
+                if ($_.StartsWith('*')) { $_.Substring(1) }
+                else { try { (New-Object System.Security.Principal.NTAccount ($_)).Translate([System.Security.Principal.SecurityIdentifier]).Value } catch { $_ } }
+            })
+        }
+        return @()
+    } finally { Remove-Item -LiteralPath $cfg -Force -ErrorAction SilentlyContinue }
+}
+$script:RightSet = {
+    param([string] $Right, [string[]] $Sids)
+    $tmp = Join-Path -Path $env:TEMP -ChildPath ('hsf-{0}' -f [guid]::NewGuid())
+    $inf = $tmp + '.inf'; $db = $tmp + '.sdb'; $log = $tmp + '.log'
+    # Une liste vide (« Droit = ») retire le droit à tout le monde, comme la stratégie locale le permet.
+    $value = (@($Sids) | Where-Object { $_ } | ForEach-Object { '*' + $_ }) -join ','
+    $text = "[Unicode]`r`nUnicode=yes`r`n[Version]`r`nsignature=`"`$CHICAGO`$`"`r`nRevision=1`r`n[Privilege Rights]`r`n$Right = $value`r`n"
+    try {
+        [System.IO.File]::WriteAllText($inf, $text, [System.Text.Encoding]::Unicode)
+        $null = & secedit.exe /configure /db $db /cfg $inf /areas USER_RIGHTS /log $log /quiet
+        if ($LASTEXITCODE -ne 0) { throw ('secedit a refusé le droit {0} (code {1})' -f $Right, $LASTEXITCODE) }
+    } finally { Remove-Item -LiteralPath $inf, $db, $log, ($tmp + '.jfm') -Force -ErrorAction SilentlyContinue }
+}
+# Noms lisibles des SID les plus courants dans les droits utilisateur.
+$script:SidNames = @{ 'S-1-5-113' = 'Compte local'; 'S-1-5-114' = 'Compte local administrateur'; 'S-1-5-32-544' = 'Administrateurs'; 'S-1-5-32-546' = 'Invités'; 'S-1-5-32-545' = 'Utilisateurs'; 'S-1-1-0' = 'Tout le monde'; 'S-1-5-11' = 'Utilisateurs authentifiés' }
+function Get-HSFSidList { param([string[]] $Sids) (@($Sids) | ForEach-Object { $n = $script:SidNames[$_]; if ($n) { $n } else { $_ } }) -join ', ' }
+
 # Sysmon : présence, installation (configuration par défaut de Sysmon) et désinstallation.
 $script:SysmonInstalled = { [bool](Get-Service -Name 'Sysmon64', 'Sysmon' -ErrorAction SilentlyContinue) }
 $script:SysmonInstall = {
@@ -233,6 +267,25 @@ function Get-HSFHardenTarget {
     return ($ok | Measure-Object -Minimum).Minimum
 }
 
+function Get-HSFRightTarget {
+    <#
+        Droit utilisateur à poser : « contains » ajoute l'union des SID exigés, « subsetof » réserve le droit à
+        l'intersection des SID admis. Les deux mêlés : $null (correction manuelle).
+    #>
+    param([object[]] $Constraints)
+    $ops = @($Constraints | ForEach-Object { [string]$_.Op } | Select-Object -Unique)
+    if ($ops.Count -ne 1) { return $null }
+    if ($ops[0] -eq 'contains') {
+        return @{ Mode = 'Add'; Sids = @($Constraints | ForEach-Object { @($_.Value) } | Select-Object -Unique) }
+    }
+    if ($ops[0] -eq 'subsetof') {
+        $allowed = @($Constraints[0].Value)
+        foreach ($c in $Constraints) { $allowed = @($allowed | Where-Object { @($c.Value) -contains $_ }) }
+        return @{ Mode = 'Restrict'; Sids = $allowed }
+    }
+    return $null
+}
+
 function New-HSFHardenPlan {
     <#
         Construit le plan pour un hôte : actions automatiques (registre, stratégie d'audit) et corrections
@@ -276,6 +329,14 @@ function New-HSFHardenPlan {
                     $a.Type = 'Registry'; $a.Path = [string]$it.Path; $a.Name = [string]$it.Name; $a.Value = [int]$target
                     [void]$actions.Add($a)
                 }
+            }
+        } elseif ($rule.Check.Type -eq 'UserRight') {
+            $t = Get-HSFRightTarget $cons
+            if ($null -eq $t) { $why = 'Exigences contradictoires entre référentiels pour ce droit' }
+            else {
+                $a = Copy-HSFDict $base
+                $a.Type = 'UserRight'; $a.Right = [string]$rule.Check.Right; $a.Mode = $t.Mode; $a.Sids = @($t.Sids)
+                [void]$actions.Add($a)
             }
         } elseif ($rule.Check.Type -eq 'AuditPolicy') {
             $setting = 0
@@ -325,6 +386,8 @@ function Invoke-HSFHardenApply {
         if ($a.Type -eq 'Registry') {
             $cur = & $script:RegGet $a.Path $a.Name
             [void]$saved.Add([ordered]@{ Type = 'Registry'; RuleId = $a.RuleId; Path = $a.Path; Name = $a.Name; Exists = $cur.Exists; Value = $cur.Value; Kind = $cur.Kind })
+        } elseif ($a.Type -eq 'UserRight') {
+            [void]$saved.Add([ordered]@{ Type = 'UserRight'; RuleId = $a.RuleId; Right = $a.Right; Sids = @(& $script:RightGet $a.Right) })
         } elseif ($a.Type -eq 'Install') {
             [void]$saved.Add([ordered]@{ Type = 'Install'; RuleId = $a.RuleId; Software = $a.Software; WasInstalled = [bool](& $script:SysmonInstalled) })
         } else {
@@ -342,6 +405,12 @@ function Invoke-HSFHardenApply {
                 $kind = 'DWord'
                 & $script:RegSet $a.Path $a.Name $a.Value $kind
                 Write-HSFHardenJournal $JournalPath 'Harden.Set' ('{0} : {1}\{2} = {3}' -f $a.RuleId, $a.Path, $a.Name, $a.Value) $null
+            } elseif ($a.Type -eq 'UserRight') {
+                $cur = @(& $script:RightGet $a.Right)
+                if ($a.Mode -eq 'Add') { $new = @(@($cur) + @($a.Sids) | Where-Object { $_ } | Select-Object -Unique) }
+                else { $new = @($cur | Where-Object { @($a.Sids) -contains $_ }) }
+                & $script:RightSet $a.Right $new
+                Write-HSFHardenJournal $JournalPath 'Harden.Set' ('{0} : droit {1} = {2}' -f $a.RuleId, $a.Right, (@($new) -join ',')) $null
             } elseif ($a.Type -eq 'Install') {
                 # Sysmon présent mais désactivé : le réactiver relève de son administrateur, pas d'une réinstallation.
                 if (& $script:SysmonInstalled) { throw 'Sysmon est déjà installé mais désactivé : à réactiver à la main' }
@@ -375,6 +444,9 @@ function Invoke-HSFHardenRestore {
                     & $script:RegSet $e.Path $e.Name $e.Value $kind
                 } else { & $script:RegRemove $e.Path $e.Name }
                 Write-HSFHardenJournal $JournalPath 'Harden.Restore' ('{0} : {1}\{2} restaurée' -f $e.RuleId, $e.Path, $e.Name) $null
+            } elseif ($e.Type -eq 'UserRight') {
+                & $script:RightSet $e.Right @($e.Sids)
+                Write-HSFHardenJournal $JournalPath 'Harden.Restore' ('{0} : droit {1} restauré' -f $e.RuleId, $e.Right) $null
             } elseif ($e.Type -eq 'Install') {
                 # Un logiciel déjà présent avant le durcissement n'est jamais retiré.
                 if (-not $e.WasInstalled) { & $script:SysmonUninstall; Write-HSFHardenJournal $JournalPath 'Harden.Restore' ('{0} : {1} désinstallé' -f $e.RuleId, $e.Software) $null }
@@ -431,6 +503,7 @@ function Write-HSFHardenReport {
             switch ([string]$a.Type) {
                 'Registry' { $chg = 'Registre <code>{0}\{1}</code> = {2}' -f (& $e $a.Path), (& $e $a.Name), $a.Value }
                 'AuditPolicy' { $chg = 'Audit « {0} » : {1}' -f (& $e $a.Subcategory), $audit[[int]$a.Setting] }
+                'UserRight' { if ($a.Mode -eq 'Add') { $chg = 'Droit <code>{0}</code> : ajouter {1}' -f $a.Right, (& $e (Get-HSFSidList $a.Sids)) } else { $chg = 'Droit <code>{0}</code> réservé à : {1}' -f $a.Right, (& $e (Get-HSFSidList $a.Sids)) } }
                 default { $chg = 'Installation de {0}' -f (& $e $a.Software) }
             }
             $st = 'Prévue'; $cls = 'plan'
@@ -535,6 +608,7 @@ Write-Host ('Durcissement de {0} ({1}), niveau {2} : {3} correction(s) automatiq
 foreach ($a in $plan.Actions) {
     if ($a.Type -eq 'Registry') { Write-Host ('  {0}  {1}\{2} = {3}' -f $a.RuleId, $a.Path, $a.Name, $a.Value) }
     elseif ($a.Type -eq 'Install') { Write-Host ('  {0}  installation : {1}' -f $a.RuleId, $a.Software) }
+    elseif ($a.Type -eq 'UserRight') { $verb = 'ajouter'; if ($a.Mode -ne 'Add') { $verb = 'réservé à' }; Write-Host ('  {0}  droit {1} : {2} {3}' -f $a.RuleId, $a.Right, $verb, (Get-HSFSidList $a.Sids)) }
     else { Write-Host ('  {0}  audit « {1} » : {2}' -f $a.RuleId, $a.Subcategory, @{ 1 = 'succès'; 2 = 'échec'; 3 = 'succès et échec' }[[int]$a.Setting]) }
 }
 if (@($plan.Manual).Count -gt 0) { Write-Host 'À corriger à la main (détail dans le plan) :'; foreach ($m in $plan.Manual) { Write-Host ('  {0}  {1}' -f $m.RuleId, $m.Title) } }

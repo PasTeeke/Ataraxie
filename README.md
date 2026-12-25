@@ -268,9 +268,12 @@ prévues ou appliquées, famille par famille, la commande de retour arrière, pu
 reste à faire à la main, des points les plus graves aux moins graves, avec la marche à suivre. Elle
 s'imprime telle quelle.
 
-Ce qui est corrigé automatiquement : les valeurs de registre, la stratégie d'audit et, au niveau Maximal,
-l'installation de Sysmon. Le reste (droits utilisateur, LAPS, administrateurs locaux, BitLocker,
-pare-feu…) figure au plan comme correction manuelle, avec la marche à suivre. Quand les référentiels retenus demandent des valeurs différentes, l'outil
+Ce qui est corrigé automatiquement : les valeurs de registre, la stratégie d'audit, les droits utilisateur
+(par exemple « Interdire l'accès à cet ordinateur à partir du réseau » pour les comptes locaux, ou
+« Déboguer des programmes » réservé aux Administrateurs) et, au niveau Maximal, l'installation de Sysmon.
+Pour un droit, l'outil ajoute les comptes exigés sans retirer ceux déjà présents, ou retire seulement ceux
+qu'aucun référentiel n'admet. Le reste (LAPS, administrateurs locaux, BitLocker, pare-feu…) figure au plan
+comme correction manuelle, avec la marche à suivre. Quand les référentiels retenus demandent des valeurs différentes, l'outil
 pose celle qui les satisfait tous ; s'ils se contredisent, la règle passe en correction manuelle.
 
 Sysmon est téléchargé chez Microsoft (download.sysinternals.com), sa signature Microsoft est vérifiée,
@@ -279,7 +282,8 @@ puis il est installé avec sa configuration par défaut. Sur une machine sans ac
 arrière désinstalle Sysmon s'il n'était pas là avant ; un Sysmon déjà installé n'est jamais retiré.
 
 Certains réglages peuvent couper un accès : refuser NTLM peut casser des partages anciens, durcir le Bureau
-à distance peut couper une session. Essayez toujours d'abord sur une machine de test, et gardez la
+à distance peut couper une session, et interdire aux comptes locaux l'accès réseau ou le Bureau à distance
+bloque l'administration à distance par un compte local (prévoyez un compte du domaine). Essayez toujours d'abord sur une machine de test, et gardez la
 sauvegarde. En domaine, une stratégie de groupe peut remettre ses propres valeurs : corrigez alors la GPO.
 
 ### Durcir une machine Linux
