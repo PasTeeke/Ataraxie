@@ -80,19 +80,18 @@ non applicable avec la mention « évalué au niveau Maximal ».
 
 Un ajout reste une vérification : l'outil propose la correction, il n'installe et ne modifie rien.
 
-## Site de documentation
+## Interface graphique
 
-Le dossier `docs/` contient le site : `index.html` (la documentation, générée depuis `README.md`),
-`composer.html` (l'interface graphique) et `hsf-data.js` (les règles, générées depuis les catalogues).
-Après toute modification du README ou d'un catalogue :
+Le dossier `ui/` contient l'interface qui compose les fichiers de sélection : `index.html` et
+`hsf-data.js` (les règles, générées depuis les catalogues). Après toute modification d'un catalogue :
 
 ```bash
-python3 -I Tools/gen_docs.py
 python3 -I Tools/gen_ui_data.py
 ```
 
-Les tests Linux échouent si l'un de ces fichiers n'est pas à jour. Le site n'utilise aucune ressource
-externe : il fonctionne hors ligne et s'héberge tel quel.
+Les tests Linux échouent si `hsf-data.js` n'est pas à jour. L'interface n'utilise aucune ressource
+externe : elle fonctionne hors ligne et le dossier `ui/` s'héberge tel quel sur un serveur de pages
+statiques.
 
 ## Manifeste d'intégrité
 

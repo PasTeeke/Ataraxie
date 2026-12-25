@@ -50,16 +50,10 @@ missing=''
 for t in $types; do grep -qE "^[[:space:]]+(${t}|[a-z_|]*\\|${t}|${t}\\|[a-z_|]*)\\)" "$AUDIT" || missing+=" $t"; done
 [ -z "$missing" ] && ok "chaque type de contrôle est implémenté" || ko "types de contrôle non implémentés :$missing"
 
-if python3 -I "$ROOT/../Tools/gen_ui_data.py" "$ROOT/.." "$WORK/hsf-data.js" >/dev/null 2>&1 && cmp -s "$WORK/hsf-data.js" "$ROOT/../docs/hsf-data.js"; then
+if python3 -I "$ROOT/../Tools/gen_ui_data.py" "$ROOT/.." "$WORK/hsf-data.js" >/dev/null 2>&1 && cmp -s "$WORK/hsf-data.js" "$ROOT/../ui/hsf-data.js"; then
     ok "données de l'interface graphique à jour (Tools/gen_ui_data.py)"
 else
     ko "données de l'interface graphique périmées : relancer python3 -I Tools/gen_ui_data.py"
-fi
-
-if python3 -I "$ROOT/../Tools/gen_docs.py" "$ROOT/.." "$WORK/index.html" >/dev/null 2>&1 && cmp -s "$WORK/index.html" "$ROOT/../docs/index.html"; then
-    ok "documentation HTML à jour (Tools/gen_docs.py)"
-else
-    ko "documentation HTML périmée : relancer python3 -I Tools/gen_docs.py"
 fi
 
 echo "== Lecture seule du collecteur"
