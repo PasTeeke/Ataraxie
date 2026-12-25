@@ -9,6 +9,8 @@
   en totalité (`-All`) ou selon un fichier de l'interface. Aperçu par défaut, `-Apply` avec confirmation et
   sauvegarde, `-Restore` pour revenir en arrière, journal chaîné. Corrige le registre et la stratégie
   d'audit ; le reste est listé en correction manuelle.
+- Matrice de score dans l'audit (Windows et Linux) : par famille, score de risque, nombre d'écarts et indice
+  de chaque référentiel, dans le rapport et dans `results.json` (champ `Matrix`, ajouté au schéma).
 - Rapport HTML du durcissement (`harden-report-*.html`, Windows et Linux) : corrections prévues ou
   appliquées par famille, commande de retour arrière, liste à cocher imprimable des corrections manuelles,
   des plus graves aux moins graves.

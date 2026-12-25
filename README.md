@@ -355,6 +355,12 @@ gravité (Critical 40, High 15, Medium 5, Low 1), par famille de contrôles, et 
 celui de sa famille la plus exposée. L'indice de conformité, en pourcentage, est la part de points
 conformes parmi ceux qui ont pu être jugés. Le rapport donne aussi un indice pour chaque référentiel.
 
+Pour chaque machine, la matrice de score croise les deux : une ligne par famille (SSH, comptes, journaux…),
+avec son score de risque, son nombre d'écarts et, pour chaque référentiel, la part de règles conformes dans
+cette famille (par exemple « CIS 75 % (3/4) »). Une case est verte à partir de 80 %, orange de 50 à 80 %,
+rouge en dessous. Elle montre d'un coup d'œil où concentrer l'effort. La même matrice figure dans
+`results.json` (champ `Matrix`).
+
 Pour chaque écart, le rapport indique la valeur relevée, la valeur attendue par chaque référentiel, la
 référence exacte dans le document officiel et la correction proposée (réglage de stratégie de groupe sous
 Windows, action de configuration sous Linux).

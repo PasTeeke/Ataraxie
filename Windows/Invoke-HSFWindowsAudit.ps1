@@ -1705,6 +1705,25 @@ function Invoke-HSFHostEvaluation {
         $idx = $null; if (($c + $nc) -gt 0) { $idx = [Math]::Round(100 * $c / ($c + $nc), 1) }
         $byRef[$src] = [ordered]@{ Selected = ($Selected -contains $src); Compliant = $c; NonCompliant = $nc; Index = $idx }
     }
+    # Matrice de score : par famille, le score de risque, les écarts et l'indice de chaque référentiel.
+    $matrix = New-Object System.Collections.ArrayList
+    foreach ($cat in $script:Catalog.CategoryOrder) {
+        if (-not $cats.Contains($cat)) { continue }
+        $inCat = @($all | Where-Object { $_.Category -eq $cat })
+        $mref = [ordered]@{}
+        foreach ($src in 'ANSSI', 'Microsoft', 'CIS') {
+            $c = 0; $nc = 0
+            foreach ($f in $inCat) {
+                if ($f.Status -notin 'Compliant', 'NonCompliant', 'Exception') { continue }
+                $verdicts = @($f.Referentials | Where-Object { $_.Source -eq $src -and $_.Verdict -in 'Compliant', 'NonCompliant' })
+                if ($verdicts.Count -eq 0) { continue }
+                if (@($verdicts | Where-Object { $_.Verdict -eq 'NonCompliant' }).Count -gt 0) { $nc++ } else { $c++ }
+            }
+            $idx = $null; if (($c + $nc) -gt 0) { $idx = [Math]::Round(100 * $c / ($c + $nc), 1) }
+            $mref[$src] = [ordered]@{ Compliant = $c; NonCompliant = $nc; Index = $idx }
+        }
+        [void]$matrix.Add([ordered]@{ Category = $cat; Label = [string]$script:Catalog.Categories[$cat]; Risk = $cats[$cat]; NonCompliant = @($inCat | Where-Object { $_.Status -eq 'NonCompliant' }).Count; Referentials = $mref })
+    }
     $f = $ctx.Facts
     return [ordered]@{
         Host            = [ordered]@{
@@ -1718,6 +1737,7 @@ function Invoke-HSFHostEvaluation {
         ComplianceIndex = $compliance
         ByReferential   = $byRef
         Scores          = [ordered]@{ Host = [int]$score; Categories = $cats }
+        Matrix          = @($matrix)
         Findings        = $all
     }
 }
@@ -1803,6 +1823,7 @@ h2{font:650 1.25rem/1.3 var(--font-display);margin:0 0 12px}h3{font:650 1.0625re
 table{border-collapse:collapse;width:100%;background:var(--surface)}th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:#dde3e7;font-weight:650}
 .kv td:first-child{color:var(--muted);width:260px}.num{text-align:right;font-variant-numeric:tabular-nums}
 .st{font-weight:650;white-space:nowrap}.Compliant{color:var(--ok)}.NonCompliant{color:var(--ko)}.Exception{color:var(--exc)}.NotEvaluated{color:var(--ne)}.NotApplicable{color:var(--na)}
+.mx td.idx-hi{background:#e3efe7}.mx td.idx-mid{background:#f7ecd2}.mx td.idx-lo{background:#f4dcd9}.mbar{display:inline-block;width:90px;height:8px;background:#dde3e7;vertical-align:1px;margin-right:6px}.mbar span{display:block;height:100%;background:var(--rc)}.mx .risk b{color:var(--rc)}
 .ref{font-size:.8125rem;color:var(--muted)}.ref b{color:var(--ink)}.pill{display:inline-block;padding:1px 8px;border:1px solid var(--line);background:var(--surface);font-size:.8125rem;font-weight:500;vertical-align:3px}
 section.warn{background:#fbf1dc;border-top-color:var(--r-mid);padding:16px 18px}details{margin:10px 0}details summary{cursor:pointer;font-weight:650;padding:6px 0}small{color:var(--muted)}
 @media (max-width:820px){header{padding:18px 16px}main{padding:4px 16px 40px}.brief-grid{grid-template-columns:1fr 1fr}.brief-grid>div:first-child{grid-column:1/-1}.brief-grid>div{border-left:0;border-top:1px solid var(--line)}.brief-grid>div:first-child{border-top:0}.kv td:first-child{width:auto}table{display:block;overflow-x:auto}}
@@ -1867,6 +1888,19 @@ section.warn{background:#fbf1dc;border-top-color:var(--r-mid);padding:16px 18px}
     foreach ($h in $Results.Hosts) {
         [void]$sb.AppendFormat('<section id="h-{0}"><h2>{0} <span class="pill">{1}</span> <span class="pill">Tier {2}</span> <span class="pill">score {3}</span></h2>', (& $e $h.Host.Name), $h.Host.Role, $h.Host.Tier, $h.Scores.Host)
         [void]$sb.AppendFormat('<p><small>{0} · build {1} · domaine {2} · collecté le {3} par {4} (élevé : {5}) · tier : {6}</small></p>', (& $e $h.Host.Os), (& $e $h.Host.Build), (& $e $h.Host.Domain), (& $e $h.Host.CollectedAt), (& $e $h.Host.CollectedAs), $h.Host.Elevated, (& $e $h.Host.TierOrigin))
+        [void]$sb.Append('<h3>Matrice de score</h3><p><small>Une ligne par famille. Le risque va de 0 (rien à faire) à 100 ; chaque référentiel donne sa part de règles conformes dans la famille, sans jamais être mélangé aux autres.</small></p><table class="mx"><tr><th>Famille</th><th>Risque (sur 100)</th><th class="num">Écarts</th><th class="num">ANSSI</th><th class="num">Microsoft</th><th class="num">CIS</th></tr>')
+        foreach ($m in @($h.Matrix)) {
+            $band = 'high'; if ($m.Risk -lt 15) { $band = 'low' } elseif ($m.Risk -lt 40) { $band = 'mid' }
+            [void]$sb.AppendFormat('<tr><td>{0}</td><td class="risk {1}"><span class="mbar"><span style="width:{2}%"></span></span> <b>{2}</b></td><td class="num">{3}</td>', (& $e $m.Label), $band, $m.Risk, $m.NonCompliant)
+            foreach ($src in 'ANSSI', 'Microsoft', 'CIS') {
+                $r = $m.Referentials.$src
+                if ($null -eq $r.Index) { [void]$sb.Append('<td class="num"><small>—</small></td>'); continue }
+                $cls = 'lo'; if ($r.Index -ge 80) { $cls = 'hi' } elseif ($r.Index -ge 50) { $cls = 'mid' }
+                [void]$sb.AppendFormat('<td class="num idx-{0}">{1} % <small>({2}/{3})</small></td>', $cls, $r.Index, $r.Compliant, ($r.Compliant + $r.NonCompliant))
+            }
+            [void]$sb.Append('</tr>')
+        }
+        [void]$sb.Append('</table>')
         # Une section par famille, ouverte si elle a des écarts ou des non-évalués ; les écarts d'abord.
         $rank = @{ NonCompliant = 1; Exception = 1; NotEvaluated = 2; Compliant = 3; NotApplicable = 4 }
         foreach ($catCode in $script:Catalog.CategoryOrder) {

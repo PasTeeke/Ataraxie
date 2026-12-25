@@ -449,6 +449,61 @@
           "items": {
             "$ref": "#/$defs/Finding"
           }
+        },
+        "Matrix": {
+          "type": "array",
+          "description": "Matrice de score : une ligne par famille, avec le score de risque (0-100), le nombre d'écarts et, pour chaque référentiel, les règles conformes, en écart et l'indice. Les référentiels ne sont jamais fusionnés.",
+          "items": {
+            "type": "object",
+            "required": [
+              "Category",
+              "Risk",
+              "NonCompliant",
+              "Referentials"
+            ],
+            "properties": {
+              "Category": {
+                "type": "string"
+              },
+              "Label": {
+                "type": "string"
+              },
+              "Risk": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "NonCompliant": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "Referentials": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "object",
+                  "required": [
+                    "Compliant",
+                    "NonCompliant",
+                    "Index"
+                  ],
+                  "properties": {
+                    "Compliant": {
+                      "type": "integer"
+                    },
+                    "NonCompliant": {
+                      "type": "integer"
+                    },
+                    "Index": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
         }
       }
     },

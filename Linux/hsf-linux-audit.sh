@@ -1178,6 +1178,7 @@ evaluate_host() {
     local -A CROW=() CCNT=()  # lignes du rapport par famille et par rang de statut
     local -A CAT_SCORE
     local -A BY_C BY_NC
+    local -A MX_C=() MX_NC=() MX_GAP=()  # matrice : par famille et référentiel, et écarts par famille
     local n_c=0 n_nc=0 n_exc=0 n_ne=0 n_na=0
     for i in "${SEL_IDX[@]}"; do
         local rid=${R_ID[i]} status='' basis='' cause='' pts=0 refs_out='' exc_json='null' hsf_exp=''
@@ -1257,8 +1258,12 @@ evaluate_host() {
         R_STATUS[i]=$status  # relu par le durcissement (hsf-linux-harden.sh)
         case "$status" in Compliant) n_c=$((n_c + 1)) ;; NonCompliant) n_nc=$((n_nc + 1)) ;; Exception) n_exc=$((n_exc + 1)) ;; NotEvaluated) n_ne=$((n_ne + 1)) ;; NotApplicable) n_na=$((n_na + 1)) ;; esac
         if [[ $status =~ ^(Compliant|NonCompliant|Exception)$ ]]; then
-            local s2; for s2 in "${!SRC_V[@]}"; do if [ "${SRC_V[$s2]}" = NonCompliant ]; then BY_NC[$s2]=$(( ${BY_NC[$s2]:-0} + 1 )); else BY_C[$s2]=$(( ${BY_C[$s2]:-0} + 1 )); fi; done
+            local s2; for s2 in "${!SRC_V[@]}"; do
+                if [ "${SRC_V[$s2]}" = NonCompliant ]; then BY_NC[$s2]=$(( ${BY_NC[$s2]:-0} + 1 )); MX_NC[$cat|$s2]=$(( ${MX_NC[$cat|$s2]:-0} + 1 ))
+                else BY_C[$s2]=$(( ${BY_C[$s2]:-0} + 1 )); MX_C[$cat|$s2]=$(( ${MX_C[$cat|$s2]:-0} + 1 )); fi
+            done
         fi
+        [ "$status" = NonCompliant ] && MX_GAP[$cat]=$(( ${MX_GAP[$cat]:-0} + 1 ))
         # Sorties : JSON, CSV, HTML
         local r rj='' rr src doc rref rexp rver rsel rprec rlevel rreason rtitle
         local -A CSV_REF=() CSV_EXP=() CSV_VER=()
@@ -1312,12 +1317,31 @@ evaluate_host() {
         byref+="${byref:+,}\"$c\":{\"Selected\":$sel,\"Compliant\":$bc,\"NonCompliant\":$bn,\"Index\":$idx}"
         bhtml+="<td class=\"num\">$( [ "$idx" = null ] && echo '—' || echo "$idx % <small>($bc/$((bc + bn)))</small>")$( [ "$sel" = true ] || echo ' <small>(non retenu)</small>')</td>"
     done
+    # Matrice de score : chaque famille, son score de risque, ses écarts et l'indice de chaque référentiel.
+    local mxj='' mxh='' mc mrisk mi mb mn band
+    for c in "${CAT_ORDER[@]}"; do
+        [ -n "${CAT_SCORE[$c]+x}" ] || continue
+        mrisk=${CAT_SCORE[$c]}; [ "$mrisk" -gt 100 ] && mrisk=100
+        if [ "$mrisk" -lt 15 ]; then band=low; elif [ "$mrisk" -lt 40 ]; then band=mid; else band=high; fi
+        local mref='' mrow=''
+        for mc in ANSSI CIS STIG; do
+            mb=${MX_C[$c|$mc]:-0}; mn=${MX_NC[$c|$mc]:-0}; mi=null
+            if [ $((mb + mn)) -gt 0 ]; then
+                mi=$(awk -v c="$mb" -v n="$mn" 'BEGIN{printf "%.1f", 100*c/(c+n)}')
+                mrow+="<td class=\"num idx-$(awk -v i="$mi" 'BEGIN{print (i>=80)?"hi":(i>=50)?"mid":"lo"}')\">${mi%.0} % <small>($mb/$((mb + mn)))</small></td>"
+            else mrow+='<td class="num"><small>—</small></td>'; fi
+            mref+="${mref:+,}\"$mc\":{\"Compliant\":$mb,\"NonCompliant\":$mn,\"Index\":$mi}"
+        done
+        mxj+="${mxj:+,}{\"Category\":$(json_esc "$c"),\"Label\":$(json_esc "${CAT_LABEL[$c]}"),\"Risk\":$mrisk,\"NonCompliant\":${MX_GAP[$c]:-0},\"Referentials\":{$mref}}"
+        mxh+="<tr><td>$(html_esc "${CAT_LABEL[$c]}")</td><td class=\"risk $band\"><span class=\"mbar\"><span style=\"width:$mrisk%\"></span></span> <b>$mrisk</b></td><td class=\"num\">${MX_GAP[$c]:-0}</td>$mrow</tr>"
+    done
     local errs
     errs=$(awk -F'\t' 'NF>=1 && $1!="" {printf "%s\"%s\":%s", (n++?",":""), $1, "true"}' "$SNAP/errors.tsv" 2>/dev/null)
-    HOST_JSON="{\"Host\":{\"Name\":$(json_esc "$H_NAME"),\"Fqdn\":$(json_esc "${F[fqdn]:-}"),\"Role\":$(json_esc "$H_ROLE"),\"RoleOrigin\":$(json_esc "$H_ROLE_ORIGIN"),\"Family\":$(json_esc "$H_FAMILY"),\"DistroKey\":$(json_esc "$H_DISTRO"),\"Os\":$(json_esc "${F[os_pretty]:-}"),\"Kernel\":$(json_esc "${F[kernel]:-}"),\"Virtualization\":$(json_esc "${F[virt]:-}"),\"CollectedAt\":$(json_esc "${F[collected_at]:-}"),\"CollectedAs\":$(json_esc "${F[user]:-}"),\"Elevated\":$( [ "$H_ROOT" = 1 ] && echo true || echo false),\"CollectionErrors\":{${errs}}},\"Counts\":{\"Compliant\":$n_c,\"NonCompliant\":$n_nc,\"Exception\":$n_exc,\"NotEvaluated\":$n_ne,\"NotApplicable\":$n_na},\"Coverage\":{\"Applicable\":$applicable,\"Evaluated\":$evaluated,\"Percent\":$coverage},\"ComplianceIndex\":$compliance,\"ByReferential\":{${byref}},\"Scores\":{\"Host\":$score,\"Categories\":{${cats}}},\"Findings\":[${findings}]}"
+    HOST_JSON="{\"Host\":{\"Name\":$(json_esc "$H_NAME"),\"Fqdn\":$(json_esc "${F[fqdn]:-}"),\"Role\":$(json_esc "$H_ROLE"),\"RoleOrigin\":$(json_esc "$H_ROLE_ORIGIN"),\"Family\":$(json_esc "$H_FAMILY"),\"DistroKey\":$(json_esc "$H_DISTRO"),\"Os\":$(json_esc "${F[os_pretty]:-}"),\"Kernel\":$(json_esc "${F[kernel]:-}"),\"Virtualization\":$(json_esc "${F[virt]:-}"),\"CollectedAt\":$(json_esc "${F[collected_at]:-}"),\"CollectedAs\":$(json_esc "${F[user]:-}"),\"Elevated\":$( [ "$H_ROOT" = 1 ] && echo true || echo false),\"CollectionErrors\":{${errs}}},\"Counts\":{\"Compliant\":$n_c,\"NonCompliant\":$n_nc,\"Exception\":$n_exc,\"NotEvaluated\":$n_ne,\"NotApplicable\":$n_na},\"Coverage\":{\"Applicable\":$applicable,\"Evaluated\":$evaluated,\"Percent\":$coverage},\"ComplianceIndex\":$compliance,\"ByReferential\":{${byref}},\"Scores\":{\"Host\":$score,\"Categories\":{${cats}}},\"Matrix\":[${mxj}],\"Findings\":[${findings}]}"
     H_SCORE=$score; H_COVERAGE=$coverage; H_NC=$n_nc; H_NE=$n_ne
     SUMMARY_ROWS+="<tr><td><a href=\"#h-$(html_esc "$H_NAME")\">$(html_esc "$H_NAME")</a></td><td>$(html_esc "${F[os_pretty]:-}")</td><td>$H_ROLE</td><td class=\"num\">$score</td><td class=\"num\">$coverage %</td>$bhtml<td class=\"num\">$n_nc</td><td class=\"num\">$n_ne</td></tr>"
     local sect="<section id=\"h-$(html_esc "$H_NAME")\"><h2>$(html_esc "$H_NAME") <span class=\"pill\">$(html_esc "${F[os_pretty]:-}")</span> <span class=\"pill\">score $score</span></h2><p><small>Clé de distribution ${H_DISTRO:-aucune} · famille $H_FAMILY · noyau $(html_esc "${F[kernel]:-}") · collecté le $(html_esc "${F[collected_at]:-}") par $(html_esc "${F[user]:-}") (root : $H_ROOT)</small></p>"
+    sect+="<h3>Matrice de score</h3><p><small>Une ligne par famille. Le risque va de 0 (rien à faire) à 100 ; chaque référentiel donne sa part de règles conformes dans la famille, sans jamais être mélangé aux autres.</small></p><table class=\"mx\"><tr><th>Famille</th><th>Risque (sur 100)</th><th class=\"num\">Écarts</th><th class=\"num\">ANSSI</th><th class=\"num\">CIS</th><th class=\"num\">STIG</th></tr>$mxh</table>"
     local th='<table><tr><th>Règle</th><th>Sévérité</th><th>Statut</th><th>Observé</th><th>Référentiels</th><th>Remédiation proposée</th></tr>'
     # Une section par famille, ouverte si elle a des écarts ou des non-évalués ; les écarts d'abord.
     local c2 n1 n2 n3 n4 open sum
@@ -2002,6 +2026,7 @@ h2{font:650 1.25rem/1.3 var(--font-display);margin:0 0 12px}h3{font:650 1.0625re
 table{border-collapse:collapse;width:100%;background:var(--surface)}th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:#dde3e7;font-weight:650}
 .kv td:first-child{color:var(--muted);width:260px}.num{text-align:right;font-variant-numeric:tabular-nums}
 .st{font-weight:650;white-space:nowrap}.Compliant{color:var(--ok)}.NonCompliant{color:var(--ko)}.Exception{color:var(--exc)}.NotEvaluated{color:var(--ne)}.NotApplicable{color:var(--na)}
+.mx td.idx-hi{background:#e3efe7}.mx td.idx-mid{background:#f7ecd2}.mx td.idx-lo{background:#f4dcd9}.mbar{display:inline-block;width:90px;height:8px;background:#dde3e7;vertical-align:1px;margin-right:6px}.mbar span{display:block;height:100%;background:var(--rc)}.mx .risk b{color:var(--rc)}
 .ref{font-size:.8125rem;color:var(--muted)}.ref b{color:var(--ink)}.pill{display:inline-block;padding:1px 8px;border:1px solid var(--line);background:var(--surface);font-size:.8125rem;font-weight:500;vertical-align:3px}
 section.warn{background:#fbf1dc;border-top-color:var(--r-mid);padding:16px 18px}details{margin:10px 0}details summary{cursor:pointer;font-weight:650;padding:6px 0}small{color:var(--muted)}
 @media (max-width:820px){header{padding:18px 16px}main{padding:4px 16px 40px}.brief-grid{grid-template-columns:1fr 1fr}.brief-grid>div:first-child{grid-column:1/-1}.brief-grid>div{border-left:0;border-top:1px solid var(--line)}.brief-grid>div:first-child{border-top:0}.kv td:first-child{width:auto}table{display:block;overflow-x:auto}}

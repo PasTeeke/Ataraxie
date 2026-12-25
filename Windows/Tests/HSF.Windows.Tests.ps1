@@ -178,6 +178,18 @@ Describe 'Évaluation hors ligne des instantanés de test' {
             $h.ByReferential.ANSSI.PSObject.Properties.Name | Should -Contain 'Index'
         }
     }
+    It 'donne une matrice de score par famille, cohérente avec les indices par référentiel' {
+        foreach ($h in $Results.Hosts) {
+            $m = @($h.Matrix)
+            $m.Count | Should -BeGreaterThan 0
+            ($m | Measure-Object -Property Risk -Maximum).Maximum | Should -Be $h.Scores.Host
+            ($m | Measure-Object -Property NonCompliant -Sum).Sum | Should -Be $h.Counts.NonCompliant
+            foreach ($src in 'ANSSI', 'Microsoft', 'CIS') {
+                (@($m | ForEach-Object { $_.Referentials.$src.Compliant }) | Measure-Object -Sum).Sum | Should -Be $h.ByReferential.$src.Compliant
+                (@($m | ForEach-Object { $_.Referentials.$src.NonCompliant }) | Measure-Object -Sum).Sum | Should -Be $h.ByReferential.$src.NonCompliant
+            }
+        }
+    }
     It 'produit les rapports' {
         foreach ($f in 'results.json', 'findings.csv', 'remediation-plan.json', 'report.html', 'journal.jsonl') {
             Join-Path -Path $Out -ChildPath $f | Should -Exist
@@ -367,6 +379,10 @@ Describe 'Rapport HTML' {
     It 'range les constats par famille' {
         $html = [System.IO.File]::ReadAllText((Join-Path -Path $Out -ChildPath 'report.html'), [System.Text.Encoding]::UTF8)
         [System.Net.WebUtility]::HtmlDecode($html) | Should -Match '<summary>Bureau à distance <small>\(RDP : '
+    }
+    It 'affiche la matrice de score' {
+        $html = [System.IO.File]::ReadAllText((Join-Path -Path $Out -ChildPath 'report.html'), [System.Text.Encoding]::UTF8)
+        [System.Net.WebUtility]::HtmlDecode($html) | Should -Match '<h3>Matrice de score</h3>'
     }
 }
 

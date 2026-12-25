@@ -107,6 +107,14 @@ check "CSV : 24 colonnes sur chaque ligne" python3 -c "import csv; r=list(csv.re
 check "plan de remédiation jamais appliqué" python3 -c "import json; p=json.load(open('$OUT/remediation-plan.json')); assert p['Operations'] and all(o['Status']=='Proposée (non appliquée)' for o in p['Operations'])"
 check "rapport HTML produit" test -s "$OUT/report.html"
 check "rapport rangé par famille (section Accès SSH)" grep -q '<summary>Accès SSH <small>(SSH : ' "$OUT/report.html"
+check "matrice de score : une ligne par famille, cohérente avec les indices" python3 -c "
+import json; d=json.load(open('$R'))
+for h in d['Hosts']:
+    m=h['Matrix']; assert m and len({r['Category'] for r in m})==len(m)
+    assert max(r['Risk'] for r in m)==h['Scores']['Host'] and sum(r['NonCompliant'] for r in m)==h['Counts']['NonCompliant']
+    for src,b in h['ByReferential'].items():
+        assert sum(r['Referentials'][src]['Compliant'] for r in m)==b['Compliant'] and sum(r['Referentials'][src]['NonCompliant'] for r in m)==b['NonCompliant']"
+check "matrice de score dans le rapport HTML" grep -q '<h3>Matrice de score</h3>' "$OUT/report.html"
 if python3 -c "import jsonschema" 2>/dev/null; then
     check "results.json conforme au schéma commun" python3 -c "import json,jsonschema; jsonschema.Draft202012Validator(json.load(open('$ROOT/../Schemas/hsf-results.schema.json'))).validate(json.load(open('$R')))"
 else
