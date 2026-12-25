@@ -424,6 +424,13 @@ Describe 'Niveaux de sécurité (-Level)' {
             @($max.Hosts[0].Findings | Where-Object { $_.RuleId -eq $id })[0].Status | Should -Be 'NonCompliant'
         }
     }
+    It 'lit le niveau dans le fichier de sélection' {
+        $sel = Join-Path -Path $TestDrive -ChildPath 'lvl-sel.psd1'
+        Set-Content -LiteralPath $sel -Value "@{ Level = 'Renforce'; Categories = @('RDP') }" -Encoding UTF8
+        $r = Invoke-Level -Name 'lvl-sel' -Extra @{ SelectionPath = $sel }
+        $r.Mission.Level | Should -Be 'Renforce'
+        @($r.Run.Selection.Categories) | Should -Be @('RDP')
+    }
     It 'refuse un niveau inconnu' {
         { & $Audit -FromSnapshot $Fixtures -OutputPath (Join-Path -Path $TestDrive -ChildPath 'lvl-bad') -Level 'Ultime' 6>$null } | Should -Throw
     }

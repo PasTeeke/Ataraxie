@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HostSecFramework, composer un audit</title>
+<style>
+:root {
+  --bg: #eef1f3;
+  --surface: #ffffff;
+  --ink: #17222b;
+  --muted: #55636e;
+  --line: #c9d1d7;
+  --focus: #2f5da8;
+  --ok: #1f6b45;
+  --warn: #8a4b0f;
+  /* Couleurs de revenu de l'acier : plus le métal chauffe, plus il passe du paille au bleu. */
+  --t-essentiel: #e3c56b;
+  --t-standard: #b9824a;
+  --t-renforce: #7a4a8c;
+  --t-eleve: #2f5da8;
+  --t-maximal: #22384f;
+  --font: "Segoe UI Variable Text", "Segoe UI", "SF Pro Text", -apple-system, Cantarell, "Noto Sans", Ubuntu, sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI", "SF Pro Display", -apple-system, Cantarell, "Noto Sans", sans-serif;
+  --mono: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, "DejaVu Sans Mono", monospace;
+}
+* { box-sizing: border-box; }
+html { color-scheme: light; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 var(--font); }
+a { color: var(--focus); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 32px 24px 64px; display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 40px; align-items: start; }
+header.intro { grid-column: 1 / -1; max-width: 72ch; }
+header.intro h1 { font: 650 2.25rem/1.15 var(--font-display); letter-spacing: -0.01em; margin: 0 0 12px; }
+header.intro p { margin: 0; color: var(--muted); font-size: 1.0625rem; }
+.jump { display: none; margin-top: 12px; font-weight: 600; }
+
+section.step { border-top: 2px solid var(--ink); padding: 20px 0 28px; }
+section.step > h2 { display: flex; gap: 14px; align-items: baseline; font: 650 1.375rem/1.25 var(--font-display); margin: 0 0 6px; }
+section.step > h2 .n { font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 500; }
+section.step > p.help { margin: 0 0 18px; color: var(--muted); max-width: 70ch; }
+
+/* Étape 1 : système */
+.os { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 560px; }
+.os label { display: block; background: var(--surface); border: 2px solid var(--line); padding: 14px 16px; cursor: pointer; border-radius: 4px; }
+.os input { position: absolute; opacity: 0; pointer-events: none; }
+.os strong { display: block; font-size: 1.125rem; }
+.os span { color: var(--muted); font-size: 0.9375rem; }
+.os input:checked + label { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.os input:focus-visible + label { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* Étape 2 : la barre de trempe */
+.temper { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; }
+.temper input { position: absolute; opacity: 0; pointer-events: none; }
+.temper label { display: block; cursor: pointer; padding: 0 8px 0 0; }
+.temper .bar { display: block; height: 44px; background: var(--c); border: 1px solid rgba(0,0,0,.25); border-right-width: 0; transition: transform .15s ease; }
+.temper > div:last-child .bar { border-right-width: 1px; }
+.temper .name { display: block; font-weight: 600; margin-top: 10px; }
+.temper .sub { display: block; font-size: 0.875rem; color: var(--muted); line-height: 1.35; }
+.temper input:checked + label .bar { transform: translateY(-6px); box-shadow: 0 6px 0 -2px var(--ink); }
+.temper input:checked + label .name::before { content: ""; display: inline-block; width: 8px; height: 8px; background: var(--ink); margin-right: 6px; vertical-align: 2px; }
+.temper input:focus-visible + label .bar { outline: 3px solid var(--focus); outline-offset: 2px; }
+.level-note { margin: 18px 0 0; padding: 12px 14px; background: var(--surface); border-left: 6px solid var(--c, var(--line)); max-width: 72ch; }
+
+/* Étape 3 : familles et règles */
+.tools { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: end; margin-bottom: 14px; }
+.tools label.field { display: grid; gap: 4px; font-size: 0.9375rem; font-weight: 600; }
+.tools input[type=search], .tools select { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); min-width: 220px; }
+button { font: inherit; cursor: pointer; }
+.linkbtn { background: none; border: 0; padding: 8px 2px; color: var(--focus); text-decoration: underline; }
+ul.cats { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+ul.cats > li { border-bottom: 1px solid var(--line); background: var(--surface); }
+.cat-head { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; padding: 10px 12px; }
+.cat-head input { width: 20px; height: 20px; }
+.cat-head .lbl strong { display: block; }
+.cat-head .lbl span { font-size: 0.875rem; color: var(--muted); }
+.cat-head .count { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 0.9375rem; white-space: nowrap; }
+.cat-head button.expand { background: none; border: 1px solid var(--line); border-radius: 4px; padding: 6px 10px; min-height: 36px; }
+.cat-head button.expand[aria-expanded=true] { background: var(--bg); }
+.cat-side { display: flex; align-items: center; gap: 12px; }
+ul.rules { list-style: none; margin: 0; padding: 0 12px 10px 44px; }
+ul.rules li { display: grid; grid-template-columns: auto 1fr; gap: 10px; padding: 8px 0; border-top: 1px dashed var(--line); }
+ul.rules input { width: 18px; height: 18px; margin-top: 3px; }
+.rule-title { font-weight: 500; }
+.rule-meta { font-size: 0.8125rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 2px; }
+.rule-desc { font-size: 0.875rem; color: var(--muted); margin-top: 2px; }
+.sev { font-weight: 600; }
+.sev-Critical { color: #8b1a1a; } .sev-High { color: #9a3d0a; } .sev-Medium { color: #6b5200; } .sev-Low, .sev-Info { color: var(--muted); }
+.tag-extra { color: #fff; background: var(--t-maximal); padding: 0 6px; border-radius: 3px; }
+li.hidden { display: none; }
+
+/* Étape 4 : référentiels */
+.refs { display: flex; flex-wrap: wrap; gap: 10px 24px; }
+.refs label { display: flex; gap: 8px; align-items: center; min-height: 44px; }
+.refs input { width: 20px; height: 20px; }
+
+/* Panneau du fichier */
+aside.out { position: sticky; top: 16px; background: var(--ink); color: #e8edf1; padding: 22px 22px 24px; border-radius: 4px; }
+aside.out h2 { font: 650 1.25rem/1.25 var(--font-display); margin: 0 0 4px; color: #fff; }
+aside.out .summary { margin: 0 0 14px; color: #c3ccd3; }
+aside.out .summary b { color: #fff; font-variant-numeric: tabular-nums; }
+aside.out .levelchip { display: inline-block; width: 12px; height: 12px; background: var(--c); vertical-align: -1px; margin-right: 6px; border: 1px solid rgba(255,255,255,.5); }
+aside.out pre { background: #0f171d; color: #dfe7ec; font: 13px/1.5 var(--mono); padding: 12px; margin: 0 0 14px; overflow: auto; max-height: 260px; border-radius: 3px; white-space: pre-wrap; overflow-wrap: break-word; }
+aside.out .actions { display: grid; gap: 10px; margin-bottom: 16px; }
+aside.out .primary { background: var(--t-essentiel); color: var(--ink); border: 0; padding: 12px 16px; font-weight: 650; border-radius: 4px; min-height: 44px; }
+aside.out .secondary { background: transparent; color: #fff; border: 1px solid #8796a1; padding: 10px 16px; border-radius: 4px; min-height: 44px; }
+aside.out .primary:disabled { opacity: .45; cursor: not-allowed; }
+aside.out h3 { font-size: 1rem; margin: 6px 0 6px; color: #fff; }
+aside.out p.small { font-size: 0.875rem; color: #c3ccd3; margin: 0 0 8px; }
+aside.out .err { background: #f4d7c4; color: #4a1d00; padding: 10px 12px; border-radius: 3px; margin: 0 0 12px; }
+aside.out code { font-family: var(--mono); font-size: 0.8125rem; }
+.status { min-height: 1.5em; font-size: 0.875rem; color: #bfe3cf; }
+
+@media (max-width: 980px) {
+  .wrap { grid-template-columns: 1fr; gap: 24px; padding: 20px 16px 48px; }
+  aside.out { position: static; }
+  .temper { grid-template-columns: 1fr; gap: 10px; }
+  .temper label { display: grid; grid-template-columns: 56px 1fr; gap: 0 12px; padding: 0; }
+  .temper .bar { grid-row: span 2; height: 100%; min-height: 48px; border-right-width: 1px; }
+  .temper .name { margin-top: 0; }
+  .temper input:checked + label .bar { transform: translateX(6px); box-shadow: -6px 0 0 -2px var(--ink); }
+  .os { grid-template-columns: 1fr; }
+  ul.rules { padding-left: 16px; }
+  header.intro h1 { font-size: 1.75rem; }
+  .jump { display: inline-block; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="intro">
+    <h1>Composer un audit HostSecFramework</h1>
+    <p>Choisissez le système, le niveau d'exigence et les familles de contrôles. La page prépare un fichier de sélection à donner au script, et la commande à lancer. Rien n'est envoyé sur Internet : tout se passe dans votre navigateur.</p>
+    <a class="jump" href="#h-out">Aller à votre fichier</a>
+  </header>
+
+  <div class="steps">
+    <section class="step" aria-labelledby="h-os">
+      <h2 id="h-os"><span class="n">1</span>Système à auditer</h2>
+      <p class="help">Les règles et le format du fichier dépendent du système.</p>
+      <div class="os" role="radiogroup" aria-labelledby="h-os">
+        <div><input type="radio" name="os" id="os-windows" value="windows"><label for="os-windows"><strong>Windows</strong><span>Postes, serveurs, contrôleurs de domaine</span></label></div>
+        <div><input type="radio" name="os" id="os-linux" value="linux" checked><label for="os-linux"><strong>Linux</strong><span>Debian, Ubuntu, Red Hat et dérivées, SUSE</span></label></div>
+      </div>
+    </section>
+
+    <section class="step" aria-labelledby="h-level">
+      <h2 id="h-level"><span class="n">2</span>Niveau de sécurité</h2>
+      <p class="help">Comme l'acier qu'on trempe, chaque niveau durcit davantage : plus d'exigences, des valeurs plus strictes.</p>
+      <div class="temper" role="radiogroup" aria-labelledby="h-level" id="temper"></div>
+      <p class="level-note" id="level-note" aria-live="polite"></p>
+    </section>
+
+    <section class="step" aria-labelledby="h-cats">
+      <h2 id="h-cats"><span class="n">3</span>Familles de contrôles</h2>
+      <p class="help">Cochez les familles à vérifier. Ouvrez une famille pour retirer ou ajouter une règle précise.</p>
+      <div class="tools">
+        <label class="field">Chercher une règle
+          <input type="search" id="q" placeholder="Mot de passe, SMBv1, fail2ban…" autocomplete="off">
+        </label>
+        <label class="field">Gravité minimale
+          <select id="sev">
+            <option value="">Selon le niveau</option>
+            <option value="Info">Toutes les règles</option>
+            <option value="Low">Low et au-dessus</option>
+            <option value="Medium">Medium et au-dessus</option>
+            <option value="High">High et Critical</option>
+            <option value="Critical">Critical seulement</option>
+          </select>
+        </label>
+        <div>
+          <button type="button" class="linkbtn" id="all">Tout cocher</button>
+          <button type="button" class="linkbtn" id="none">Tout décocher</button>
+        </div>
+      </div>
+      <ul class="cats" id="cats"></ul>
+    </section>
+
+    <section class="step" aria-labelledby="h-refs">
+      <h2 id="h-refs"><span class="n">4</span>Référentiels qui comptent pour le résultat</h2>
+      <p class="help">L'avis de chaque référentiel reste dans le rapport ; seuls ceux cochés décident si un point est conforme.</p>
+      <div class="refs" id="refs"></div>
+    </section>
+  </div>
+
+  <aside class="out" aria-labelledby="h-out">
+    <h2 id="h-out">Votre fichier</h2>
+    <p class="summary" id="summary" aria-live="polite"></p>
+    <div id="error" class="err" hidden></div>
+    <pre id="file" aria-label="Contenu du fichier de sélection"></pre>
+    <div class="actions">
+      <button type="button" class="primary" id="download">Télécharger le fichier</button>
+      <button type="button" class="secondary" id="copy-file">Copier le contenu</button>
+    </div>
+    <h3>Puis lancer</h3>
+    <p class="small">Placez le fichier dans le dossier de l'outil, puis :</p>
+    <pre id="cmd"></pre>
+    <button type="button" class="secondary" id="copy-cmd">Copier la commande</button>
+    <h3 style="margin-top:16px">Sans fichier</h3>
+    <p class="small">La même sélection, en options sur la ligne de commande :</p>
+    <pre id="cmd-direct"></pre>
+    <p class="status" id="status" role="status"></p>
+  </aside>
+</main>
+
+<script src="hsf-data.js"></script>
+<script>
+(function () {
+  'use strict';
+  var D = window.HSF_DATA;
+  var LEVELS = [
+    { id: 'essentiel', win: 'Essentiel', name: 'Essentiel', sub: 'Bilan rapide', note: 'Seulement les points les plus graves (High et Critical). ANSSI niveau Minimal, CIS niveau 1. Pour une machine personnelle ou un premier bilan.' },
+    { id: 'standard', win: 'Standard', name: 'Standard', sub: 'Par défaut', note: "Tous les points. ANSSI niveau Intermédiaire, CIS niveau 1. Convient à la plupart des machines d'une entreprise." },
+    { id: 'renforce', win: 'Renforce', name: 'Renforcé', sub: 'Machines sensibles', note: "Tous les points, avec les recommandations renforcées. ANSSI niveau Renforcé, CIS niveau 2. Pour les serveurs exposés et les postes d'administrateurs." },
+    { id: 'eleve', win: 'Eleve', name: 'Élevé', sub: 'Systèmes critiques', note: "Tous les points, au plus haut niveau d'exigence des référentiels. ANSSI niveau Élevé, CIS niveau 2." },
+    { id: 'maximal', win: 'Maximal', name: 'Maximal', sub: 'Au-delà des référentiels', note: "Le niveau Élevé, plus des ajouts de durcissement qu'aucun référentiel n'exige (fail2ban, Sysmon…). L'outil les vérifie et propose la correction, sans rien installer." }
+  ];
+  var RANK = { Critical: 0, High: 1, Medium: 2, Low: 3, Info: 4 };
+  var st = { os: 'linux', level: 'standard', cats: null, sev: '', inc: {}, exc: {}, refs: null, open: {}, q: '' };
+  var $ = function (id) { return document.getElementById(id); };
+
+  function data() { return D[st.os]; }
+  function levelOf(id) { for (var i = 0; i < LEVELS.length; i++) if (LEVELS[i].id === id) return LEVELS[i]; }
+  function minSev() { return st.sev || (st.level === 'essentiel' ? 'High' : 'Info'); }
+  function byDefault(r) { return !!st.cats[r.cat] && RANK[r.sev] <= RANK[minSev()]; }
+  function kept(r) { return st.exc[r.id] ? false : st.inc[r.id] ? true : byDefault(r); }
+  function short(id) { return id.replace(/^HSF-[LW]-/, ''); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  function resetForOs() {
+    st.cats = {}; data().categories.forEach(function (c) { st.cats[c.code] = true; });
+    st.refs = {}; data().referentials.forEach(function (r) { st.refs[r] = true; });
+    st.inc = {}; st.exc = {}; st.open = {};
+  }
+  // Une dérogation à la règle par défaut qui redevient la règle par défaut n'est plus une dérogation.
+  function prune() {
+    data().rules.forEach(function (r) {
+      if (st.inc[r.id] && byDefault(r)) delete st.inc[r.id];
+      if (st.exc[r.id] && !byDefault(r)) delete st.exc[r.id];
+    });
+  }
+
+  function renderLevels() {
+    var html = LEVELS.map(function (l) {
+      return '<div><input type="radio" name="level" id="lv-' + l.id + '" value="' + l.id + '"' + (l.id === st.level ? ' checked' : '') + '>' +
+        '<label for="lv-' + l.id + '" style="--c:var(--t-' + l.id + ')"><span class="bar" aria-hidden="true"></span>' +
+        '<span class="name">' + l.name + '</span><span class="sub">' + l.sub + '</span></label></div>';
+    }).join('');
+    $('temper').innerHTML = html;
+  }
+
+  function renderCats() {
+    var q = st.q.trim().toLowerCase();
+    var html = data().categories.map(function (c) {
+      var rules = data().rules.filter(function (r) { return r.cat === c.code; });
+      var match = function (r) { return !q || (r.title + ' ' + r.desc + ' ' + r.id).toLowerCase().indexOf(q) >= 0; };
+      var shown = rules.filter(match);
+      if (q && !shown.length) return '';
+      var n = rules.filter(kept).length;
+      var open = st.open[c.code] || (q && shown.length > 0);
+      var items = rules.map(function (r) {
+        var refs = r.refs.length ? r.refs.join(', ') : 'Cible HSF (aucun référentiel)';
+        return '<li class="' + (match(r) ? '' : 'hidden') + '"><input type="checkbox" id="r-' + r.id + '" data-rule="' + r.id + '"' + (kept(r) ? ' checked' : '') + '>' +
+          '<label for="r-' + r.id + '"><span class="rule-title">' + esc(r.title) + '</span>' +
+          '<span class="rule-meta"><span>' + short(r.id) + '</span><span class="sev sev-' + r.sev + '">' + r.sev + '</span><span>' + esc(refs) + '</span>' +
+          (r.extra ? '<span class="tag-extra">Ajout, niveau Maximal</span>' : '') + '</span>' +
+          (r.desc ? '<span class="rule-desc">' + esc(r.desc) + '</span>' : '') + '</label></li>';
+      }).join('');
+      return '<li><div class="cat-head"><input type="checkbox" id="c-' + c.code + '" data-cat="' + c.code + '"' + (st.cats[c.code] ? ' checked' : '') + '>' +
+        '<label class="lbl" for="c-' + c.code + '"><strong>' + esc(c.label) + '</strong><span>' + c.code + ' : ' + esc(c.tech) + '</span></label>' +
+        '<div class="cat-side"><span class="count">' + n + ' / ' + rules.length + '</span>' +
+        '<button type="button" class="expand" data-open="' + c.code + '" aria-expanded="' + (open ? 'true' : 'false') + '" aria-controls="rl-' + c.code + '">' + (open ? 'Masquer' : 'Détail') + '<span class="sr"> des règles ' + esc(c.label) + '</span></button></div></div>' +
+        '<ul class="rules" id="rl-' + c.code + '"' + (open ? '' : ' hidden') + '>' + items + '</ul></li>';
+    }).join('');
+    $('cats').innerHTML = html || '<li style="padding:12px">Aucune règle ne correspond à cette recherche.</li>';
+  }
+
+  function renderRefs() {
+    $('refs').innerHTML = data().referentials.map(function (r) {
+      return '<label><input type="checkbox" data-ref="' + r + '"' + (st.refs[r] ? ' checked' : '') + '> ' + r + '</label>';
+    }).join('');
+  }
+
+  // --- Fichier et commandes
+  function selection() {
+    var d = data(), all = d.categories.every(function (c) { return st.cats[c.code]; });
+    var cats = d.categories.filter(function (c) { return st.cats[c.code]; }).map(function (c) { return c.code; });
+    var inc = d.rules.filter(function (r) { return st.inc[r.id]; }).map(function (r) { return r.id; });
+    var exc = d.rules.filter(function (r) { return st.exc[r.id]; }).map(function (r) { return r.id; });
+    var refs = d.referentials.filter(function (r) { return st.refs[r]; });
+    // Catégories vides = toutes, sauf si des règles sont nommées : il faut alors les écrire.
+    var catsOut = all && !inc.length ? [] : cats;
+    return { cats: catsOut, inc: inc, exc: exc, refs: refs, sev: st.sev, level: levelOf(st.level) };
+  }
+  function fileText(s) {
+    if (st.os === 'linux') {
+      return ['# HostSecFramework - sélection créée avec l\'interface graphique (Linux).',
+        '# Utilisation : ./Linux/hsf-linux-audit.sh --selection hsf-selection.conf',
+        'LEVEL="' + s.level.id + '"',
+        'REFERENTIALS="' + s.refs.join(',') + '"',
+        'CATEGORIES="' + s.cats.join(',') + '"',
+        'RULES="' + s.inc.join(',') + '"',
+        'EXCLUDE_RULES="' + s.exc.join(',') + '"',
+        'MIN_SEVERITY="' + s.sev + '"'].join('\n') + '\n';
+    }
+    var arr = function (a) { return '@(' + a.map(function (x) { return "'" + x + "'"; }).join(', ') + ')'; };
+    var lines = ['# HostSecFramework - sélection créée avec l\'interface graphique (Windows).',
+      '# Utilisation : .\\Windows\\Invoke-HSFWindowsAudit.ps1 -SelectionPath .\\hsf-selection.psd1',
+      '@{',
+      "    Level           = '" + s.level.win + "'",
+      '    Referentials    = ' + arr(s.refs),
+      '    Categories      = ' + arr(s.cats),
+      '    Rules           = ' + arr(s.inc),
+      '    ExcludeRules    = ' + arr(s.exc)];
+    if (s.sev) lines.push("    MinimumSeverity = '" + s.sev + "'");
+    lines.push('}');
+    return lines.join('\r\n') + '\r\n';
+  }
+  function commands(s) {
+    if (st.os === 'linux') {
+      var c = ['./Linux/hsf-linux-audit.sh', '--level', s.level.id, '-r', s.refs.join(',')];
+      if (s.cats.length) c.push('--category', s.cats.join(','));
+      if (s.inc.length) c.push('--rule', s.inc.join(','));
+      if (s.exc.length) c.push('--exclude-rule', s.exc.join(','));
+      if (s.sev) c.push('--min-severity', s.sev);
+      return { file: './Linux/hsf-linux-audit.sh --selection hsf-selection.conf', direct: c.join(' ') };
+    }
+    var w = ['.\\Windows\\Invoke-HSFWindowsAudit.ps1', '-Level', s.level.win, '-Referential', s.refs.join(',')];
+    if (s.cats.length) w.push('-Category', s.cats.join(','));
+    if (s.inc.length) w.push('-RuleId', s.inc.join(','));
+    if (s.exc.length) w.push('-ExcludeRuleId', s.exc.join(','));
+    if (s.sev) w.push('-MinimumSeverity', s.sev);
+    return { file: '.\\Windows\\Invoke-HSFWindowsAudit.ps1 -SelectionPath .\\hsf-selection.psd1', direct: w.join(' ') };
+  }
+
+  function renderOut() {
+    var s = selection(), d = data();
+    var keptRules = d.rules.filter(kept);
+    var extras = keptRules.filter(function (r) { return r.extra; }).length;
+    var l = s.level;
+    var msg = '<span class="levelchip" style="--c:var(--t-' + l.id + ')"></span>' + (st.os === 'linux' ? 'Linux' : 'Windows') + ', niveau ' + l.name +
+      ' : <b>' + keptRules.length + '</b> règles sur ' + d.rules.length + '.';
+    if (extras && l.id !== 'maximal') msg += ' Dont ' + extras + ' ajout' + (extras > 1 ? 's' : '') + ' de durcissement, signalé' + (extras > 1 ? 's' : '') + ' mais évalué' + (extras > 1 ? 's' : '') + ' seulement au niveau Maximal.';
+    $('summary').innerHTML = msg;
+    var problem = !keptRules.length ? 'Aucune règle retenue : cochez au moins une famille ou une règle.' : !s.refs.length ? 'Cochez au moins un référentiel.' : '';
+    $('error').hidden = !problem; $('error').textContent = problem;
+    $('download').disabled = !!problem; $('copy-file').disabled = !!problem;
+    $('file').textContent = fileText(s);
+    var c = commands(s);
+    $('cmd').textContent = c.file;
+    $('cmd-direct').textContent = c.direct;
+    var note = $('level-note');
+    note.style.setProperty('--c', 'var(--t-' + l.id + ')');
+    note.textContent = l.note;
+  }
+  function render() { renderCats(); renderOut(); }
+  function full() { renderLevels(); renderCats(); renderRefs(); renderOut(); }
+
+  function say(t) { $('status').textContent = t; setTimeout(function () { if ($('status').textContent === t) $('status').textContent = ''; }, 4000); }
+  function copy(text, done) {
+    var ok = function () { say(done); };
+    if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(text).then(ok, fallback); } else { fallback(); }
+    function fallback() {
+      var t = document.createElement('textarea'); t.value = text; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.opacity = '0';
+      document.body.appendChild(t); t.select();
+      try { document.execCommand('copy'); ok(); } catch (e) { say('Copie impossible : sélectionnez le texte à la main.'); }
+      document.body.removeChild(t);
+    }
+  }
+
+  // --- Événements
+  document.addEventListener('change', function (e) {
+    var t = e.target;
+    if (t.name === 'os') { st.os = t.value; resetForOs(); full(); return; }
+    if (t.name === 'level') { st.level = t.value; prune(); render(); return; }
+    if (t.dataset.cat) { st.cats[t.dataset.cat] = t.checked; prune(); render(); return; }
+    if (t.dataset.rule) {
+      var r = data().rules.filter(function (x) { return x.id === t.dataset.rule; })[0];
+      delete st.inc[r.id]; delete st.exc[r.id];
+      if (t.checked !== byDefault(r)) { if (t.checked) st.inc[r.id] = true; else st.exc[r.id] = true; }
+      render(); var el = $('r-' + r.id); if (el) el.focus(); return;
+    }
+    if (t.dataset.ref) { st.refs[t.dataset.ref] = t.checked; renderOut(); return; }
+    if (t.id === 'sev') { st.sev = t.value; prune(); render(); }
+  });
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.open) { var k = b.dataset.open; st.open[k] = !st.open[k]; renderCats(); var nb = document.querySelector('[data-open="' + k + '"]'); if (nb) nb.focus(); return; }
+    if (b.id === 'all' || b.id === 'none') { data().categories.forEach(function (c) { st.cats[c.code] = b.id === 'all'; }); st.inc = {}; st.exc = {}; render(); return; }
+    if (b.id === 'download') {
+      var linux = st.os === 'linux', text = fileText(selection());
+      var blob = new Blob([linux ? text : '\ufeff' + text], { type: 'text/plain;charset=utf-8' });
+      var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = linux ? 'hsf-selection.conf' : 'hsf-selection.psd1';
+      document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 0);
+      say('Fichier ' + a.download + ' téléchargé.'); return;
+    }
+    if (b.id === 'copy-file') { copy(fileText(selection()), 'Contenu du fichier copié.'); return; }
+    if (b.id === 'copy-cmd') { copy($('cmd').textContent, 'Commande copiée.'); }
+  });
+  $('q').addEventListener('input', function (e) { st.q = e.target.value; renderCats(); });
+
+  resetForOs();
+  full();
+})();
+</script>
+<style>.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }</style>
+</body>
+</html>

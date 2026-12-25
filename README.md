@@ -156,8 +156,24 @@ D'autres options affinent la sélection :
 Ces options se combinent avec un niveau : par exemple `--level renforce --category SSH`. Une sélection
 partielle est toujours signalée dans le rapport, pour qu'on ne la prenne pas pour un audit complet.
 
-Le plus simple reste l'assistant interactif : il présente les familles et les règles sous forme de listes à
-cocher.
+### Avec l'interface graphique
+
+Ouvrez `ui/index.html` dans un navigateur (double-clic sur le fichier). La page fonctionne hors ligne et
+n'envoie rien sur Internet. Vous y choisissez le système, le niveau, les familles et, si besoin, les règles
+une par une ; chaque règle est expliquée, avec sa gravité et les référentiels qui la demandent. La page
+prépare le fichier de sélection (`hsf-selection.conf` pour Linux, `hsf-selection.psd1` pour Windows) et la
+commande à lancer :
+
+```bash
+./Linux/hsf-linux-audit.sh --selection hsf-selection.conf
+```
+
+```powershell
+.\Windows\Invoke-HSFWindowsAudit.ps1 -SelectionPath .\hsf-selection.psd1
+```
+
+Le fichier contient aussi le niveau choisi. En ligne de commande, l'assistant interactif (`-I` /
+`-Interactive`) propose les mêmes choix sous forme de listes à cocher.
 
 ## 5. Mode d'emploi
 

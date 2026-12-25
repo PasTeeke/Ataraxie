@@ -60,6 +60,13 @@ Sources :
   [ComplianceAsCode](https://github.com/ComplianceAsCode/content) (licence BSD-3) ;
 - références ANSSI pour Windows : saisies à partir des guides, qualifiées Exacte ou Thematique.
 
+Après toute modification d'un catalogue, régénérez les données de l'interface graphique (les tests Linux
+vérifient qu'elles sont à jour) :
+
+```bash
+python3 -I Tools/gen_ui_data.py
+```
+
 Des recommandations CIS, les catalogues ne reprennent que le numéro, le niveau et le titre court, en
 application des conditions d'utilisation du CIS.
 

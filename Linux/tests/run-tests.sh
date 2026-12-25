@@ -50,6 +50,12 @@ missing=''
 for t in $types; do grep -qE "^[[:space:]]+(${t}|[a-z_|]*\\|${t}|${t}\\|[a-z_|]*)\\)" "$AUDIT" || missing+=" $t"; done
 [ -z "$missing" ] && ok "chaque type de contrôle est implémenté" || ko "types de contrôle non implémentés :$missing"
 
+if python3 -I "$ROOT/../Tools/gen_ui_data.py" "$ROOT/.." "$WORK/hsf-data.js" >/dev/null 2>&1 && cmp -s "$WORK/hsf-data.js" "$ROOT/../ui/hsf-data.js"; then
+    ok "données de l'interface graphique à jour (Tools/gen_ui_data.py)"
+else
+    ko "données de l'interface graphique périmées : relancer python3 -I Tools/gen_ui_data.py"
+fi
+
 echo "== Lecture seule du collecteur"
 body=$(awk '/^hsf_collect\(\) \{/,/^\}/' "$AUDIT")
 bad=$(printf '%s\n' "$body" | grep -nE 'sed -i|chmod |chown |sysctl -w|systemctl (start|stop|restart|enable|disable|mask)|(apt-get|apt|dnf|yum|zypper) (install|remove|update|upgrade|refresh|makecache)|(^|[[:space:];|&(])modprobe +[^-[:space:];]|auditctl -[aADwWeRf]|setenforce|ufw (enable|disable|allow|deny)|firewall-cmd --(add|remove|set)|usermod|(^|[[:space:];|&(])(passwd|chpasswd|useradd|userdel) |> */etc/' )
@@ -241,6 +247,9 @@ v=$(finding "$WORK/lvl-r/results.json" gw-edge01 HSF-L-MAC-002 Referentials.ANSS
 expect "essentiel : ANSSI Minimal, règles High et Critical" "$(jq_py "$WORK/lvl-e/results.json" "print(d['Mission']['AnssiLevel'], d['Run']['Selection']['MinimumSeverity'])")" "minimal High"
 "$AUDIT" -s "$HERE/fixtures" -m "$HERE/mission.test.conf" --level élevé -o "$WORK/lvl-m" >/dev/null 2>&1
 expect "--level (avec accents) l'emporte sur la fiche" "$(jq_py "$WORK/lvl-m/results.json" "print(d['Mission']['Level'], d['Mission']['AnssiLevel'])")" "eleve eleve"
+printf 'LEVEL="renforcé"\nCATEGORIES="SSH"\n' > "$WORK/lvl-sel.conf"
+"$AUDIT" -s "$HERE/fixtures" --selection "$WORK/lvl-sel.conf" -o "$WORK/lvl-sel" >/dev/null 2>&1
+expect "niveau lu dans le fichier de sélection" "$(jq_py "$WORK/lvl-sel/results.json" "print(d['Mission']['Level'], d['Run']['Selection']['Categories'])")" "renforce ['SSH']"
 out=$("$AUDIT" -s "$HERE/fixtures" --level ultime -o "$WORK/lvl-bad" 2>&1)
 [[ $out == *HSF.CONF.037* ]] && ok "--level invalide refusé (HSF.CONF.037)" || ko "--level invalide refusé (HSF.CONF.037)"
 

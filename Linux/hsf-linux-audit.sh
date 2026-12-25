@@ -614,7 +614,7 @@ match_any() {
 declare -a SEL_IDX
 declare -A SEV_RANK=([Critical]=0 [High]=1 [Medium]=2 [Low]=3 [Info]=4)
 SEL_CATS=''; SEL_RULES=''; SEL_EXCL=''; SEL_MINSEV='Info'
-SF_REF=''; SF_CATS=''; SF_RULES=''; SF_EXCL=''; SF_MINSEV=''
+SF_REF=''; SF_CATS=''; SF_RULES=''; SF_EXCL=''; SF_MINSEV=''; SF_LEVEL=''
 
 list_norm() {
     # « ssh; acc , ssh » → « SSH,ACC » : majuscules, sans espaces ni doublons.
@@ -644,7 +644,7 @@ level_apply() {
     # sauf si une sévérité minimale a été choisie explicitement.
     case "$level" in
         '') return 0 ;;
-        essentiel) M[ANSSI_LEVEL]=minimal; M[CIS_LEVEL]=1; [ "$minsev_set" = 1 ] || minsev=High ;;
+        essentiel) M[ANSSI_LEVEL]=minimal; M[CIS_LEVEL]=1; [ "$minsev_set" = 1 ] || [ -n "$minsev" ] || minsev=High ;;
         standard) M[ANSSI_LEVEL]=intermediaire; M[CIS_LEVEL]=1 ;;
         renforce) M[ANSSI_LEVEL]=renforce; M[CIS_LEVEL]=2 ;;
         eleve|maximal) M[ANSSI_LEVEL]=eleve; M[CIS_LEVEL]=2 ;;
@@ -681,6 +681,7 @@ selection_load() {
             RULES) SF_RULES=$val ;;
             EXCLUDE_RULES) SF_EXCL=$val ;;
             MIN_SEVERITY) SF_MINSEV=$val ;;
+            LEVEL) SF_LEVEL=$val ;;
             *) die HSF.CONF.031 "Clé inconnue dans le fichier de sélection : $key" ;;
         esac
     done < "$file"
@@ -1777,6 +1778,7 @@ main() {
         [ -n "$rules" ] || rules=$SF_RULES
         [ -n "$excl" ] || excl=$SF_EXCL
         [ -n "$minsev" ] || minsev=$SF_MINSEV
+        [ -n "$level" ] || { level=$(lower "$SF_LEVEL"); level=${level//é/e}; }
         sel_origin="Fichier de sélection $(basename "$sel_file")$( [ "$cli_sel" = 1 ] && echo ' et options')"
     elif [ "$cli_sel" = 1 ]; then
         sel_origin='Options de la ligne de commande'

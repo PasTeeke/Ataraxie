@@ -7,6 +7,7 @@
 # sévérité minimale ; plus les règles nommées, quelle que soit leur sévérité ; moins les exclusions.
 # La sélection restreint l'évaluation, jamais la collecte.
 #
+# Niveau (facultatif) : Level = 'Essentiel' | 'Standard' | 'Renforce' | 'Eleve' | 'Maximal' ; -Level le remplace.
 # Catégories : LAPS, ADMIN, SMB, LSA, NTLM, KRB, LDAP, VBS, NET, RDP, WINRM, UAC, LOG, AUDIT, DEF, SYS
 # Exemple : les cinq thèmes « identifiants et administration locale », règles High et Critical,
 # plus la taille du journal Sécurité (LOG-003), sans la liste d'administrateurs autorisés (ADM-004).

@@ -595,12 +595,12 @@ function ConvertTo-HSFSeverity {
 }
 
 function Import-HSFSelection {
-    <# Fichier de sélection (.psd1) : Referentials, Categories, Rules, ExcludeRules, MinimumSeverity. #>
+    <# Fichier de sélection (.psd1) : Referentials, Categories, Rules, ExcludeRules, MinimumSeverity, Level. #>
     param([string] $Path)
     if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { throw (New-HSFError 'HSF.CONF.030' "Fichier de sélection introuvable : $Path" $Path) }
     $d = Import-PowerShellDataFile -LiteralPath $Path
     foreach ($k in @($d.Keys)) {
-        if ($k -notin 'Referentials', 'Categories', 'Rules', 'ExcludeRules', 'MinimumSeverity') {
+        if ($k -notin 'Referentials', 'Categories', 'Rules', 'ExcludeRules', 'MinimumSeverity', 'Level') {
             throw (New-HSFError 'HSF.CONF.031' "Clé inconnue dans le fichier de sélection : $k" $Path)
         }
     }
@@ -2336,6 +2336,10 @@ if ($SelectionPath) {
     if (-not $PSBoundParameters.ContainsKey('RuleId') -and $sf.ContainsKey('Rules')) { $selRules = $sf['Rules'] }
     if (-not $PSBoundParameters.ContainsKey('ExcludeRuleId') -and $sf.ContainsKey('ExcludeRules')) { $selExcl = $sf['ExcludeRules'] }
     if (-not $PSBoundParameters.ContainsKey('MinimumSeverity') -and $sf.ContainsKey('MinimumSeverity')) { $selSev = $sf['MinimumSeverity'] }
+    if (-not $PSBoundParameters.ContainsKey('Level') -and $sf.ContainsKey('Level')) {
+        if ([string]$sf['Level'] -notin 'Essentiel', 'Standard', 'Renforce', 'Eleve', 'Maximal') { throw (New-HSFError 'HSF.CONF.037' ('Niveau inconnu dans le fichier de sélection : {0}' -f $sf['Level']) $SelectionPath) }
+        $Level = [string]$sf['Level']
+    }
     $selOrigin = 'Fichier de sélection ' + (Split-Path -Path $SelectionPath -Leaf)
     if ($cliSel) { $selOrigin += ' et paramètres' }
 } elseif ($cliSel) {
