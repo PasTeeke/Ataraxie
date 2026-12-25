@@ -7,19 +7,19 @@
     {
       "Host": "SRV-APP01",
       "File": "SRV-APP01.json",
-      "Sha256": "0e9d1c49183643a054861905e41c8637657f2b3f5ac88414e911fd75ac3f71be",
+      "Sha256": "db9c3d1a3da1e6bf4d7efa756abc45ba6b8f2b76433ee86c2cdf37819230d7be",
       "CollectedAt": "2026-11-20T09:00:00.0000000Z"
     },
     {
       "Host": "PC-0042",
       "File": "PC-0042.json",
-      "Sha256": "572d45c70bb77c99411fd8e60bcf2cd5eff2318e26da1e3998af8adfde810832",
+      "Sha256": "370f6ea582c5d50eebd28e1023f3ee9647cca450c3d8767125732f06b8c9ec28",
       "CollectedAt": "2026-11-20T09:00:00.0000000Z"
     },
     {
       "Host": "DC01",
       "File": "DC01.json",
-      "Sha256": "69fcb55c150a1f387bbe81241c93024f094dba644bacf4f331ed6490fd46df30",
+      "Sha256": "2945b9d11e94754cddfa1f10c9ddf879ab276ae99cf9b465725486092d64ae0d",
       "CollectedAt": "2026-11-20T09:00:00.0000000Z"
     }
   ]

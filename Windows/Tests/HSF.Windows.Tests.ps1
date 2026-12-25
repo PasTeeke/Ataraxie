@@ -417,6 +417,13 @@ Describe 'Niveaux de sécurité (-Level)' {
         $f.Cause | Should -Be 'Ajout de durcissement HSF : évalué au niveau Maximal'
         @($max.Hosts[0].Findings | Where-Object { $_.RuleId -eq 'HSF-W-SYS-008' })[0].Status | Should -Not -Be 'NotApplicable'
     }
+    It 'Maximal évalue les ajouts NTLM sortant et Sysmon, proposés seulement aux autres niveaux' {
+        $max = Invoke-Level -Name 'extra-real-max' -Extra @{ Level = 'Maximal' }
+        foreach ($id in 'HSF-W-NTLM-005', 'HSF-W-LOG-007') {
+            @($Std.Hosts[0].Findings | Where-Object { $_.RuleId -eq $id })[0].Cause | Should -Be 'Ajout de durcissement HSF : évalué au niveau Maximal'
+            @($max.Hosts[0].Findings | Where-Object { $_.RuleId -eq $id })[0].Status | Should -Be 'NonCompliant'
+        }
+    }
     It 'refuse un niveau inconnu' {
         { & $Audit -FromSnapshot $Fixtures -OutputPath (Join-Path -Path $TestDrive -ChildPath 'lvl-bad') -Level 'Ultime' 6>$null } | Should -Throw
     }

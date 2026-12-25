@@ -223,6 +223,15 @@ for h in gw-edge01 deb12-db01; do (cd "$WORK/guard/$h" && sha256sum $(awk '{prin
 expect "fail2ban actif : conforme" "$(finding "$WORK/guard-run/results.json" gw-edge01 HSF-L-SSH-017 Status)" Compliant
 expect "sans serveur SSH : non applicable" "$(finding "$WORK/guard-run/results.json" deb12-db01 HSF-L-SSH-017 Status)" NotApplicable
 
+expect "maximal : mises à jour automatiques absentes, écart" "$(finding "$WORK/max/results.json" deb12-db01 HSF-L-UPD-005 Status)" NonCompliant
+expect "maximal : USBGuard absent, écart" "$(finding "$WORK/max/results.json" gw-edge01 HSF-L-FS-009 Status)" NonCompliant
+expect "standard : ajouts UPD-005 et FS-009 proposés, non évalués" "$(finding "$R" deb12-db01 HSF-L-UPD-005 Status) $(finding "$R" deb12-db01 HSF-L-FS-009 Status)" "NotApplicable NotApplicable"
+mkdir -p "$WORK/upd"; cp -r "$HERE/fixtures/rhel9-web01" "$WORK/upd/"
+printf 'dnf-automatic-install.timer\tenabled\tactive\n' >> "$WORK/upd/rhel9-web01/services.tsv"
+(cd "$WORK/upd/rhel9-web01" && sha256sum $(awk '{print $2}' manifest.sha256) > m.new && mv m.new manifest.sha256)
+"$AUDIT" -s "$WORK/upd" --level maximal -o "$WORK/upd-run" >/dev/null 2>&1
+expect "maximal : dnf-automatic actif, conforme" "$(finding "$WORK/upd-run/results.json" rhel9-web01 HSF-L-UPD-005 Status)" Compliant
+
 echo "== Niveaux de sécurité (--level)"
 "$AUDIT" -s "$HERE/fixtures" --level renforce -o "$WORK/lvl-r" >/dev/null 2>&1
 expect "renforcé : ANSSI Renforcé et CIS L2" "$(jq_py "$WORK/lvl-r/results.json" "m=d['Mission']; print(m.get('Level'), m['AnssiLevel'], m['CisLevel'])")" "renforce renforce 2"

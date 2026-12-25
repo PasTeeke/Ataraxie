@@ -841,6 +841,25 @@ RULES = [
          Refs=[],
          Gpo='Désinstaller la fonctionnalité MicrosoftWindowsPowerShellV2Root (poste) ou PowerShell-V2 (serveur).',
          Risks='Les scripts qui forcent -Version 2 échoueront.'),
+    # Ajouts de durcissement HSF (Extra) : hors référentiels, évalués au niveau Maximal seulement.
+    dict(Id='HSF-W-NTLM-005', Category='NTLM', Severity='Low', Extra=True,
+         Title='Trafic NTLM sortant refusé',
+         Description="Bonne pratique HSF : refuser NTLM vers les serveurs distants impose Kerberos et empêche le relais ou la capture d'empreintes NTLM. Le CIS demande seulement de l'auditer.",
+         Roles=ALL,
+         Check=dict(Type='Registry', Items=[reg(P_MSV, 'RestrictSendingNTLMTraffic', default=0)]),
+         Target=dict(Op='eq', Value=2),
+         Refs=[],
+         Gpo='Sécurité réseau : restreindre NTLM : trafic NTLM sortant vers des serveurs distants = Refuser tout',
+         Risks="Les accès aux serveurs qui n'acceptent que NTLM échouent : passer d'abord par la valeur Auditer tout et lire le journal NTLM."),
+    dict(Id='HSF-W-LOG-007', Category='LOG', Severity='Low', Extra=True,
+         Title='Sysmon installé et actif',
+         Description='Bonne pratique HSF : Sysmon (Sysinternals) journalise les créations de processus, les connexions réseau et les chargements de pilotes, bien au-delà de la stratégie d\'audit.',
+         Roles=ALL,
+         Check=dict(Type='Registry', Items=[reg('HKLM:\\SYSTEM\\CurrentControlSet\\Services\\SysmonDrv', 'Start', default=4)]),
+         Target=dict(Op='le', Value=3),
+         Refs=[],
+         Gpo='Déployer Sysmon avec une configuration éprouvée et collecter son journal (Microsoft-Windows-Sysmon/Operational).',
+         Risks='Volume de journaux : filtrer par la configuration Sysmon et dimensionner la collecte.'),
 ]
 
 # Sous-catégories d'audit : (Id, GUID, nom anglais, sévérité, rôles, attendu ANSSI par rôle ou None)

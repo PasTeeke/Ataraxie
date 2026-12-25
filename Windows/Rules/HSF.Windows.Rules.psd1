@@ -5358,6 +5358,66 @@
             Version = '1.0'
         }
         @{
+            Id = 'HSF-W-NTLM-005'
+            Category = 'NTLM'
+            Severity = 'Low'
+            Extra = $true
+            Title = 'Trafic NTLM sortant refusé'
+            Description = 'Bonne pratique HSF : refuser NTLM vers les serveurs distants impose Kerberos et empêche le relais ou la capture d''empreintes NTLM. Le CIS demande seulement de l''auditer.'
+            Roles = @('Workstation', 'MemberServer', 'DomainController')
+            Check = @{
+                Type = 'Registry'
+                Items = @(
+                    @{
+                        Path = 'HKLM:\System\CurrentControlSet\Control\Lsa\MSV1_0'
+                        Name = 'RestrictSendingNTLMTraffic'
+                        Default = 0
+                    }
+                )
+            }
+            Target = @{
+                Op = 'eq'
+                Value = 2
+            }
+            References = @()
+            Remediation = @{
+                Gpo = 'Sécurité réseau : restreindre NTLM : trafic NTLM sortant vers des serveurs distants = Refuser tout'
+                Risks = 'Les accès aux serveurs qui n''acceptent que NTLM échouent : passer d''abord par la valeur Auditer tout et lire le journal NTLM.'
+            }
+            ExceptionsAllowed = $true
+            Version = '1.0'
+        }
+        @{
+            Id = 'HSF-W-LOG-007'
+            Category = 'LOG'
+            Severity = 'Low'
+            Extra = $true
+            Title = 'Sysmon installé et actif'
+            Description = 'Bonne pratique HSF : Sysmon (Sysinternals) journalise les créations de processus, les connexions réseau et les chargements de pilotes, bien au-delà de la stratégie d''audit.'
+            Roles = @('Workstation', 'MemberServer', 'DomainController')
+            Check = @{
+                Type = 'Registry'
+                Items = @(
+                    @{
+                        Path = 'HKLM:\SYSTEM\CurrentControlSet\Services\SysmonDrv'
+                        Name = 'Start'
+                        Default = 4
+                    }
+                )
+            }
+            Target = @{
+                Op = 'le'
+                Value = 3
+            }
+            References = @()
+            Remediation = @{
+                Gpo = 'Déployer Sysmon avec une configuration éprouvée et collecter son journal (Microsoft-Windows-Sysmon/Operational).'
+                Risks = 'Volume de journaux : filtrer par la configuration Sysmon et dimensionner la collecte.'
+            }
+            ExceptionsAllowed = $true
+            Version = '1.0'
+        }
+        @{
             Id = 'HSF-W-AUD-001'
             Version = '1.0'
             Category = 'AUDIT'

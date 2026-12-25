@@ -352,6 +352,10 @@ RULES = [
     R('HSF-L-FS-008', 'FS', 'Low', 'Stockage USB non chargeable', 'Module usb-storage.',
       'modules usb-storage', ('eq', 0), ['kernel_module_usb-storage_disabled'], {'CIS': ('eq', 0), 'STIG': ('eq', 0)},
       'install usb-storage /bin/false', 'Plus de clé USB sur l\'hôte.'),
+    R('HSF-L-FS-009', 'FS', 'Low', 'Périphériques USB contrôlés (USBGuard)',
+      "Bonne pratique HSF : USBGuard n'autorise que les périphériques USB connus, contre les clés piégées et les faux claviers.",
+      'svcs_active usbguard', ('ge', 1), [], {},
+      'Installer USBGuard, générer la liste des périphériques présents (usbguard generate-policy) puis activer le service.', "Un nouveau périphérique, clavier compris, est bloqué tant qu'il n'est pas autorisé : générer la liste avant d'activer.", extra=True),
 
     # ------------------------------------------------------------------ Services
     R('HSF-L-SVC-001', 'SVC', 'High', 'Serveurs et clients en clair absents', 'Paquets telnet, rsh, tftp, xinetd et NIS installés.',
@@ -426,6 +430,10 @@ RULES = [
       'os_supported', ('eq', 1), [], {}, 'Migrer vers une version supportée (ou support étendu, à documenter en dérogation).', 'Projet de migration.'),
     R('HSF-L-UPD-004', 'UPD', 'Medium', 'Mises à jour appliquées récemment', 'Jours écoulés depuis la dernière installation de paquet, comparés au seuil de la fiche de mission (MAX_DAYS_SINCE_UPDATE).',
       'days_since_update', ('le', 'threshold:MAX_DAYS_SINCE_UPDATE'), [], {}, 'Planifier les mises à jour mensuelles.', 'Redémarrage éventuel.'),
+    R('HSF-L-UPD-005', 'UPD', 'Low', 'Mises à jour de sécurité automatiques',
+      'Bonne pratique HSF : unattended-upgrades (Debian, Ubuntu) ou dnf-automatic (RHEL et dérivées) installe les correctifs de sécurité sans attendre une intervention.',
+      'svcs_active unattended-upgrades,dnf-automatic.timer,dnf-automatic-install.timer', ('ge', 1), [], {},
+      'Activer unattended-upgrades limité aux mises à jour de sécurité, ou dnf-automatic avec upgrade_type = security.', 'Une mise à jour peut redémarrer un service ; prévoir une fenêtre de maintenance pour les redémarrages.', families='debian,rhel', extra=True),
 
     # ------------------------------------------------------------------ Intégrité
     R('HSF-L-INT-001', 'INT', 'Low', 'Contrôle d\'intégrité des fichiers (AIDE)', 'AIDE installé.',

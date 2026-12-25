@@ -84,15 +84,20 @@ valeurs attendues sont strictes.
 Microsoft et la DISA STIG n'ont pas de niveaux : leurs recommandations s'appliquent quel que soit le
 niveau choisi.
 
-Les ajouts du niveau Maximal sont des mesures utiles qu'aucun référentiel officiel n'exige. Sous Linux, ce
-sont aujourd'hui :
+Les ajouts du niveau Maximal sont des mesures utiles qu'aucun référentiel officiel n'exige à ce niveau :
 
-- une protection contre les tentatives de connexion répétées (fail2ban, sshguard ou CrowdSec) ;
-- l'interdiction de la connexion SSH par mot de passe, au profit des clés.
+| Système | Ajout |
+|---|---|
+| Linux | Protection contre les tentatives de connexion répétées (fail2ban, sshguard ou CrowdSec) |
+| Linux | Connexion SSH par clé seulement, sans mot de passe |
+| Linux | Mises à jour de sécurité automatiques (unattended-upgrades ou dnf-automatic) |
+| Linux | Contrôle des périphériques USB (USBGuard) |
+| Windows | Trafic NTLM sortant refusé, pour imposer Kerberos |
+| Windows | Sysmon installé, pour un journal détaillé de l'activité |
 
 L'outil vérifie ces ajouts et propose la correction, sans rien installer. Aux autres niveaux, ils figurent
 dans le rapport comme « non applicables », avec la mention « évalué au niveau Maximal » : on voit ce qu'on
-pourrait encore renforcer. L'outil Windows n'a pas encore d'ajout de ce type.
+pourrait encore renforcer.
 
 Pour choisir un niveau :
 
@@ -121,7 +126,7 @@ Choisir les familles de contrôles :
 | SMB | | Partage de fichiers Windows (signature, ancien protocole SMBv1) |
 | LSA, NTLM, KRB, LDAP | | Protection des identifiants et des protocoles d'authentification |
 | VBS | | Protections matérielles de Windows (Credential Guard, HVCI) |
-| RDP, WINRM | SSH | Accès à distance (au niveau Maximal, sous Linux : fail2ban ou équivalent, connexion par clé seulement) |
+| RDP, WINRM | SSH | Accès à distance |
 | NET | NET | Réseau et pare-feu |
 | UAC | | Contrôle des élévations de droits |
 | LOG, AUDIT | LOG | Journaux et traçabilité |
