@@ -449,5 +449,5 @@ Un nouveau fichier du paquet doit être ajouté à la main à la liste avant de 
 
 ## Licence et données tierces
 
-Les données reprises de HardeningKitty et de ComplianceAsCode, et leurs mentions de licence, sont décrites
-dans [NOTICE](NOTICE).
+HostSecFramework est distribué sous licence MIT (voir [LICENSE](LICENSE)). Les données reprises de
+HardeningKitty et de ComplianceAsCode, et leurs mentions de licence, sont décrites dans [NOTICE](NOTICE).
