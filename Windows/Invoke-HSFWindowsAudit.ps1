@@ -111,7 +111,7 @@
     Réévaluation hors ligne, par exemple après mise à jour du catalogue ou des dérogations.
 
 .NOTES
-    Ataraxie 0.2.0. Windows PowerShell 5.1 ou PowerShell 7.2 et ultérieur.
+    Ataraxie 1.0.0. Windows PowerShell 5.1 ou PowerShell 7.2 et ultérieur.
 #>
 [CmdletBinding(DefaultParameterSetName = 'Audit')]
 param(
@@ -207,7 +207,7 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
-$script:HSFVersion = '0.2.0'
+$script:HSFVersion = '1.0.0'
 $script:SelectedIds = $null
 $script:HSFSchemaVersion = '1.0'
 $script:HSFPlatform = 'Windows'

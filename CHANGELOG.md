@@ -1,0 +1,43 @@
+# Historique des versions
+
+## 1.0.0 (2026-12-25)
+
+Première version publique, sous le nom Ataraxie (anciennement HostSecFramework).
+
+### Nouveautés
+
+- Cinq niveaux de sécurité (`--level` sous Linux, `-Level` sous Windows) : Essentiel, Standard (par
+  défaut), Renforcé, Élevé et Maximal. Ils règlent les niveaux ANSSI et CIS ; Essentiel ne garde que les
+  points High et Critical.
+- Niveau Maximal : des ajouts de durcissement qu'aucun référentiel n'exige à ce niveau. Linux :
+  fail2ban (ou sshguard, CrowdSec), connexion SSH par clé seulement, mises à jour de sécurité automatiques,
+  USBGuard. Windows : NTLM sortant refusé, Sysmon. Aux autres niveaux, ils figurent dans le rapport comme
+  « évalués au niveau Maximal ».
+- Interface graphique `ui/index.html`, hors ligne : choix du système, du niveau, des familles et des règles,
+  puis téléchargement du fichier de sélection et des commandes à lancer.
+- Les fichiers de sélection acceptent le niveau (`LEVEL` sous Linux, `Level` sous Windows).
+- Linux : le rôle de la machine (poste ou serveur) est demandé au lancement dans un terminal, ou déduit de
+  la présence d'un environnement graphique.
+- README réécrit pour le grand public ; consignes de contribution dans `CONTRIBUTING.md`.
+- Licence MIT, et mentions des données reprises de HardeningKitty et de ComplianceAsCode dans `NOTICE`.
+
+### Corrections
+
+- Windows : le catalogue de règles ne se chargeait pas (clés non citées, et taille refusée par
+  `Import-PowerShellDataFile` sous Windows PowerShell 5.1). L'outil Windows ne pouvait pas démarrer.
+- Linux : une recherche des répertoires modifiables par tous interrompue au bout de 2 minutes pouvait
+  donner « conforme » ; elle donne maintenant « non évalué ».
+- Tests : les dates des dérogations de test sont relatives au jour du test et ne périment plus.
+
+### Limites connues
+
+- L'outil Windows passe ses tests (évaluation des instantanés de test sous PowerShell 7.4), mais n'a pas
+  encore tourné sur une vraie machine Windows, ni sous Windows PowerShell 5.1.
+- L'outil Linux n'a pas encore été testé sur de vraies machines Red Hat ou SUSE.
+- Sous Windows, les valeurs de référence sont celles de Windows Server 2025 et Windows 11 ; un Windows 10
+  est comparé à ces versions.
+
+## 0.2.0
+
+Version de développement interne (assistant interactif, sélection des contrôles par catégorie, gravité
+ou règle).

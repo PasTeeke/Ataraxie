@@ -8,7 +8,7 @@ par point, ce qui est conforme, ce qui ne l'est pas, et comment le corriger.
 L'outil ne change rien sur la machine et n'y installe aucun logiciel (ni fail2ban, ni antivirus, ni agent).
 Il regarde, il note, il propose : c'est à vous de décider des corrections et de les appliquer.
 
-Version 0.2.0. Licence MIT.
+Version 1.0.0. Licence MIT. Historique des versions : [CHANGELOG.md](CHANGELOG.md).
 
 ## Sommaire
 
