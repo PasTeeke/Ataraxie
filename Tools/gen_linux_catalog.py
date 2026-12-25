@@ -117,9 +117,9 @@ def cis_level(levels, role):
 # Spécification. check : type de contrôle et arguments lus par le moteur Bash.
 # vals : (opérateur, valeur) par référentiel ; vals_by : surcharge « SOURCE:distribution ».
 # ---------------------------------------------------------------------------------------------
-def R(id, cat, sev, title, desc, check, target, cac, vals, remed, risk, families='all', vals_by=None, prec=None, note=''):
+def R(id, cat, sev, title, desc, check, target, cac, vals, remed, risk, families='all', vals_by=None, prec=None, note='', extra=False):
     return dict(id=id, cat=cat, sev=sev, title=title, desc=desc, check=check, target=target, cac=cac, vals=vals,
-                remed=remed, risk=risk, families=families, vals_by=vals_by or {}, prec=prec or {}, note=note)
+                remed=remed, risk=risk, families=families, vals_by=vals_by or {}, prec=prec or {}, note=note, extra=extra)
 
 
 ALL3 = lambda op, v: {'ANSSI': (op, v), 'CIS': (op, v), 'STIG': (op, v)}
@@ -191,11 +191,11 @@ RULES = [
     R('HSF-L-SSH-016', 'SSH', 'Low', 'Authentification SSH par mot de passe désactivée',
       "Bonne pratique HSF : l'authentification par clé (ou certificat) évite les attaques par force brute et la réutilisation de mots de passe.",
       'sshd passwordauthentication', ('eq', 'no'), [], {},
-      'PasswordAuthentication no, une fois les clés publiques déployées.', 'Les utilisateurs sans clé perdent l\'accès SSH.'),
+      'PasswordAuthentication no, une fois les clés publiques déployées.', 'Les utilisateurs sans clé perdent l\'accès SSH.', extra=True),
     R('HSF-L-SSH-017', 'SSH', 'Low', 'Protection contre les tentatives de connexion répétées',
       'Bonne pratique HSF : un service bloque les adresses qui multiplient les échecs de connexion SSH (fail2ban, sshguard ou CrowdSec).',
       'ssh_guard fail2ban,sshguard,crowdsec', ('ge', 1), [], {},
-      'Installer et activer fail2ban (jail sshd), sshguard ou CrowdSec.', "Un réglage trop strict peut bloquer des administrateurs légitimes : prévoir une liste d'adresses autorisées."),
+      'Installer et activer fail2ban (jail sshd), sshguard ou CrowdSec.', "Un réglage trop strict peut bloquer des administrateurs légitimes : prévoir une liste d'adresses autorisées.", extra=True),
 
     # ------------------------------------------------------------------ Comptes
     R('HSF-L-ACC-001', 'ACC', 'Critical', 'Seul root a l\'UID 0', 'Tout autre compte d\'UID 0 est un administrateur caché.',
@@ -521,6 +521,8 @@ def main():
         exc = '0' if r['sev'] == 'Critical' else '1'
         lines.append(' '.join(['hsf_rule', q(r['id']), q(r['cat']), q(r['sev']), q(exc), q(r['title']), q(r['desc']), q(r['families']),
                                q(r['check']), q(r['target'][0]), q(r['target'][1]), q(r['remed']), q(r['risk'])]))
+        if r['extra']:
+            lines.append('hsf_extra')  # ajout de durcissement HSF : évalué au niveau Maximal seulement
         # Regroupe les correspondances par référentiel et distribution
         found = {}
         for cac in r['cac']:

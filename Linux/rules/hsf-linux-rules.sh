@@ -227,7 +227,9 @@ hsf_ref 'CIS' 'CIS-rhel9' 'rhel9' '5.1.7' 'Ensure sshd access is configured (Aut
 hsf_ref 'CIS' 'CIS-rhel10' 'rhel10' '5.1.4' 'Ensure sshd access is configured (Automated)' 'L1|L1' 'Exacte' 'Recommandation' 'eq' '1'
 
 hsf_rule 'HSF-L-SSH-016' 'SSH' 'Low' '1' 'Authentification SSH par mot de passe désactivée' 'Bonne pratique HSF : l'\''authentification par clé (ou certificat) évite les attaques par force brute et la réutilisation de mots de passe.' 'all' 'sshd passwordauthentication' 'eq' 'no' 'PasswordAuthentication no, une fois les clés publiques déployées.' 'Les utilisateurs sans clé perdent l'\''accès SSH.'
+hsf_extra
 hsf_rule 'HSF-L-SSH-017' 'SSH' 'Low' '1' 'Protection contre les tentatives de connexion répétées' 'Bonne pratique HSF : un service bloque les adresses qui multiplient les échecs de connexion SSH (fail2ban, sshguard ou CrowdSec).' 'all' 'ssh_guard fail2ban,sshguard,crowdsec' 'ge' '1' 'Installer et activer fail2ban (jail sshd), sshguard ou CrowdSec.' 'Un réglage trop strict peut bloquer des administrateurs légitimes : prévoir une liste d'\''adresses autorisées.'
+hsf_extra
 
 hsf_rule 'HSF-L-ACC-001' 'ACC' 'Critical' '0' 'Seul root a l'\''UID 0' 'Tout autre compte d'\''UID 0 est un administrateur caché.' 'all' 'uid0_others' 'eq' '0' 'Supprimer ou renuméroter les comptes concernés.' 'Vérifier qu'\''aucun service ne dépend du compte.'
 hsf_ref 'CIS' 'CIS-ubuntu2404' 'ubuntu2404' '5.4.2.1' 'Ensure root is the only UID 0 account (Automated)' 'L1|L1' 'Exacte' 'Recommandation' 'eq' '0'

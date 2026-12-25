@@ -61,8 +61,9 @@ Options :
   -s, --from-snapshot DOSSIER         Évalue des instantanés déjà collectés.
       --collect-only                  Collecte sans évaluer.
   -r, --referentials LISTE            ANSSI,CIS,STIG (sinon ceux de la mission, sinon les trois).
-      --level NIVEAU                  essentiel, standard (défaut), renforce ou eleve : règle les niveaux
-                                      ANSSI et CIS (essentiel : règles High et Critical seulement).
+      --level NIVEAU                  essentiel, standard (défaut), renforce, eleve ou maximal : règle les
+                                      niveaux ANSSI et CIS (essentiel : règles High et Critical seulement ;
+                                      maximal : élevé + ajouts de durcissement HSF hors référentiels).
       --role server|workstation       Rôle des hôtes (sinon fiche de mission, sinon détection :
                                       environnement graphique = poste). Demandé en lancement local.
       --quick                         Saute la recherche des répertoires inscriptibles par tous.
@@ -481,7 +482,7 @@ journal_verify() {
 # =============================================================================================
 # Catalogue
 # =============================================================================================
-declare -a R_ID R_CAT R_SEV R_EXC R_TITLE R_DESC R_FAM R_CHECK R_TOP R_TVAL R_REMED R_RISK R_REFS
+declare -a R_ID R_CAT R_SEV R_EXC R_TITLE R_DESC R_FAM R_CHECK R_TOP R_TVAL R_REMED R_RISK R_REFS R_EXTRA
 declare -A DOC_TITLE DOC_VERSION DOC_SOURCE DOC_URL
 declare -a LC_OS LC_VER LC_EOS LC_NAME
 RS=$'\x1e'; US=$'\x1f'
@@ -492,6 +493,8 @@ hsf_rule() {
     R_ID[i]=$1; R_CAT[i]=$2; R_SEV[i]=$3; R_EXC[i]=$4; R_TITLE[i]=$5; R_DESC[i]=$6; R_FAM[i]=$7
     R_CHECK[i]=$8; R_TOP[i]=$9; R_TVAL[i]=${10}; R_REMED[i]=${11}; R_RISK[i]=${12}; R_REFS[i]=''
 }
+# Ajout de durcissement HSF (hors référentiels) : évalué seulement au niveau Maximal.
+hsf_extra() { R_EXTRA[$((${#R_ID[@]} - 1))]=1; }
 hsf_ref() {
     local i=$((${#R_ID[@]} - 1)) rec
     rec="$1$US$2$US$3$US$4$US$5$US$6$US$7$US$8$US$9$US${10}"
@@ -644,8 +647,8 @@ level_apply() {
         essentiel) M[ANSSI_LEVEL]=minimal; M[CIS_LEVEL]=1; [ "$minsev_set" = 1 ] || minsev=High ;;
         standard) M[ANSSI_LEVEL]=intermediaire; M[CIS_LEVEL]=1 ;;
         renforce) M[ANSSI_LEVEL]=renforce; M[CIS_LEVEL]=2 ;;
-        eleve) M[ANSSI_LEVEL]=eleve; M[CIS_LEVEL]=2 ;;
-        *) die HSF.CONF.037 "Niveau inconnu : $level (essentiel, standard, renforce ou eleve)" ;;
+        eleve|maximal) M[ANSSI_LEVEL]=eleve; M[CIS_LEVEL]=2 ;;
+        *) die HSF.CONF.037 "Niveau inconnu : $level (essentiel, standard, renforce, eleve ou maximal)" ;;
     esac
 }
 sev_norm() {
@@ -1181,7 +1184,9 @@ evaluate_host() {
         local -a refs=()
         # Applicabilité de la règle
         local fam=${R_FAM[i]}
-        if [ "$fam" != all ] && ! match_any "$H_FAMILY" "$fam"; then
+        if [ "${R_EXTRA[i]:-}" = 1 ] && [ "${M[LEVEL]:-}" != maximal ]; then
+            status=NotApplicable; cause='Ajout de durcissement HSF : évalué au niveau Maximal'
+        elif [ "$fam" != all ] && ! match_any "$H_FAMILY" "$fam"; then
             status=NotApplicable; cause="Famille $H_FAMILY non concernée"
         elif [ "$rid" = HSF-L-NET-001 ] && match_any "$H_NAME" "${M[ROUTER_HOSTS]}"; then
             status=NotApplicable; cause='Hôte déclaré routeur (ROUTER_HOSTS)'
@@ -1572,7 +1577,8 @@ Acquitter et continuer ?" n; then ack=1; ack_via=assistant; else ui_abort; fi
                 essentiel 'Essentiel : les points les plus graves (High et Critical), ANSSI Minimal, CIS L1' \
                 standard 'Standard : ANSSI Intermédiaire, CIS L1 (recommandé)' \
                 renforce 'Renforcé : ANSSI Renforcé, CIS L2' \
-                eleve 'Élevé : ANSSI Élevé, CIS L2') || ui_abort
+                eleve 'Élevé : ANSSI Élevé, CIS L2' \
+                maximal 'Maximal : Élevé + ajouts de durcissement HSF (fail2ban…)') || ui_abort
             level_apply
         fi
 

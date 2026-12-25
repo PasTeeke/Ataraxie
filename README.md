@@ -79,9 +79,20 @@ valeurs attendues sont strictes.
 | Standard (par défaut) | La plupart des machines d'une entreprise | Tous les points. ANSSI niveau Intermédiaire, CIS niveau 1 |
 | Renforcé | Machines sensibles : serveurs exposés, postes d'administrateurs | Tous les points, avec les recommandations renforcées. ANSSI niveau Renforcé, CIS niveau 2 |
 | Élevé | Systèmes critiques | Tous les points, au plus haut niveau d'exigence. ANSSI niveau Élevé, CIS niveau 2 |
+| Maximal | Qui veut aller au-delà des référentiels | Le niveau Élevé, plus des ajouts de durcissement proposés par l'outil |
 
 Microsoft et la DISA STIG n'ont pas de niveaux : leurs recommandations s'appliquent quel que soit le
 niveau choisi.
+
+Les ajouts du niveau Maximal sont des mesures utiles qu'aucun référentiel officiel n'exige. Sous Linux, ce
+sont aujourd'hui :
+
+- une protection contre les tentatives de connexion répétées (fail2ban, sshguard ou CrowdSec) ;
+- l'interdiction de la connexion SSH par mot de passe, au profit des clés.
+
+L'outil vérifie ces ajouts et propose la correction, sans rien installer. Aux autres niveaux, ils figurent
+dans le rapport comme « non applicables », avec la mention « évalué au niveau Maximal » : on voit ce qu'on
+pourrait encore renforcer. L'outil Windows n'a pas encore d'ajout de ce type.
 
 Pour choisir un niveau :
 
@@ -93,8 +104,8 @@ Pour choisir un niveau :
 ./Linux/hsf-linux-audit.sh --level renforce
 ```
 
-Les valeurs possibles sont `Essentiel`, `Standard`, `Renforce` et `Eleve` (sous Linux, en minuscules ou
-avec accents). L'assistant interactif (section 5) pose aussi la question.
+Les valeurs possibles sont `Essentiel`, `Standard`, `Renforce`, `Eleve` et `Maximal` (sous Linux, en
+minuscules ou avec accents). L'assistant interactif (section 5) pose aussi la question.
 
 ## 4. Choisir à la carte
 
@@ -110,7 +121,7 @@ Choisir les familles de contrôles :
 | SMB | | Partage de fichiers Windows (signature, ancien protocole SMBv1) |
 | LSA, NTLM, KRB, LDAP | | Protection des identifiants et des protocoles d'authentification |
 | VBS | | Protections matérielles de Windows (Credential Guard, HVCI) |
-| RDP, WINRM | SSH | Accès à distance ; sous Linux, aussi la présence d'une protection contre les tentatives répétées (fail2ban, sshguard ou CrowdSec) |
+| RDP, WINRM | SSH | Accès à distance (au niveau Maximal, sous Linux : fail2ban ou équivalent, connexion par clé seulement) |
 | NET | NET | Réseau et pare-feu |
 | UAC | | Contrôle des élévations de droits |
 | LOG, AUDIT | LOG | Journaux et traçabilité |

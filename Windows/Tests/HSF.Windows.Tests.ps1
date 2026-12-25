@@ -399,7 +399,25 @@ Describe 'Niveaux de sécurité (-Level)' {
         $r = Invoke-Level -Name 'lvl-ess-sev' -Extra @{ Level = 'Essentiel'; MinimumSeverity = 'Low' }
         $r.Run.Selection.MinimumSeverity | Should -Be 'Low'
     }
+    It 'Maximal règle ANSSI Élevé et CIS L1 + L2' {
+        $r = Invoke-Level -Name 'lvl-max' -Extra @{ Level = 'Maximal' }
+        $r.Mission.Level | Should -Be 'Maximal'
+        $r.Mission.AnssiLevel | Should -Be 'Eleve'
+        @($r.Mission.CisLevels) | Should -Be @('L1', 'L2')
+    }
+    It 'n''évalue un ajout de durcissement (Extra) qu''au niveau Maximal' {
+        $cat = Join-Path -Path $TestDrive -ChildPath 'extra.psd1'
+        $text = [System.IO.File]::ReadAllText($Catalog, [System.Text.Encoding]::UTF8)
+        $text = $text.Replace("Id = 'HSF-W-SYS-008'", "Id = 'HSF-W-SYS-008'`r`n            Extra = `$true")
+        [System.IO.File]::WriteAllText($cat, $text, (New-Object System.Text.UTF8Encoding $true))
+        $std = Invoke-Level -Name 'extra-std' -Extra @{ CatalogPath = $cat }
+        $max = Invoke-Level -Name 'extra-max' -Extra @{ CatalogPath = $cat; Level = 'Maximal' }
+        $f = @($std.Hosts[0].Findings | Where-Object { $_.RuleId -eq 'HSF-W-SYS-008' })[0]
+        $f.Status | Should -Be 'NotApplicable'
+        $f.Cause | Should -Be 'Ajout de durcissement HSF : évalué au niveau Maximal'
+        @($max.Hosts[0].Findings | Where-Object { $_.RuleId -eq 'HSF-W-SYS-008' })[0].Status | Should -Not -Be 'NotApplicable'
+    }
     It 'refuse un niveau inconnu' {
-        { & $Audit -FromSnapshot $Fixtures -OutputPath (Join-Path -Path $TestDrive -ChildPath 'lvl-bad') -Level 'Maximal' 6>$null } | Should -Throw
+        { & $Audit -FromSnapshot $Fixtures -OutputPath (Join-Path -Path $TestDrive -ChildPath 'lvl-bad') -Level 'Ultime' 6>$null } | Should -Throw
     }
 }

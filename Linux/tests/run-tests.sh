@@ -211,12 +211,15 @@ else
 fi
 
 echo "== Protection SSH contre les tentatives répétées (fail2ban, sshguard, CrowdSec)"
-expect "aucun outil actif : écart, jugé sur la cible HSF" "$(finding "$R" gw-edge01 HSF-L-SSH-017 Status) $(finding "$R" gw-edge01 HSF-L-SSH-017 Basis)" "NonCompliant Cible HSF"
+expect "ajout hors niveau Maximal : proposé, non évalué" "$(finding "$R" gw-edge01 HSF-L-SSH-017 Status) | $(finding "$R" gw-edge01 HSF-L-SSH-017 Cause)" "NotApplicable | Ajout de durcissement HSF : évalué au niveau Maximal"
+"$AUDIT" -s "$HERE/fixtures" --level maximal -o "$WORK/max" >/dev/null 2>&1
+expect "maximal : ANSSI Élevé, CIS L2" "$(jq_py "$WORK/max/results.json" "m=d['Mission']; print(m['Level'], m['AnssiLevel'], m['CisLevel'])")" "maximal eleve 2"
+expect "maximal : aucun outil actif, écart jugé sur la cible HSF" "$(finding "$WORK/max/results.json" gw-edge01 HSF-L-SSH-017 Status) $(finding "$WORK/max/results.json" gw-edge01 HSF-L-SSH-017 Basis)" "NonCompliant Cible HSF"
 mkdir -p "$WORK/guard"; cp -r "$HERE/fixtures/gw-edge01" "$HERE/fixtures/deb12-db01" "$WORK/guard/"
 printf 'fail2ban\tenabled\tactive\n' >> "$WORK/guard/gw-edge01/services.tsv"
 printf 'absent\n' > "$WORK/guard/deb12-db01/sshd_state.txt"
 for h in gw-edge01 deb12-db01; do (cd "$WORK/guard/$h" && sha256sum $(awk '{print $2}' manifest.sha256) > m.new && mv m.new manifest.sha256); done
-"$AUDIT" -s "$WORK/guard" -o "$WORK/guard-run" >/dev/null 2>&1
+"$AUDIT" -s "$WORK/guard" --level maximal -o "$WORK/guard-run" >/dev/null 2>&1
 expect "fail2ban actif : conforme" "$(finding "$WORK/guard-run/results.json" gw-edge01 HSF-L-SSH-017 Status)" Compliant
 expect "sans serveur SSH : non applicable" "$(finding "$WORK/guard-run/results.json" deb12-db01 HSF-L-SSH-017 Status)" NotApplicable
 
@@ -229,7 +232,7 @@ v=$(finding "$WORK/lvl-r/results.json" gw-edge01 HSF-L-MAC-002 Referentials.ANSS
 expect "essentiel : ANSSI Minimal, règles High et Critical" "$(jq_py "$WORK/lvl-e/results.json" "print(d['Mission']['AnssiLevel'], d['Run']['Selection']['MinimumSeverity'])")" "minimal High"
 "$AUDIT" -s "$HERE/fixtures" -m "$HERE/mission.test.conf" --level élevé -o "$WORK/lvl-m" >/dev/null 2>&1
 expect "--level (avec accents) l'emporte sur la fiche" "$(jq_py "$WORK/lvl-m/results.json" "print(d['Mission']['Level'], d['Mission']['AnssiLevel'])")" "eleve eleve"
-out=$("$AUDIT" -s "$HERE/fixtures" --level maximal -o "$WORK/lvl-bad" 2>&1)
+out=$("$AUDIT" -s "$HERE/fixtures" --level ultime -o "$WORK/lvl-bad" 2>&1)
 [[ $out == *HSF.CONF.037* ]] && ok "--level invalide refusé (HSF.CONF.037)" || ko "--level invalide refusé (HSF.CONF.037)"
 
 echo "== Recherche des répertoires inscriptibles coupée"

@@ -189,7 +189,7 @@ param(
 
     [Parameter(ParameterSetName = 'Audit')]
     [Parameter(ParameterSetName = 'Offline')]
-    [ValidateSet('Essentiel', 'Standard', 'Renforce', 'Eleve')]
+    [ValidateSet('Essentiel', 'Standard', 'Renforce', 'Eleve', 'Maximal')]
     [string] $Level,
 
     [Parameter(ParameterSetName = 'Audit')]
@@ -401,7 +401,7 @@ function Set-HSFLevel {
         'Essentiel' { $Mission.AnssiLevel = 'Minimal'; $Mission.CisLevels = @('L1'); if (-not $SeverityExplicit) { $Severity = 'High' } }
         'Standard' { $Mission.AnssiLevel = 'Intermediaire'; $Mission.CisLevels = @('L1') }
         'Renforce' { $Mission.AnssiLevel = 'Renforce'; $Mission.CisLevels = @('L1', 'L2') }
-        'Eleve' { $Mission.AnssiLevel = 'Eleve'; $Mission.CisLevels = @('L1', 'L2') }
+        { $_ -in 'Eleve', 'Maximal' } { $Mission.AnssiLevel = 'Eleve'; $Mission.CisLevels = @('L1', 'L2') }
     }
     $Mission.Level = $Level
     return $Severity
@@ -1588,7 +1588,9 @@ function Invoke-HSFRuleEvaluation {
     }
     # Applicabilité de la règle
     $na = $null
-    if ($Rule.Roles -notcontains $Ctx.Role) { $na = 'Rôle {0} non concerné' -f $Ctx.Role }
+    # Ajout de durcissement HSF (Extra, hors référentiels) : évalué seulement au niveau Maximal.
+    if ($Rule.ContainsKey('Extra') -and $Rule.Extra -and $Mission.Level -ne 'Maximal') { $na = 'Ajout de durcissement HSF : évalué au niveau Maximal' }
+    elseif ($Rule.Roles -notcontains $Ctx.Role) { $na = 'Rôle {0} non concerné' -f $Ctx.Role }
     elseif ($Rule.ContainsKey('RequiresDomain') -and $Rule.RequiresDomain -and -not $Ctx.Joined) { $na = 'Machine hors domaine' }
     elseif ($Rule.ContainsKey('MinBuild') -and $Ctx.Build -lt [int]$Rule.MinBuild) { $na = 'Paramètre absent de cette version (build {0} < {1})' -f $Ctx.Build, $Rule.MinBuild }
     elseif ($Rule.ContainsKey('OnlyIfRdpEnabled') -and $Rule.OnlyIfRdpEnabled) {
@@ -2119,7 +2121,8 @@ function Invoke-HSFWizard {
                 (New-HSFUiItem 'Essentiel' 'Essentiel : les points les plus graves (High et Critical), ANSSI Minimal, CIS L1'),
                 (New-HSFUiItem 'Standard' 'Standard : ANSSI Intermédiaire, CIS L1 (recommandé)'),
                 (New-HSFUiItem 'Renforce' 'Renforcé : ANSSI Renforcé, CIS L2'),
-                (New-HSFUiItem 'Eleve' 'Élevé : ANSSI Élevé, CIS L2'))
+                (New-HSFUiItem 'Eleve' 'Élevé : ANSSI Élevé, CIS L2'),
+                (New-HSFUiItem 'Maximal' 'Maximal : Élevé + ajouts de durcissement HSF'))
             if ($null -eq $v) { return $null }
             $r['Level'] = $v
             $r['MinimumSeverity'] = Set-HSFLevel -Mission $mission -Level $v -Severity $r['MinimumSeverity'] -SeverityExplicit $false

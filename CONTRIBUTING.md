@@ -67,6 +67,19 @@ Le catalogue Windows dépasse la taille qu'accepte `Import-PowerShellDataFile` s
 L'outil et les tests le lisent donc en langage restreint (`CheckRestrictedLanguage`) : le fichier ne doit
 contenir que des valeurs littérales, sans commande ni variable autre que `$true`, `$false` et `$null`.
 
+## Ajouts de durcissement (niveau Maximal)
+
+Une règle qu'aucun référentiel n'exige mais qui renforce la machine (fail2ban, par exemple) peut être
+marquée comme ajout. Elle n'est alors évaluée qu'au niveau Maximal ; aux autres niveaux, elle apparaît comme
+non applicable avec la mention « évalué au niveau Maximal ».
+
+- Linux : `extra=True` dans l'appel `R(...)` de `Tools/gen_linux_catalog.py` ; le générateur écrit
+  `hsf_extra` sous la règle.
+- Windows : clé `Extra = $true` dans la règle du catalogue (champ `Extra` du dictionnaire de la règle dans
+  `Tools/gen_windows_catalog.py`).
+
+Un ajout reste une vérification : l'outil propose la correction, il n'installe et ne modifie rien.
+
 ## Manifeste d'intégrité
 
 Les deux outils comparent leurs fichiers à `HSF.sha256` et signalent tout écart dans le rapport. Après toute
