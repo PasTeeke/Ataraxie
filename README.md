@@ -8,7 +8,7 @@ par point, ce qui est conforme, ce qui ne l'est pas, et comment le corriger.
 L'outil ne change rien sur la machine et n'y installe aucun logiciel (ni fail2ban, ni antivirus, ni agent).
 Il regarde, il note, il propose : c'est à vous de décider des corrections et de les appliquer.
 
-Version 1.0.0. Licence MIT. Historique des versions : [CHANGELOG.md](CHANGELOG.md).
+Version 1.1.0. Licence MIT. Historique des versions : [CHANGELOG.md](CHANGELOG.md).
 
 ## Sommaire
 
@@ -439,6 +439,8 @@ sur les machines et ne modifie jamais rien.
 - L'outil Windows a été validé en audit local sur un poste Windows 10 sous Windows PowerShell 5.1 (collecte
   complète, sans erreur). La collecte à distance par WinRM et les serveurs (membres, contrôleurs de domaine)
   n'ont pas encore été testés sur de vraies machines ; sa suite Pester passe sous PowerShell 7.4.
+- Le durcissement (Windows et Linux) n'a été testé que sur des systèmes simulés : essayez-le d'abord sur une
+  machine de test, et gardez la sauvegarde.
 - L'outil Linux est testé sur Ubuntu 24.04 et sur des instantanés Red Hat 9 et Debian 12. SUSE et les
   dérivées de Red Hat sont reconnues mais pas testées.
 - Sous Windows, les valeurs de référence sont celles de Windows Server 2025 et Windows 11. Un Windows Server

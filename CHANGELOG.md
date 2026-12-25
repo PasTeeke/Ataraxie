@@ -1,33 +1,52 @@
 # Historique des versions
 
-## En cours
+## 1.1.0 (2026-12-25)
 
-- L'audit vérifie toujours tout, au niveau le plus exigeant (ANSSI Élevé, CIS niveau 2, ajouts compris).
-  Chaque constat garde l'avis de chaque référentiel. L'option `--level` / `-Level` est retirée de l'audit :
-  les niveaux serviront au durcissement automatique, en préparation.
+L'audit vérifie tout ; le durcissement corrige, au niveau choisi, avec retour arrière.
+
+### Nouveautés
+
 - Durcissement Windows (`Invoke-HSFWindowsHarden.ps1`) : corrige les écarts d'un audit, par niveau,
-  en totalité (`-All`) ou selon un fichier de l'interface. Aperçu par défaut, `-Apply` avec confirmation et
-  sauvegarde, `-Restore` pour revenir en arrière, journal chaîné. Corrige le registre et la stratégie
-  d'audit ; le reste est listé en correction manuelle.
-- Matrice de score dans l'audit (Windows et Linux) : par famille, score de risque, nombre d'écarts et indice
-  de chaque référentiel, dans le rapport et dans `results.json` (champ `Matrix`, ajouté au schéma).
-- Rapport HTML du durcissement (`harden-report-*.html`, Windows et Linux) : corrections prévues ou
-  appliquées par famille, commande de retour arrière, liste à cocher imprimable des corrections manuelles,
-  des plus graves aux moins graves.
-- Le rapport de l'audit s'intitule désormais « Rapport d'audit » (il s'appelait « Rapport de durcissement »).
-- Correction : sous Bash 5.2, le texte des rapports Linux contenant `<`, `>` ou `&` était mal échappé
-  (par exemple `passwd -l <compte>`).
-- Durcissement Windows, niveau Maximal : installation de Sysmon (téléchargé chez Microsoft ou fourni avec
-  `-SysmonPath`, signature Microsoft vérifiée), désinstallé au retour arrière s'il était absent avant.
+  en totalité (`-All`) ou selon un fichier de l'interface. Registre et stratégie d'audit ; au niveau
+  Maximal, installation de Sysmon (téléchargé chez Microsoft ou fourni avec `-SysmonPath`, signature
+  Microsoft vérifiée).
 - Durcissement Linux (`hsf-linux-harden.sh`) : refait un audit puis corrige, par niveau, en totalité ou
-  selon un fichier de l'interface. Paramètres noyau, options SSH (vérifiées par `sshd -t`), modules,
-  services inutiles et, au niveau Maximal, installation de fail2ban, des mises à jour automatiques et
-  d'USBGuard. Aperçu par défaut, `--apply`, sauvegarde et `--restore`.
+  selon un fichier de l'interface. Paramètres noyau, options SSH (vérifiées par `sshd -t`, retirées si
+  refusées), modules, services inutiles et, au niveau Maximal, installation de fail2ban, des mises à jour
+  automatiques et d'USBGuard.
+- Pour les deux : aperçu par défaut, application après confirmation (`-Apply` / `--apply`) avec sauvegarde
+  de chaque valeur d'origine, retour arrière (`-Restore` / `--restore`) et journal chaîné.
+- Rapport HTML du durcissement (`harden-report-*.html`) : corrections prévues ou appliquées par famille,
+  commande de retour arrière, liste à cocher imprimable des corrections manuelles, des plus graves aux
+  moins graves.
+- Matrice de score dans l'audit : par famille, score de risque, nombre d'écarts et indice de chaque
+  référentiel, dans le rapport et dans `results.json` (champ `Matrix`, ajouté au schéma).
 - Interface `ui/` : elle compose désormais un durcissement. Elle peut charger le `results.json` d'un audit
   pour n'afficher et ne cocher que les écarts de la machine, choisit les règles par niveau, famille ou une
   à une, et produit le fichier lu par les scripts de durcissement avec les commandes à copier.
-- Rapports HTML redessinés (bandeau « En bref », identité de l'interface) et constats rangés par famille.
-- Sans fiche de mission, le rapport indique « Audit libre, sans fiche de mission ».
+
+### Changements
+
+- L'audit vérifie toujours tout, au niveau le plus exigeant (ANSSI Élevé, CIS niveau 2, ajouts compris).
+  Chaque constat garde l'avis de chaque référentiel. L'option `--level` / `-Level` est retirée de l'audit
+  (code HSF.CONF.038) : les niveaux servent au durcissement.
+- Rapports d'audit redessinés (bandeau « En bref », identité de l'interface), constats rangés par famille ;
+  le rapport s'intitule « Rapport d'audit ». Sans fiche de mission, il indique « Audit libre, sans fiche de
+  mission ».
+
+### Corrections
+
+- Linux : sous Bash 5.2, le texte des rapports contenant `<`, `>` ou `&` était mal échappé (par exemple
+  `passwd -l <compte>`).
+
+### Limites connues
+
+- Le durcissement n'a été testé que sur des systèmes simulés : à essayer d'abord sur une machine de test.
+- Restent manuels : droits utilisateur, LAPS, administrateurs locaux, BitLocker, pare-feu sous Windows ;
+  PAM, sudo, `login.defs`, montages, auditd, GRUB sous Linux. Ils figurent dans la liste à cocher du
+  rapport.
+- Sysmon est installé avec sa configuration par défaut ; les PC Windows ARM ne sont pas pris en charge.
+- WinRM et les serveurs Windows ne sont pas encore validés sur machine réelle.
 
 ## 1.0.0 (2026-12-25)
 
