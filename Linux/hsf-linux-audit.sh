@@ -1271,7 +1271,7 @@ evaluate_host() {
                 refs_html+="<div class=\"ref\"><b>$src</b> $(html_esc "$doc") $(html_esc "$rref") · attendu $(html_esc "$rexp") · <span class=\"$rver\">$(status_fr "$rver")</span> · $rprec$( [ "$rsel" = true ] || echo ' <small>(non retenu)</small>')</div>"
             fi
         done
-        [ -n "$hsf_exp" ] && refs_html+="<div class=\"ref\"><b>HSF</b> cible propre · attendu $(html_esc "$hsf_exp")</div>"
+        [ -n "$hsf_exp" ] && refs_html+="<div class=\"ref\"><b>Ataraxie</b> cible propre · attendu $(html_esc "$hsf_exp")</div>"
         local obs_txt=${O_TEXT:-} obs_or=${O_ORIGIN:-}
         [[ $status =~ ^(NotApplicable|NotEvaluated)$ ]] && [ -z "$basis" ] && { obs_txt=''; obs_or=''; }
         findings+="${findings:+,}{\"RuleId\":$(json_esc "$rid"),\"Title\":$(json_esc "${R_TITLE[i]}"),\"Category\":$(json_esc "$cat"),\"Severity\":$(json_esc "${R_SEV[i]}"),\"Points\":$pts,\"Status\":$(json_esc "$status"),\"Basis\":$(json_esc "$basis"),\"Cause\":$(json_esc "$cause"),\"Observed\":$(json_esc "$obs_txt"),\"Origin\":$(json_esc "$obs_or"),\"HsfExpected\":$(json_esc "$hsf_exp"),\"Referentials\":[${rj}],\"Exception\":$exc_json,\"Remediation\":{\"Action\":$(json_esc "${R_REMED[i]}"),\"Risks\":$(json_esc "${R_RISK[i]}")}}"
@@ -1870,7 +1870,7 @@ main() {
     chmod 700 "$outdir"
     journal_start "$outdir/journal.jsonl" "$RUN_ID"
     local operator; operator="$(id -un 2>/dev/null)@$(hostname 2>/dev/null)"
-    journal Audit Run.Start '' '' "Exécution $RUN_ID : profil $profile, mission ${M[MISSION_REFERENCE]}" "{\"Version\":\"$HSF_VERSION\",\"CatalogSha256\":\"$catalog_sha\",\"Operator\":$(json_esc "$operator"),\"Referentials\":$(json_esc "$SELECTED"),\"Authorization\":$(json_esc "${M[AUTHORIZATION_PRIVILEGED]}"),\"Selection\":$(selection_json "$sel_origin"),\"WizardCommand\":$(json_esc "$WIZARD_CMD")}"
+    journal Audit Run.Start '' '' "Exécution $RUN_ID : profil $profile, $( [ "${M[LOADED]}" = 1 ] && echo "mission ${M[MISSION_REFERENCE]}" || echo "sans fiche de mission")" "{\"Version\":\"$HSF_VERSION\",\"CatalogSha256\":\"$catalog_sha\",\"Operator\":$(json_esc "$operator"),\"Referentials\":$(json_esc "$SELECTED"),\"Authorization\":$(json_esc "${M[AUTHORIZATION_PRIVILEGED]}"),\"Selection\":$(selection_json "$sel_origin"),\"WizardCommand\":$(json_esc "$WIZARD_CMD")}"
     local w; for w in "${warnings[@]+"${warnings[@]}"}"; do journal Warning Run.Warning '' '' "$w" null; done
 
     # --- Instantanés
@@ -1995,30 +1995,47 @@ write_html() {
 <!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ataraxie - rapport de durcissement Linux</title>
 <style>
-:root{--ink:#1d2433;--muted:#5b6475;--line:#d9dde5;--bg:#f6f7f9;--ok:#1f7a4d;--ko:#b3261e;--exc:#8a5a00;--ne:#5b6475;--na:#9aa1ad}
-*{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg)}
-header{background:#1d2433;color:#fff;padding:20px 28px}header h1{margin:0 0 4px;font-size:20px}header p{margin:0;color:#c9cfdb}
-main{padding:20px 28px;max-width:1500px}section{background:#fff;border:1px solid var(--line);border-radius:8px;padding:16px 20px;margin:0 0 16px}
-h2{font-size:16px;margin:0 0 12px}h3{font-size:15px;margin:16px 0 8px}table{border-collapse:collapse;width:100%}
-th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}th{background:#eef0f4;font-weight:600}
+:root{--bg:#eef1f3;--surface:#fff;--ink:#17222b;--muted:#55636e;--line:#c9d1d7;--focus:#2f5da8;--ok:#1f6b45;--ko:#a3261e;--exc:#7a5200;--ne:#55636e;--na:#6d7882;--t-essentiel:#e3c56b;--t-standard:#b9824a;--t-renforce:#7a4a8c;--t-eleve:#2f5da8;--t-maximal:#22384f;--r-low:#1f6b45;--r-mid:#9a6200;--r-high:#a3261e;--font:"Segoe UI Variable Text","Segoe UI","SF Pro Text",-apple-system,Cantarell,"Noto Sans",Ubuntu,sans-serif;--font-display:"Segoe UI Variable Display","Segoe UI","SF Pro Display",-apple-system,Cantarell,"Noto Sans",sans-serif}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 var(--font);color:var(--ink);background:var(--bg)}a{color:var(--focus)}:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.temper{display:grid;grid-template-columns:repeat(5,1fr);height:8px}.temper span:nth-child(1){background:var(--t-essentiel)}.temper span:nth-child(2){background:var(--t-standard)}.temper span:nth-child(3){background:var(--t-renforce)}.temper span:nth-child(4){background:var(--t-eleve)}.temper span:nth-child(5){background:var(--t-maximal)}
+header{background:var(--ink);color:#fff;padding:22px 32px 24px}header .product{margin:0 0 2px;color:#c3ccd3;font-weight:600}header h1{margin:0 0 6px;font:650 1.75rem/1.2 var(--font-display)}header .ctx{margin:0;color:#dfe6eb;max-width:80ch}
+main{max-width:1280px;margin:0 auto;padding:8px 32px 48px}section{border-top:2px solid var(--ink);padding:18px 0 22px;margin-top:24px}
+h2{font:650 1.25rem/1.3 var(--font-display);margin:0 0 12px}h3{font:650 1.0625rem/1.3 var(--font-display);margin:18px 0 8px}
+.brief-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;background:var(--surface);border:1px solid var(--line)}.brief-grid>div{padding:16px 18px;border-left:1px solid var(--line)}.brief-grid>div:first-child{border-left:0}
+.k{margin:0;color:var(--muted);font-size:.875rem}.v{margin:4px 0 0;font-size:1.0625rem}.v b{font:650 1.75rem/1.1 var(--font-display)}.note{margin:6px 0 0;color:var(--muted);font-size:.8125rem}
+.gauge{height:10px;background:#dde3e7;margin-top:10px}.gauge span{display:block;height:100%;background:var(--rc)}.risk.low{--rc:var(--r-low)}.risk.mid{--rc:var(--r-mid)}.risk.high{--rc:var(--r-high)}.risk .v span{color:var(--rc);font-weight:650}
+.chip{display:inline-block;width:14px;height:14px;background:var(--c,#c9d1d7);border:1px solid rgba(0,0,0,.25);vertical-align:-1px;margin-right:8px}
+table{border-collapse:collapse;width:100%;background:var(--surface)}th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:#dde3e7;font-weight:650}
 .kv td:first-child{color:var(--muted);width:260px}.num{text-align:right;font-variant-numeric:tabular-nums}
-.st{font-weight:600;white-space:nowrap}.Compliant{color:var(--ok)}.NonCompliant{color:var(--ko)}.Exception{color:var(--exc)}.NotEvaluated{color:var(--ne)}.NotApplicable{color:var(--na)}
-.ref{font-size:12px;color:var(--muted)}.ref b{color:var(--ink)}.pill{display:inline-block;padding:1px 6px;border-radius:9px;background:#eef0f4;font-size:12px;font-weight:400}
-.warn{background:#fff7e6;border-color:#f0c36d}details summary{cursor:pointer;font-weight:600;margin:8px 0}small{color:var(--muted)}
+.st{font-weight:650;white-space:nowrap}.Compliant{color:var(--ok)}.NonCompliant{color:var(--ko)}.Exception{color:var(--exc)}.NotEvaluated{color:var(--ne)}.NotApplicable{color:var(--na)}
+.ref{font-size:.8125rem;color:var(--muted)}.ref b{color:var(--ink)}.pill{display:inline-block;padding:1px 8px;border:1px solid var(--line);background:var(--surface);font-size:.8125rem;font-weight:500;vertical-align:3px}
+section.warn{background:#fbf1dc;border-top-color:var(--r-mid);padding:16px 18px}details{margin:10px 0}details summary{cursor:pointer;font-weight:650;padding:6px 0}small{color:var(--muted)}
+@media (max-width:820px){header{padding:18px 16px}main{padding:4px 16px 40px}.brief-grid{grid-template-columns:1fr 1fr}.brief-grid>div:first-child{grid-column:1/-1}.brief-grid>div{border-left:0;border-top:1px solid var(--line)}.brief-grid>div:first-child{border-top:0}.kv td:first-child{width:auto}table{display:block;overflow-x:auto}}
+@media print{body{background:#fff}header{color:#000;background:#fff;border-bottom:2px solid #000}header .product,header .ctx{color:#333}}
 </style></head><body>
 EOF
-        printf '<header><h1>Durcissement des hôtes Linux</h1><p>%s · mission %s · %s · profil %s</p></header><main>' "$(html_esc "${M[CLIENT]}")" "$(html_esc "${M[MISSION_REFERENCE]}")" "$started" "$(html_esc "$PROFILE_LABEL")"
-        printf '<section><h2>Synthèse</h2><table class="kv">'
-        printf '<tr><td>Hôtes évalués</td><td>%s</td></tr><tr><td>Hôtes non collectés</td><td>%s</td></tr>' "$nh" "$failed"
-        printf '<tr><td>Score de risque le plus élevé (0 à 100)</td><td>%s</td></tr><tr><td>Couverture moyenne</td><td>%s %%</td></tr>' "$maxscore" "$avgcov"
-        printf '<tr><td>Référentiels retenus pour le statut</td><td>%s</td></tr><tr><td>Niveau de sécurité</td><td>%s</td></tr><tr><td>Niveau ANSSI visé / niveau CIS</td><td>%s / L%s (rôle %s)</td></tr>' "$(html_esc "$SELECTED")" "${M[LEVEL]:-fiche de mission ou défaut}" "${M[ANSSI_LEVEL]}" "${M[CIS_LEVEL]}" "${M[HOST_ROLE]/auto/détecté par hôte}"
+        local ctx band bandfr lvlkey lvlname chip=''
+        if [ "${M[LOADED]}" = 1 ]; then ctx="${M[CLIENT]}, mission ${M[MISSION_REFERENCE]}."; else ctx='Audit libre, sans fiche de mission.'; fi
+        ctx+=" Réalisé le $started, profil $( [ "$PROFILE_LABEL" = privileged ] && echo Privilégié || echo Standard)."
+        printf '<div class="temper" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div><header><p class="product">Ataraxie</p><h1>Rapport de durcissement Linux</h1><p class="ctx">%s</p></header><main>' "$(html_esc "$ctx")"
+        if [ "$maxscore" -eq 0 ]; then band=low; bandfr='aucun écart'; elif [ "$maxscore" -lt 15 ]; then band=low; bandfr='risque faible'; elif [ "$maxscore" -lt 40 ]; then band=mid; bandfr='risque modéré'; else band=high; bandfr='risque élevé'; fi
+        lvlkey=${M[LEVEL]:-}
+        case "$lvlkey" in essentiel) lvlname=Essentiel ;; standard) lvlname=Standard ;; renforce) lvlname=Renforcé ;; eleve) lvlname=Élevé ;; maximal) lvlname=Maximal ;;
+            *) if [ "${M[LOADED]}" = 1 ]; then lvlkey=''; lvlname='Fixé par la fiche de mission'; else lvlkey=standard; lvlname='Standard (par défaut)'; fi ;; esac
+        [ -n "$lvlkey" ] && chip=" style=\"--c:var(--t-$lvlkey)\""
+        printf '<section aria-labelledby="brief-h"><h2 id="brief-h">En bref</h2><div class="brief-grid"><div class="risk %s"><p class="k">Score de risque le plus élevé</p><p class="v"><b>%s</b> sur 100, <span>%s</span></p><div class="gauge" role="img" aria-label="%s sur 100"><span style="width:%s%%"></span></div><p class="note">Plus le score est haut, plus il y a à faire. Il reflète la famille de contrôles la plus exposée.</p></div>' "$band" "$maxscore" "$bandfr" "$maxscore" "$maxscore"
+        printf '<div><p class="k">Niveau de sécurité</p><p class="v"><span class="chip"%s></span>%s</p></div>' "$chip" "$lvlname"
+        printf '<div><p class="k">Machines évaluées</p><p class="v"><b>%s</b></p><p class="note">%s non collectée(s)</p></div>' "$nh" "$failed"
+        printf '<div><p class="k">Couverture moyenne</p><p class="v"><b>%s %%</b></p><p class="note">Part des contrôles applicables qui ont pu être évalués.</p></div></div></section>' "$avgcov"
+        printf '<section><h2>Détails de l'"'"'exécution</h2><table class="kv">'
+        printf '<tr><td>Référentiels retenus pour le statut</td><td>%s</td></tr><tr><td>Niveau ANSSI visé / niveau CIS</td><td>%s / L%s (rôle %s)</td></tr>' "$(html_esc "${SELECTED//,/, }")" "${M[ANSSI_LEVEL]}" "${M[CIS_LEVEL]}" "${M[HOST_ROLE]/auto/détecté par hôte}"
         printf '<tr><td>Contrôles évalués</td><td>%s</td></tr>' "$( selection_partial && printf '<b>Sélection partielle</b> : %s règles sur %s (%s)' "${#SEL_IDX[@]}" "${#R_ID[@]}" "$(html_esc "$(selection_desc)")" || printf 'Toutes les règles du catalogue (%s)' "${#R_ID[@]}")"
         printf '<tr><td>Catalogue</td><td>%s règles, version %s, SHA-256 %s</td></tr><tr><td>Exécution</td><td>%s, RunId %s</td></tr></table>' "${#R_ID[@]}" "${HSF_CATALOG_VERSION:-}" "$sha" "$(html_esc "$operator")" "$RUN_ID"
         printf '<h3>Indice de conformité par référentiel</h3><p><small>Chaque référentiel est évalué séparément, avec ses propres valeurs attendues et, pour le CIS et le STIG, la numérotation propre à chaque distribution. Les indices ne sont jamais fusionnés et ne valent pas certification.</small></p>'
         printf '<table><tr><th>Hôte</th><th>Distribution</th><th>Rôle</th><th class="num">Score</th><th class="num">Couverture</th><th class="num">ANSSI</th><th class="num">CIS</th><th class="num">STIG</th><th class="num">Écarts</th><th class="num">Non évalués</th></tr>%s</table></section>' "$SUMMARY_ROWS"
         printf '%s' "$HOST_SECTIONS"
-        printf '<section><h2>Méthode et sources</h2><ul><li>Statut d'"'"'une règle : non conforme si un des référentiels retenus applicable à l'"'"'hôte est en écart ; à défaut de référentiel, comparaison à la cible propre HSF (bonne pratique, jamais présentée comme officielle).</li>'
-        printf '<li>Précision : <i>Exacte</i> si le document fixe le paramètre et la valeur ; <i>Thematique</i> si la valeur attendue est un choix HSF sur un sujet que le document traite.</li>'
+        printf '<section><h2>Méthode et sources</h2><ul><li>Statut d'"'"'une règle : non conforme si un des référentiels retenus applicable à l'"'"'hôte est en écart ; à défaut de référentiel, comparaison à la cible propre d'"'"'Ataraxie (bonne pratique, jamais présentée comme officielle).</li>'
+        printf '<li>Précision : <i>Exacte</i> si le document fixe le paramètre et la valeur ; <i>Thematique</i> si la valeur attendue est un choix d'"'"'Ataraxie sur un sujet que le document traite.</li>'
         printf '<li>Identifiants ANSSI, CIS et STIG relevés dans ComplianceAsCode ; pour le CIS, seuls le numéro, le niveau et l'"'"'intitulé court sont repris.</li>'
         printf '<li>Score : par catégorie, somme des points des écarts (Critical 40, High 15, Medium 5, Low 1), plafonnée à 100 ; score de l'"'"'hôte = catégorie la plus exposée.</li></ul><table><tr><th>Document</th><th>Version</th><th>Source</th></tr>'
         for k in $(printf '%s\n' "${!DOC_TITLE[@]}" | sort); do
