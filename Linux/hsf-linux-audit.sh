@@ -61,6 +61,8 @@ Options :
   -s, --from-snapshot DOSSIER         Évalue des instantanés déjà collectés.
       --collect-only                  Collecte sans évaluer.
   -r, --referentials LISTE            ANSSI,CIS,STIG (sinon ceux de la mission, sinon les trois).
+      --level NIVEAU                  essentiel, standard (défaut), renforce ou eleve : règle les niveaux
+                                      ANSSI et CIS (essentiel : règles High et Critical seulement).
       --role server|workstation       Rôle des hôtes (sinon fiche de mission, sinon détection :
                                       environnement graphique = poste). Demandé en lancement local.
       --quick                         Saute la recherche des répertoires inscriptibles par tous.
@@ -633,6 +635,18 @@ rule_pats_norm() {
         out+="${out:+,}$p"
     done
     printf '%s' "$out"
+}
+level_apply() {
+    # Niveau de sécurité : règle les niveaux ANSSI et CIS ; « essentiel » ne garde que High et Critical,
+    # sauf si une sévérité minimale a été choisie explicitement.
+    case "$level" in
+        '') return 0 ;;
+        essentiel) M[ANSSI_LEVEL]=minimal; M[CIS_LEVEL]=1; [ "$minsev_set" = 1 ] || minsev=High ;;
+        standard) M[ANSSI_LEVEL]=intermediaire; M[CIS_LEVEL]=1 ;;
+        renforce) M[ANSSI_LEVEL]=renforce; M[CIS_LEVEL]=2 ;;
+        eleve) M[ANSSI_LEVEL]=eleve; M[CIS_LEVEL]=2 ;;
+        *) die HSF.CONF.037 "Niveau inconnu : $level (essentiel, standard, renforce ou eleve)" ;;
+    esac
 }
 sev_norm() {
     case "${1,,}" in
@@ -1549,6 +1563,16 @@ Acquitter et continuer ?" n; then ack=1; ack_via=assistant; else ui_abort; fi
     fi
 
     if [ "$collect_only" != 1 ]; then
+        # Niveau de sécurité (sans fiche de mission : c'est elle qui fixe les niveaux sinon)
+        if [ "${M[LOADED]}" != 1 ]; then
+            level=$(ui_menu "$t" 'Niveau de sécurité visé' "${level:-standard}" \
+                essentiel 'Essentiel : les points les plus graves (High et Critical), ANSSI Minimal, CIS L1' \
+                standard 'Standard : ANSSI Intermédiaire, CIS L1 (recommandé)' \
+                renforce 'Renforcé : ANSSI Renforcé, CIS L2' \
+                eleve 'Élevé : ANSSI Élevé, CIS L2') || ui_abort
+            level_apply
+        fi
+
         # Référentiels
         local cur; cur=$(list_norm "${referentials:-${M[REFERENTIALS]}}")
         while :; do
@@ -1581,7 +1605,7 @@ Les verdicts des référentiels non retenus restent visibles dans les résultats
         v=$(ui_menu "$t" 'Sévérité minimale des règles à évaluer' "$(sev_norm "$minsev")" \
             Info 'Toutes les règles' Low 'Low et au-dessus' Medium 'Medium et au-dessus' \
             High 'High et Critical' Critical 'Critical seulement') || ui_abort
-        minsev=$v; [ "$v" = Info ] && minsev=''
+        minsev=$v; [ "$v" = Info ] && minsev=''; minsev_set=1
 
         # Ajustement règle par règle
         if ui_yesno "$t" 'Ajuster la liste règle par règle (décocher des règles) ?' n; then
@@ -1624,13 +1648,14 @@ Les verdicts des référentiels non retenus restent visibles dans les résultats
     [ "$use_sudo" = 1 ] && a+=(--sudo)
     [ -n "$from_snapshot" ] && a+=(-s "$from_snapshot")
     [ -n "$role" ] && a+=(--role "$role")
+    [ -n "$level" ] && a+=(--level "$level")
     [ "$collect_only" = 1 ] && a+=(--collect-only)
     if [ "$collect_only" != 1 ]; then
         a+=(-r "$referentials")
         [ -n "$SEL_CATS" ] && a+=(--category "$SEL_CATS")
         [ -n "$SEL_RULES" ] && a+=(--rule "$SEL_RULES")
         [ -n "$SEL_EXCL" ] && a+=(--exclude-rule "$SEL_EXCL")
-        [ "$SEL_MINSEV" != Info ] && a+=(--min-severity "$SEL_MINSEV")
+        { [ "$SEL_MINSEV" != Info ] || [ "$level" = essentiel ]; } && a+=(--min-severity "$SEL_MINSEV")
     fi
     [ "$quick" = 1 ] && a+=(--quick)
     [ "$ack" = 1 ] && a+=(--ack-untrusted-host)
@@ -1644,7 +1669,8 @@ Les verdicts des référentiels non retenus restent visibles dans les résultats
     case "$action" in local) what='Audit de ce système' ;; ssh) what="Audit SSH : ${hosts:-fichier $hosts_file}" ;; *) what="Réévaluation hors ligne : $from_snapshot" ;; esac
     [ "$collect_only" = 1 ] && what="Collecte seule, ${what#Audit }"
     local summary="$what
-Profil : $profile$( [ "$ack" = 1 ] && echo ' (poste non approuvé, acquitté)')
+Profil : $profile$( [ "$ack" = 1 ] && echo ' (poste non approuvé, acquitté)')$( [ -n "$level" ] && echo "
+Niveau : $level")
 Mission : ${M[MISSION_REFERENCE]} (${M[CLIENT]})"
     [ "$collect_only" != 1 ] && summary+="
 Référentiels : ${referentials//,/, }
@@ -1679,7 +1705,7 @@ $cmd"
 main() {
     local profile=standard mission_file='' exc_file='' outdir='' hosts='' hosts_file='' ssh_user='' identity='' ssh_port='' use_sudo=0
     local from_snapshot='' collect_only=0 referentials='' quick=0 ack=0 verify='' nohtml=0 collect_stdout=0 lists=''
-    local role='' interactive=0 ui_mode='' sel_file='' save_sel='' cats='' rules='' excl='' minsev='' cli_sel=0 ack_via=option
+    local role='' level='' minsev_set=0 interactive=0 ui_mode='' sel_file='' save_sel='' cats='' rules='' excl='' minsev='' cli_sel=0 ack_via=option
     while [ $# -gt 0 ]; do
         case "$1" in
             -p|--profile) profile=$(lower "$2"); shift 2 ;;
@@ -1696,6 +1722,7 @@ main() {
             --collect-only) collect_only=1; shift ;;
             -r|--referentials) referentials=$2; shift 2 ;;
             --role) role=$(lower "$2"); shift 2 ;;
+            --level) level=$(lower "$2"); level=${level//é/e}; shift 2 ;;
             --quick) quick=1; shift ;;
             --ack-untrusted-host) ack=1; shift ;;
             --verify-log) verify=$2; shift 2 ;;
@@ -1709,7 +1736,7 @@ main() {
             --category|--categories) cats=$2; cli_sel=1; shift 2 ;;
             --rule|--rules) rules=$2; cli_sel=1; shift 2 ;;
             --exclude-rule|--exclude-rules) excl=$2; cli_sel=1; shift 2 ;;
-            --min-severity) minsev=$2; cli_sel=1; shift 2 ;;
+            --min-severity) minsev=$2; minsev_set=1; cli_sel=1; shift 2 ;;
             -h|--help) usage; return 0 ;;
             *) say "Option inconnue : $1"; usage; return 2 ;;
         esac
@@ -1752,6 +1779,7 @@ main() {
     fi
     mission_load "$mission_file"
     [[ $role =~ ^(|server|workstation)$ ]] || die HSF.CONF.019 "--role : server ou workstation"
+    level_apply; M[LEVEL]=$level
     ROLE_OPT=$role; ROLE_OPT_ORIGIN='Option --role'
     [ "$interactive" = 1 ] && [ -n "$role" ] && ROLE_OPT_ORIGIN="Déclaré par l'opérateur"
     SELECTED=$(list_norm "${referentials:-${M[REFERENTIALS]}}")
@@ -1928,8 +1956,8 @@ main() {
         printf '{"SchemaVersion":"%s",' "$HSF_SCHEMA"
         printf '"Tool":{"Name":"HostSecFramework","Platform":"Linux","Version":"%s","CatalogVersion":"%s","CatalogSha256":"%s","Rules":%d},' "$HSF_VERSION" "${HSF_CATALOG_VERSION:-}" "$catalog_sha" "${#R_ID[@]}"
         printf '"Run":{"RunId":"%s","Started":"%s","Ended":"%s","ExecutionProfile":"%s","Mode":"%s","Operator":%s,"Machine":%s,"Controls":[%s],"Selection":%s},' "$RUN_ID" "$started" "$(date '+%Y-%m-%d %H:%M')" "${profile^}" "$( [ -n "$from_snapshot" ] && echo Offline || echo Audit)" "$(json_esc "$operator")" "$(json_esc "$(hostname 2>/dev/null)")" "${controls%,}" "$(selection_json "$sel_origin")"
-        printf '"Mission":{"Client":%s,"MissionReference":%s,"Mandate":%s,"AuthorizedProfile":%s,"Authorization":%s,"Referentials":[%s],"AnssiLevel":%s,"CisLevel":%s,"HostRole":%s,"Thresholds":{"MaxDaysSinceUpdate":%s}},' \
-            "$(json_esc "${M[CLIENT]}")" "$(json_esc "${M[MISSION_REFERENCE]}")" "$(json_esc "${M[MANDATE]}")" "$(json_esc "${M[AUTHORIZED_PROFILE]^}")" "$(json_esc "${M[AUTHORIZATION_PRIVILEGED]}")" "$sel_json" "$(json_esc "${M[ANSSI_LEVEL]}")" "$(json_esc "${M[CIS_LEVEL]}")" "$(json_esc "${M[HOST_ROLE]}")" "${M[MAX_DAYS_SINCE_UPDATE]}"
+        printf '"Mission":{"Client":%s,"MissionReference":%s,"Mandate":%s,"AuthorizedProfile":%s,"Authorization":%s,"Referentials":[%s],"Level":%s,"AnssiLevel":%s,"CisLevel":%s,"HostRole":%s,"Thresholds":{"MaxDaysSinceUpdate":%s}},' \
+            "$(json_esc "${M[CLIENT]}")" "$(json_esc "${M[MISSION_REFERENCE]}")" "$(json_esc "${M[MANDATE]}")" "$(json_esc "${M[AUTHORIZED_PROFILE]^}")" "$(json_esc "${M[AUTHORIZATION_PRIVILEGED]}")" "$sel_json" "$(json_esc "${M[LEVEL]:-}")" "$(json_esc "${M[ANSSI_LEVEL]}")" "$(json_esc "${M[CIS_LEVEL]}")" "$(json_esc "${M[HOST_ROLE]}")" "${M[MAX_DAYS_SINCE_UPDATE]}"
         printf '"Summary":{"Hosts":%d,"Failed":%d,"MaxScore":%d,"AverageCoverage":%s},' "$nh" "$failed" "$maxscore" "$avgcov"
         printf '"Warnings":[%s],"Failures":[%s],"Exceptions":{"Valid":[%s],"Rejected":[%s]},' "$warn_json" "$failures" "$valid_json" "$rej_json"
         printf '"Hosts":[%s]}\n' "$hosts_json"
@@ -1972,7 +2000,7 @@ EOF
         printf '<section><h2>Synthèse</h2><table class="kv">'
         printf '<tr><td>Hôtes évalués</td><td>%s</td></tr><tr><td>Hôtes non collectés</td><td>%s</td></tr>' "$nh" "$failed"
         printf '<tr><td>Score de risque le plus élevé (0 à 100)</td><td>%s</td></tr><tr><td>Couverture moyenne</td><td>%s %%</td></tr>' "$maxscore" "$avgcov"
-        printf '<tr><td>Référentiels retenus pour le statut</td><td>%s</td></tr><tr><td>Niveau ANSSI visé / niveau CIS</td><td>%s / L%s (rôle %s)</td></tr>' "$(html_esc "$SELECTED")" "${M[ANSSI_LEVEL]}" "${M[CIS_LEVEL]}" "${M[HOST_ROLE]/auto/détecté par hôte}"
+        printf '<tr><td>Référentiels retenus pour le statut</td><td>%s</td></tr><tr><td>Niveau de sécurité</td><td>%s</td></tr><tr><td>Niveau ANSSI visé / niveau CIS</td><td>%s / L%s (rôle %s)</td></tr>' "$(html_esc "$SELECTED")" "${M[LEVEL]:-fiche de mission ou défaut}" "${M[ANSSI_LEVEL]}" "${M[CIS_LEVEL]}" "${M[HOST_ROLE]/auto/détecté par hôte}"
         printf '<tr><td>Contrôles évalués</td><td>%s</td></tr>' "$( selection_partial && printf '<b>Sélection partielle</b> : %s règles sur %s (%s)' "${#SEL_IDX[@]}" "${#R_ID[@]}" "$(html_esc "$(selection_desc)")" || printf 'Toutes les règles du catalogue (%s)' "${#R_ID[@]}")"
         printf '<tr><td>Catalogue</td><td>%s règles, version %s, SHA-256 %s</td></tr><tr><td>Exécution</td><td>%s, RunId %s</td></tr></table>' "${#R_ID[@]}" "${HSF_CATALOG_VERSION:-}" "$sha" "$(html_esc "$operator")" "$RUN_ID"
         printf '<h3>Indice de conformité par référentiel</h3><p><small>Chaque référentiel est évalué séparément, avec ses propres valeurs attendues et, pour le CIS et le STIG, la numérotation propre à chaque distribution. Les indices ne sont jamais fusionnés et ne valent pas certification.</small></p>'

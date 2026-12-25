@@ -19,6 +19,12 @@ BeforeAll {
     $script:Summary = & $Audit -FromSnapshot $Fixtures -MissionPath $Mission -ExceptionsPath $Exceptions -OutputPath $Out 6>$null
     $script:Results = Get-Content -LiteralPath (Join-Path -Path $Out -ChildPath 'results.json') -Raw -Encoding UTF8 | ConvertFrom-Json
 
+    function Import-HSFTestCatalog {
+        param([string] $Path)
+        $sb = [scriptblock]::Create([System.IO.File]::ReadAllText($Path, [System.Text.Encoding]::UTF8))
+        $sb.CheckRestrictedLanguage([string[]]@(), [string[]]@('true', 'false', 'null'), $false)
+        return (& $sb)
+    }
     function Get-Finding {
         param([string] $HostName, [string] $RuleId)
         $h = @($script:Results.Hosts | Where-Object { $_.Host.Name -eq $HostName })[0]
@@ -31,7 +37,7 @@ BeforeAll {
 }
 
 Describe 'Catalogue de règles' {
-    BeforeAll { $script:Cat = Import-PowerShellDataFile -LiteralPath $Catalog }
+    BeforeAll { $script:Cat = Import-HSFTestCatalog -Path $Catalog }
 
     It 'se charge et contient des règles' {
         @($Cat.Rules).Count | Should -BeGreaterThan 80
@@ -239,7 +245,7 @@ Describe 'Garde-fous des profils' {
 
 Describe 'Sélection des contrôles' {
     BeforeAll {
-        $script:Cat = Import-PowerShellDataFile -LiteralPath $Catalog
+        $script:Cat = Import-HSFTestCatalog -Path $Catalog
         $script:SelFile = Join-Path -Path $TestDrive -ChildPath 'selection.psd1'
         $script:SelOut = Join-Path -Path $TestDrive -ChildPath 'run-selection'
         $null = & $Audit -FromSnapshot $Fixtures -MissionPath $Mission -OutputPath $SelOut -NoHtml -Category laps, ADMIN -MinimumSeverity High -RuleId LSA-001 -ExcludeRuleId ADM-004 -Referential ANSSI -SaveSelectionPath $SelFile 6>$null
@@ -301,7 +307,7 @@ Describe 'Sélection des contrôles' {
 Describe 'Assistant interactif' {
     # Réponses fournies par une file : Read-Host est simulé, aucune saisie réelle n'est attendue.
     BeforeAll {
-        $script:Cat = Import-PowerShellDataFile -LiteralPath $Catalog
+        $script:Cat = Import-HSFTestCatalog -Path $Catalog
         function Set-Answers { param([string[]] $Answers) $global:HSFAnswers = [System.Collections.Generic.Queue[string]]::new(); foreach ($a in $Answers) { $global:HSFAnswers.Enqueue($a) } }
     }
     BeforeEach {
@@ -350,5 +356,46 @@ Describe 'Assistant interactif' {
         $null = & $Audit -Interactive -OutputPath $o 6>$null
         $global:HSFAnswers.Count | Should -Be 0
         Test-Path -LiteralPath $o | Should -BeFalse
+    }
+}
+
+Describe 'Niveaux de sécurité (-Level)' {
+    BeforeAll {
+        function Invoke-Level {
+            param([string] $Name, [hashtable] $Extra)
+            $o = Join-Path -Path $TestDrive -ChildPath $Name
+            $p = @{ FromSnapshot = $Fixtures; OutputPath = $o } + $Extra
+            $null = & $Audit @p 6>$null
+            return (Get-Content -LiteralPath (Join-Path -Path $o -ChildPath 'results.json') -Raw -Encoding UTF8 | ConvertFrom-Json)
+        }
+        function Get-NotRetained {
+            param($Results, [string] $Pattern)
+            return @($Results.Hosts | ForEach-Object { $_.Findings } | ForEach-Object { $_.Referentials } | Where-Object { $_.Reason -like $Pattern }).Count
+        }
+        $script:Std = Invoke-Level -Name 'lvl-std' -Extra @{}
+        $script:Ren = Invoke-Level -Name 'lvl-ren' -Extra @{ Level = 'Renforce' }
+        $script:Ess = Invoke-Level -Name 'lvl-ess' -Extra @{ Level = 'Essentiel' }
+    }
+    It 'Renforce règle ANSSI Renforcé et CIS L1 + L2' {
+        $Ren.Mission.Level | Should -Be 'Renforce'
+        $Ren.Mission.AnssiLevel | Should -Be 'Renforce'
+        @($Ren.Mission.CisLevels) | Should -Be @('L1', 'L2')
+    }
+    It 'Renforce évalue les références ANSSI renforcées et CIS L2 écartées en standard' {
+        Get-NotRetained -Results $Std -Pattern '*renforcé non retenu*' | Should -BeGreaterThan 0
+        Get-NotRetained -Results $Ren -Pattern '*renforcé non retenu*' | Should -Be 0
+        Get-NotRetained -Results $Std -Pattern 'Niveau CIS L2*' | Should -BeGreaterThan 0
+        Get-NotRetained -Results $Ren -Pattern 'Niveau CIS L2*' | Should -Be 0
+    }
+    It 'Essentiel ne garde que les règles High et Critical' {
+        $Ess.Mission.AnssiLevel | Should -Be 'Minimal'
+        $Ess.Run.Selection.MinimumSeverity | Should -Be 'High'
+    }
+    It 'une sévérité explicite l''emporte sur Essentiel' {
+        $r = Invoke-Level -Name 'lvl-ess-sev' -Extra @{ Level = 'Essentiel'; MinimumSeverity = 'Low' }
+        $r.Run.Selection.MinimumSeverity | Should -Be 'Low'
+    }
+    It 'refuse un niveau inconnu' {
+        { & $Audit -FromSnapshot $Fixtures -OutputPath (Join-Path -Path $TestDrive -ChildPath 'lvl-bad') -Level 'Maximal' 6>$null } | Should -Throw
     }
 }

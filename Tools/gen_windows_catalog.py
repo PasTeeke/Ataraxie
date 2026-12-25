@@ -17,6 +17,7 @@ Usage : python3 gen_windows_catalog.py <dossier lists de HardeningKitty> <fichie
 import csv
 import datetime
 import os
+import re
 import sys
 
 HK_LISTS = {
@@ -1054,7 +1055,9 @@ def ps(v, indent=0):
             return '@{}'
         lines = []
         for k, x in v.items():
-            lines.append(pad + '    ' + k + ' = ' + ps(x, indent + 1))
+            # Une clé qui n'est pas un identifiant simple (ANSSI-PA-099) doit être citée, sinon le .psd1 est illisible.
+            key = k if re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*', k) else ps(k)
+            lines.append(pad + '    ' + key + ' = ' + ps(x, indent + 1))
         return '@{\n' + '\n'.join(lines) + '\n' + pad + '}'
     raise TypeError(type(v))
 

@@ -189,6 +189,11 @@ param(
 
     [Parameter(ParameterSetName = 'Audit')]
     [Parameter(ParameterSetName = 'Offline')]
+    [ValidateSet('Essentiel', 'Standard', 'Renforce', 'Eleve')]
+    [string] $Level,
+
+    [Parameter(ParameterSetName = 'Audit')]
+    [Parameter(ParameterSetName = 'Offline')]
     [string] $SelectionPath,
 
     [Parameter(ParameterSetName = 'Audit')]
@@ -388,10 +393,34 @@ function Test-HSFJournal {
 
 #region Configuration : catalogue, fiche de mission, dérogations ----------------------------
 
+function Set-HSFLevel {
+    <# Niveau de sécurité : règle les niveaux ANSSI et CIS de la mission. Renvoie la sévérité minimale
+       à appliquer (« Essentiel » : High) quand aucune n'a été choisie explicitement. #>
+    param($Mission, [string] $Level, [string] $Severity, [bool] $SeverityExplicit)
+    switch ($Level) {
+        'Essentiel' { $Mission.AnssiLevel = 'Minimal'; $Mission.CisLevels = @('L1'); if (-not $SeverityExplicit) { $Severity = 'High' } }
+        'Standard' { $Mission.AnssiLevel = 'Intermediaire'; $Mission.CisLevels = @('L1') }
+        'Renforce' { $Mission.AnssiLevel = 'Renforce'; $Mission.CisLevels = @('L1', 'L2') }
+        'Eleve' { $Mission.AnssiLevel = 'Eleve'; $Mission.CisLevels = @('L1', 'L2') }
+    }
+    $Mission.Level = $Level
+    return $Severity
+}
+
+function Import-HSFDataFile {
+    <# Lit un .psd1 en langage restreint (aucune commande, seulement $true, $false et $null).
+       Import-PowerShellDataFile refuse le catalogue complet (limite de taille, levable seulement en 7.2+). #>
+    param([string] $Path)
+    $text = [System.IO.File]::ReadAllText((Resolve-Path -LiteralPath $Path).ProviderPath, [System.Text.Encoding]::UTF8)
+    $sb = [scriptblock]::Create($text)
+    $sb.CheckRestrictedLanguage([string[]]@(), [string[]]@('true', 'false', 'null'), $false)
+    return (& $sb)
+}
+
 function Import-HSFCatalog {
     param([string] $Path)
     if (-not (Test-Path -LiteralPath $Path)) { throw (New-HSFError 'HSF.CONF.001' "Catalogue introuvable : $Path" $Path) }
-    $cat = Import-PowerShellDataFile -LiteralPath $Path
+    $cat = Import-HSFDataFile -Path $Path
     foreach ($k in 'SchemaVersion', 'Documents', 'Rules', 'Lifecycle') {
         if (-not $cat.ContainsKey($k)) { throw (New-HSFError 'HSF.CONF.002' "Catalogue invalide : clé $k absente" $Path) }
     }
@@ -1781,7 +1810,7 @@ th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertic
     $rows = @(
         @('Hôtes évalués', $Results.Summary.Hosts), @('Hôtes non collectés', $Results.Summary.Failed),
         @('Score de risque le plus élevé (0 à 100)', $Results.Summary.MaxScore), @('Couverture moyenne', ('{0} %' -f $Results.Summary.AverageCoverage)),
-        @('Référentiels retenus pour le statut', ($Selected -join ', ')), @('Niveau ANSSI visé / niveaux CIS', ('{0} / {1}' -f $mis.AnssiLevel, (@($mis.CisLevels) -join ', '))),
+        @('Référentiels retenus pour le statut', ($Selected -join ', ')), @('Niveau de sécurité', $(if ($mis.Level) { $mis.Level } else { 'fiche de mission ou défaut' })), @('Niveau ANSSI visé / niveaux CIS', ('{0} / {1}' -f $mis.AnssiLevel, (@($mis.CisLevels) -join ', '))),
         @('Contrôles évalués', $selText),
         @('Catalogue', ('{0} règles, version {1}, SHA-256 {2}' -f $Results.Tool.Rules, $Results.Tool.CatalogVersion, $Results.Tool.CatalogSha256)),
         @('Exécution', ('{0} sur {1}, RunId {2}' -f $run.Operator, $run.Machine, $run.RunId))
@@ -2084,6 +2113,18 @@ function Invoke-HSFWizard {
     }
 
     if (-not $r['CollectOnly']) {
+        # Niveau de sécurité (sans fiche de mission : c'est elle qui fixe les niveaux sinon)
+        if (-not $mission.Loaded) {
+            $v = Read-HSFUiChoice -Title $t -Prompt 'Niveau de sécurité visé' -Default $(if ($r['Level']) { $r['Level'] } else { 'Standard' }) -Items @(
+                (New-HSFUiItem 'Essentiel' 'Essentiel : les points les plus graves (High et Critical), ANSSI Minimal, CIS L1'),
+                (New-HSFUiItem 'Standard' 'Standard : ANSSI Intermédiaire, CIS L1 (recommandé)'),
+                (New-HSFUiItem 'Renforce' 'Renforcé : ANSSI Renforcé, CIS L2'),
+                (New-HSFUiItem 'Eleve' 'Élevé : ANSSI Élevé, CIS L2'))
+            if ($null -eq $v) { return $null }
+            $r['Level'] = $v
+            $r['MinimumSeverity'] = Set-HSFLevel -Mission $mission -Level $v -Severity $r['MinimumSeverity'] -SeverityExplicit $false
+        }
+
         # Référentiels
         $cur = ConvertTo-HSFList -Value $r['Referentials']
         if ($cur.Count -eq 0) { $cur = ConvertTo-HSFList -Value $mission.Referentials }
@@ -2193,12 +2234,13 @@ function Invoke-HSFWizard {
     if ($null -ne $r['Credential']) { $cmd.Add('-Credential (Get-Credential)') }
     if ($r['FromSnapshot']) { $cmd.Add('-FromSnapshot ' + (Format-HSFArg $r['FromSnapshot'])) }
     if ($r['CollectOnly']) { $cmd.Add('-CollectOnly') }
+    if ($r['Level']) { $cmd.Add('-Level ' + $r['Level']) }
     if ($null -ne $sel) {
         $cmd.Add('-Referential ' + (Format-HSFArg $r['Referentials']))
         if ($sel.Categories.Count -gt 0) { $cmd.Add('-Category ' + (Format-HSFArg $sel.Categories)) }
         if ($sel.IncludeRules.Count -gt 0) { $cmd.Add('-RuleId ' + (Format-HSFArg $sel.IncludeRules)) }
         if ($sel.ExcludeRules.Count -gt 0) { $cmd.Add('-ExcludeRuleId ' + (Format-HSFArg $sel.ExcludeRules)) }
-        if ($sel.MinimumSeverity -ne 'Info') { $cmd.Add('-MinimumSeverity ' + $sel.MinimumSeverity) }
+        if ($sel.MinimumSeverity -ne 'Info' -or $r['Level'] -eq 'Essentiel') { $cmd.Add('-MinimumSeverity ' + $sel.MinimumSeverity) }
     }
     if ($r['Acknowledge']) { $cmd.Add('-AcknowledgeUntrustedHost') }
     if ($r['OutputPath']) { $cmd.Add('-OutputPath ' + (Format-HSFArg $r['OutputPath'])) }
@@ -2303,7 +2345,7 @@ if ($Interactive) {
     $wz = Invoke-HSFWizard -Catalog $script:Catalog -Current @{
         ExecutionProfile = $ExecutionProfile; MissionPath = $MissionPath; ComputerName = @($ComputerName | Where-Object { $_ })
         ComputerListPath = $ComputerListPath; Credential = $Credential; FromSnapshot = $FromSnapshot; CollectOnly = [bool]$CollectOnly
-        Referentials = $refSel; Categories = $selCats; Rules = $selRules; Exclude = $selExcl; MinimumSeverity = $selSev
+        Referentials = $refSel; Categories = $selCats; Rules = $selRules; Exclude = $selExcl; MinimumSeverity = $selSev; Level = $Level
         ExceptionsPath = $ExceptionsPath; OutputPath = $OutputPath; Acknowledge = [bool]$AcknowledgeUntrustedHost; SaveSelectionPath = $SaveSelectionPath
     }
     if ($null -eq $wz) { Write-Host 'Assistant abandonné : aucune collecte ni évaluation.'; return }
@@ -2319,6 +2361,7 @@ if ($Interactive) {
     $AcknowledgeUntrustedHost = [bool]$wz['Acknowledge']
     $SaveSelectionPath = $wz['SaveSelectionPath']
     $refSel = $wz['Referentials']; $selCats = $wz['Categories']; $selRules = $wz['Rules']; $selExcl = $wz['Exclude']; $selSev = $wz['MinimumSeverity']
+    $Level = $wz['Level']
     $ackVia = $wz['AcknowledgeVia']
     $saveOnly = [bool]$wz['SaveOnly']
     $wizardCommand = $wz['Command']
@@ -2327,6 +2370,11 @@ if ($Interactive) {
     $selOrigin = 'Assistant interactif'
 }
 $mission = Import-HSFMission -Path $MissionPath
+$mission.Level = ''
+if ($Level) {
+    $sevExplicit = [bool]$Interactive -or $PSBoundParameters.ContainsKey('MinimumSeverity') -or ($SelectionPath -and $null -ne $selSev -and $selSev -ne '')
+    $selSev = Set-HSFLevel -Mission $mission -Level $Level -Severity $selSev -SeverityExplicit $sevExplicit
+}
 
 # --- Référentiels retenus et règles sélectionnées (erreurs signalées avant toute sortie)
 $selected = @($mission.Referentials)
@@ -2517,7 +2565,7 @@ $results = [ordered]@{
     SchemaVersion = $script:HSFSchemaVersion
     Tool          = [ordered]@{ Name = 'HostSecFramework'; Platform = 'Windows'; Version = $script:HSFVersion; CatalogVersion = $script:Catalog.CatalogVersion; CatalogSha256 = $script:Catalog.Sha256; Rules = @($script:Catalog.Rules).Count }
     Run           = [ordered]@{ RunId = $runId; Started = $startTime.ToString('yyyy-MM-dd HH:mm'); Ended = (Get-Date).ToString('yyyy-MM-dd HH:mm'); ExecutionProfile = $ExecutionProfile; Mode = $runMode; Operator = $operator; Machine = [Environment]::MachineName; Controls = $controls.ToArray(); Selection = $selInfo }
-    Mission       = [ordered]@{ Client = $mission.Client; MissionReference = $mission.MissionReference; Mandate = $mission.Mandate; AuthorizedProfile = $mission.AuthorizedProfile; Authorization = [string]$mission.Authorizations['Privileged']; Referentials = $selected; AnssiLevel = $mission.AnssiLevel; CisLevels = @($mission.CisLevels); Thresholds = $mission.Thresholds }
+    Mission       = [ordered]@{ Client = $mission.Client; MissionReference = $mission.MissionReference; Mandate = $mission.Mandate; AuthorizedProfile = $mission.AuthorizedProfile; Authorization = [string]$mission.Authorizations['Privileged']; Referentials = $selected; Level = $mission.Level; AnssiLevel = $mission.AnssiLevel; CisLevels = @($mission.CisLevels); Thresholds = $mission.Thresholds }
     Summary       = [ordered]@{ Hosts = $hostsArr.Count; Failed = $failures.Count; MaxScore = $maxScore; AverageCoverage = $avgCov }
     Warnings      = $warnings.ToArray()
     Failures      = $failures.ToArray()

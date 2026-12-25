@@ -1,453 +1,334 @@
-# HostSecFramework 0.2.0
+# HostSecFramework
 
-HostSecFramework audite le durcissement des hôtes sans les modifier. Il s'adresse aux auditeurs et aux
-équipes de sécurité qui doivent comparer des machines à plusieurs référentiels publiés, souvent en
-désaccord entre eux, et rendre compte de chaque écart. Il se compose de deux outils qui partagent les mêmes
-profils, la même fiche de mission, les mêmes statuts et le même format de résultats :
+HostSecFramework vérifie si un ordinateur Windows ou Linux est bien protégé. Il passe en revue des dizaines
+de réglages de sécurité (mots de passe, comptes administrateurs, partage de fichiers, accès à distance,
+journaux, mises à jour…) et les compare aux recommandations officielles. Il produit un rapport qui dit, point
+par point, ce qui est conforme, ce qui ne l'est pas, et comment le corriger.
 
-| Outil | Cible | Référentiels comparés |
+L'outil ne change rien sur la machine. Il regarde, il note, il propose : c'est à vous de décider des
+corrections et de les appliquer.
+
+Version 0.2.0. Licence MIT.
+
+## Sommaire
+
+1. [À quoi ça sert](#1-à-quoi-ça-sert)
+2. [Comment ça marche](#2-comment-ça-marche)
+3. [Les niveaux de sécurité](#3-les-niveaux-de-sécurité)
+4. [Choisir à la carte](#4-choisir-à-la-carte)
+5. [Mode d'emploi](#5-mode-demploi)
+6. [Lire les résultats](#6-lire-les-résultats)
+7. [Usage professionnel : audits et missions](#7-usage-professionnel--audits-et-missions)
+8. [Ce que l'outil fait et ne fait pas](#8-ce-que-loutil-fait-et-ne-fait-pas)
+9. [Limites connues](#9-limites-connues)
+10. [Licence et contributions](#10-licence-et-contributions)
+
+## 1. À quoi ça sert
+
+Un ordinateur sorti de la boîte, ou installé avec les réglages par défaut, laisse souvent des portes
+ouvertes : un ancien protocole réseau activé, un mot de passe administrateur identique sur toutes les
+machines, des journaux trop petits pour retracer une attaque. « Durcir » une machine, c'est refermer ces
+portes.
+
+Plusieurs organismes publient des listes de réglages recommandés. On les appelle des référentiels :
+
+| Référentiel | Qui le publie | Utilisé pour |
 |---|---|---|
-| `Windows/Invoke-HSFWindowsAudit.ps1` | Serveurs membres, contrôleurs de domaine, postes Windows | ANSSI, Microsoft Security Baseline, CIS |
-| `Linux/hsf-linux-audit.sh` | Debian/Ubuntu, RHEL et dérivées (Rocky, Alma, Oracle), SUSE | ANSSI-BP-028, CIS, DISA STIG |
+| ANSSI | Agence nationale de la sécurité des systèmes d'information (France) | Windows et Linux |
+| Microsoft Security Baseline | Microsoft | Windows |
+| CIS Benchmarks | Center for Internet Security | Windows et Linux |
+| DISA STIG | Agence de défense des systèmes d'information (États-Unis) | Linux |
 
-État de validation : l'outil Windows n'a encore tourné sur aucune machine réelle, et ses tests Pester
-n'ont pas encore été exécutés. L'outil Linux est testé sur Ubuntu 24.04 et sur des instantanés RHEL 9 et
-Debian 12. SUSE et les dérivées de RHEL sont reconnues mais pas testées.
+Ces référentiels ne sont pas toujours d'accord entre eux. Par exemple, pour la taille du journal de
+sécurité d'un serveur Windows, l'ANSSI recommande 1 Go alors que Microsoft et le CIS se contentent de
+192 Mo. HostSecFramework ne choisit pas à votre place : il donne l'avis de chaque référentiel séparément,
+pour que vous voyiez où ils divergent.
 
-Chaque constat reçoit un verdict par référentiel, avec la référence exacte (document, version,
-identifiant), la valeur que ce référentiel attend et son niveau. Chaque référentiel a son propre indice de
-conformité, calculé sur ses seuls verdicts, de sorte que les désaccords restent visibles. Le statut global
-d'un constat, l'indice global et le score combinent en revanche les référentiels retenus : un écart à l'un
-d'eux suffit à rendre le constat non conforme.
+L'outil sert aussi bien à un particulier ou une petite structure qui veut faire le point sur ses machines
+qu'à un auditeur qui doit rendre compte à un client.
 
-La collecte, l'analyse et l'action sont séparées. Le profil Privilégié exige une fiche de mission ; elle
-est facultative en profil Standard. Un contrôle non évalué n'est jamais compté comme conforme. Les
-dérogations ont une échéance, le risque est noté par catégorie, le journal JSONL est chaîné par SHA-256 et
-le plan de remédiation est proposé sans jamais être appliqué. Les résultats suivent un format commun,
-décrit par `Schemas/hsf-results.schema.json`.
+## 2. Comment ça marche
 
-## 1. Démarrage rapide
+L'outil travaille en trois temps, toujours séparés :
 
-### Lancement sans option
+1. Il relève les réglages de la machine et les enregistre dans un instantané, sans rien modifier.
+2. Il compare cet instantané aux référentiels choisis et calcule les résultats. Cette étape peut être
+   refaite plus tard, sans retoucher la machine, par exemple avec un autre niveau de sécurité.
+3. Il produit un rapport et une liste de corrections proposées. Il ne les applique jamais.
 
-Lancé sans paramètre, chaque outil audite la machine locale en profil Standard, avec ces réglages par
-défaut. Aucune fiche de mission n'est nécessaire. Sous Linux, l'outil demande seulement le rôle de la
-machine quand il tourne dans un terminal (voir [Poste ou serveur](#poste-ou-serveur)).
+Il existe deux versions de l'outil, qui fonctionnent de la même façon :
 
-| | Windows | Linux |
+| Système | Outil | Machines prises en charge |
 |---|---|---|
-| Référentiels retenus | ANSSI, Microsoft Security Baseline, CIS | ANSSI-BP-028, CIS, DISA STIG |
-| Niveau ANSSI visé | Intermédiaire | Intermédiaire |
-| Niveau CIS | L1 | L1 |
-| Rôle | Détecté (serveur membre, contrôleur de domaine ou poste) | Demandé dans un terminal, détecté sinon |
-| Âge maximal des correctifs | 45 jours | 45 jours |
+| Windows | `Windows/Invoke-HSFWindowsAudit.ps1` (PowerShell) | Postes de travail, serveurs, contrôleurs de domaine |
+| Linux | `Linux/hsf-linux-audit.sh` (Bash) | Debian, Ubuntu, Red Hat et dérivées (Rocky, Alma, Oracle), SUSE |
 
-L'âge maximal des correctifs est une [cible HSF](#4-comment-les-référentiels-restent-séparés) : une
-proposition de l'outil, et non une valeur officielle.
+L'outil tient compte du rôle de la machine : un poste de travail et un serveur ne se protègent pas de la
+même façon. Sous Windows, il lit le rôle dans le système. Sous Linux, il le demande quand il tourne dans un
+terminal, et sinon il le déduit : une machine avec un environnement graphique est un poste, les autres sont
+des serveurs.
+
+## 3. Les niveaux de sécurité
+
+Vous choisissez le niveau d'exigence. Plus il est élevé, plus l'outil vérifie de réglages et plus les
+valeurs attendues sont strictes.
+
+| Niveau | Pour qui | Ce qui est vérifié |
+|---|---|---|
+| Essentiel | Un premier bilan rapide, ou une machine personnelle | Seulement les points les plus graves (sévérité High et Critical). ANSSI niveau Minimal, CIS niveau 1 |
+| Standard (par défaut) | La plupart des machines d'une entreprise | Tous les points. ANSSI niveau Intermédiaire, CIS niveau 1 |
+| Renforcé | Machines sensibles : serveurs exposés, postes d'administrateurs | Tous les points, avec les recommandations renforcées. ANSSI niveau Renforcé, CIS niveau 2 |
+| Élevé | Systèmes critiques | Tous les points, au plus haut niveau d'exigence. ANSSI niveau Élevé, CIS niveau 2 |
+
+Microsoft et la DISA STIG n'ont pas de niveaux : leurs recommandations s'appliquent quel que soit le
+niveau choisi.
+
+Pour choisir un niveau :
 
 ```powershell
-.\Windows\Invoke-HSFWindowsAudit.ps1
+.\Windows\Invoke-HSFWindowsAudit.ps1 -Level Renforce
 ```
 
 ```bash
-./Linux/hsf-linux-audit.sh
+./Linux/hsf-linux-audit.sh --level renforce
 ```
 
-Le rapport signale qu'aucune fiche de mission n'est rattachée. Pour viser un autre niveau ou d'autres
-référentiels, on passe par `-Referential` / `-r` ou par une fiche de mission (section 3).
+Les valeurs possibles sont `Essentiel`, `Standard`, `Renforce` et `Eleve` (sous Linux, en minuscules ou
+avec accents). L'assistant interactif (section 5) pose aussi la question.
 
-### Windows
+## 4. Choisir à la carte
 
-Prérequis : Windows PowerShell 5.1 ou PowerShell 7.2 et plus ; Pester 5 pour les tests.
+Si un niveau ne vous convient pas tel quel, vous pouvez composer votre propre sélection.
+
+Choisir les familles de contrôles :
+
+| Windows | Linux | Ce que vérifie la famille |
+|---|---|---|
+| LAPS | | Mot de passe de l'administrateur local, différent sur chaque machine |
+| ADMIN | ACC | Comptes administrateurs et comptes utilisateurs, mots de passe |
+| | SUDO | Droits d'administration délégués (`sudo`) |
+| SMB | | Partage de fichiers Windows (signature, ancien protocole SMBv1) |
+| LSA, NTLM, KRB, LDAP | | Protection des identifiants et des protocoles d'authentification |
+| VBS | | Protections matérielles de Windows (Credential Guard, HVCI) |
+| RDP, WINRM | SSH | Accès à distance |
+| NET | NET | Réseau et pare-feu |
+| UAC | | Contrôle des élévations de droits |
+| LOG, AUDIT | LOG | Journaux et traçabilité |
+| DEF | MAC | Antivirus et règles de protection (Windows), SELinux et AppArmor (Linux) |
+| | KRN, FS, BOOT | Noyau, systèmes de fichiers, démarrage |
+| SYS | SVC, UPD, INT, CRY | Système à jour et supporté, services, intégrité, chiffrement |
 
 ```powershell
-# Assistant : listes à choix et à cocher, récapitulatif et commande équivalente avant lancement
-.\Windows\Invoke-HSFWindowsAudit.ps1 -Interactive
-
-# Audit de serveurs par WinRM, profil Privilégié
-.\Windows\Invoke-HSFWindowsAudit.ps1 -ExecutionProfile Privileged -MissionPath D:\Missions\M-2026-014\Mission.psd1 `
-    -ComputerListPath .\serveurs.txt -Credential (Get-Credential)
-
-# Réévaluation hors ligne d'instantanés déjà collectés
-.\Windows\Invoke-HSFWindowsAudit.ps1 -FromSnapshot <dossier d'exécution>\snapshot -Referential ANSSI
-
-# Vérification de la chaîne du journal
-.\Windows\Invoke-HSFWindowsAudit.ps1 -VerifyLog <dossier d'exécution>\journal.jsonl
+.\Windows\Invoke-HSFWindowsAudit.ps1 -Category LAPS,ADMIN,SMB
 ```
-
-Les autres paramètres sont `-ExceptionsPath`, `-OutputPath`, `-CatalogPath`, `-CollectOnly`,
-`-ThrottleLimit` (16 par défaut), `-AcknowledgeUntrustedHost` et `-NoHtml`. L'aide complète s'obtient avec
-`Get-Help .\Windows\Invoke-HSFWindowsAudit.ps1 -Full`.
-
-La collecte WinRM passe par `Invoke-Command`. Elle exige le profil Privilégié, un compte administrateur
-local sur les cibles et le port WinRM ouvert depuis le poste d'audit. Rien n'est installé sur la cible.
-
-### Linux
-
-Prérequis sur le poste d'audit : GNU Bash 4.3 ou plus, coreutils et awk ; `python3` pour les tests
-seulement. Sur les cibles SSH : Bash 3.2 ou plus, coreutils et tar.
 
 ```bash
-# Assistant : listes à choix et à cocher (whiptail ou dialog s'ils sont installés, menus texte sinon)
-./Linux/hsf-linux-audit.sh -I
-
-# Collecte SSH, profil Privilégié (sudo sans mot de passe interactif sur les cibles)
-./Linux/hsf-linux-audit.sh -p privileged -m ~/missions/M-2026-014/mission.conf -f hotes.txt -u auditeur --sudo
-
-# Réévaluation hors ligne
-./Linux/hsf-linux-audit.sh -s <dossier d'exécution>/snapshot -r ANSSI
-
-# Vérification du journal
-./Linux/hsf-linux-audit.sh --verify-log <dossier d'exécution>/journal.jsonl
+./Linux/hsf-linux-audit.sh --category SSH,ACC,UPD
 ```
 
-Les autres options utiles sont `-e` (fichier de dérogations), `-o` (dossier de sortie), `--role`,
-`--quick` et `--no-html`. L'aide complète s'affiche avec `./Linux/hsf-linux-audit.sh -h`.
-
-En collecte distante, le script s'envoie lui-même sur l'entrée standard de `ssh` et récupère une archive
-tar de l'instantané : rien n'est copié ni installé sur la cible. L'archive doit ne contenir que des fichiers
-ordinaires à la racine ; sinon elle est refusée. `ssh` tourne avec `BatchMode=yes` : l'authentification se
-fait par clé et les clés d'hôte des cibles doivent déjà figurer dans `known_hosts`.
-
-`--sudo` appelle `sudo -n bash`. La règle sudoers du compte d'audit doit donc autoriser `bash` sans mot de
-passe et sans `requiretty` (option activée par défaut sur certaines anciennes RHEL), ce qui revient à lui
-donner root sans mot de passe : voir [Sécurité de l'exécution](#7-lecture-seule-et-sécurité-de-lexécution).
-Sans `--sudo`, la collecte distante tourne avec les droits du compte SSH, et les contrôles qui exigent root
-passent en NotEvaluated.
-
-## 2. Choisir ce qu'on évalue
-
-### Assistant interactif
-
-`-Interactive` (Windows) ou `-I` (Linux) pose les questions une à une, sous forme de listes : action, profil
-et fiche de mission, cibles, référentiels, catégories, sévérité minimale, règles une par une si on le
-souhaite, dérogations et dossier de sortie. Il affiche ensuite un récapitulatif et la commande équivalente,
-qu'on peut lancer, enregistrer comme sélection, ou abandonner.
-
-L'assistant ne fait que renseigner les paramètres. Les contrôles préalables s'appliquent ensuite comme pour
-une ligne de commande, et la commande équivalente est écrite dans le journal (`WizardCommand`). Sous Linux,
-il refuse de démarrer sans terminal.
-
-### Sélection en ligne de commande ou par fichier
+D'autres options affinent la sélection :
 
 | Windows | Linux | Effet |
 |---|---|---|
-| `-Category LAPS,ADMIN` | `--category SSH,ACC` | Catégories évaluées (toutes par défaut) |
-| `-MinimumSeverity High` | `--min-severity high` | Sévérité minimale des règles des catégories retenues |
-| `-RuleId LSA-001,SMB-*` | `--rule KRN-002,SSH-*` | Règles ajoutées, quelle que soit leur sévérité |
-| `-ExcludeRuleId ADM-004` | `--exclude-rule SSH-011` | Règles exclues |
-| `-Referential ANSSI,CIS` | `-r ANSSI,CIS` | Référentiels retenus pour le statut |
-| `-SelectionPath sel.psd1` | `--selection sel.conf` | Sélection enregistrée ; les options explicites la complètent |
-| `-SaveSelectionPath sel.psd1` | `--save-selection sel.conf` | Enregistre la sélection retenue |
+| `-MinimumSeverity High` | `--min-severity high` | Ne garder que les points d'une gravité donnée et au-dessus |
+| `-RuleId LSA-001,SMB-*` | `--rule KRN-002,SSH-*` | Ajouter des règles précises, quelle que soit leur gravité |
+| `-ExcludeRuleId ADM-004` | `--exclude-rule SSH-011` | Retirer des règles |
+| `-Referential ANSSI,CIS` | `-r ANSSI,CIS` | Choisir les référentiels qui comptent pour le résultat |
+| `-SaveSelectionPath ma-selection.psd1` | `--save-selection ma-selection.conf` | Enregistrer sa sélection |
+| `-SelectionPath ma-selection.psd1` | `--selection ma-selection.conf` | Réutiliser une sélection enregistrée |
 
-Les identifiants courts sont acceptés (`LSA-001` pour `HSF-W-LSA-001`), ainsi que les motifs avec `*`. Des
-modèles commentés se trouvent dans `Windows/Config/Selection.Example.psd1` et
-`Linux/config/selection.example.conf` ; ce dernier est lu comme une donnée et n'est jamais exécuté.
+Ces options se combinent avec un niveau : par exemple `--level renforce --category SSH`. Une sélection
+partielle est toujours signalée dans le rapport, pour qu'on ne la prenne pas pour un audit complet.
 
-Catégories Windows : LAPS, ADMIN (administrateurs locaux et droits de connexion), SMB, LSA (protection LSA
-et identifiants), NTLM, KRB (Kerberos), LDAP, VBS (VBS, HVCI, Credential Guard), NET, RDP, WINRM, UAC,
-LOG, AUDIT (stratégie d'audit avancée), DEF (Defender et ASR), SYS (support de l'OS, correctifs, BitLocker,
-pare-feu…).
-Catégories Linux : SSH, ACC (comptes et mots de passe), SUDO, KRN (noyau), NET, FS (systèmes de fichiers),
-SVC (services), LOG (journalisation et auditd), MAC (SELinux, AppArmor), BOOT, UPD (mises à jour et
-dépôts), INT (intégrité), CRY (politique cryptographique).
+Le plus simple reste l'assistant interactif : il présente les familles et les règles sous forme de listes à
+cocher.
 
-La sélection restreint l'évaluation, pas la collecte : l'instantané reste complet et se réévalue hors
-ligne avec une autre sélection. Une sélection partielle est signalée dans le rapport et dans
-`results.json` (`Run.Selection`), et le score, la couverture et les indices ne portent alors que sur elle.
-Une sélection invalide est refusée avant toute sortie, avec un code HSF.CONF.
+## 5. Mode d'emploi
 
-## 3. Profils, fiche de mission et rôle
+### Récupérer l'outil
 
-| | Standard | Privilégié |
-|---|---|---|
-| Exécution | Locale, sans droits d'administration | Administrateur ou root local, ou collecte WinRM/SSH |
-| Fiche de mission | Facultative | Obligatoire, avec la référence de l'autorisation écrite du client |
-| Contrôles non accessibles | NotEvaluated, avec la cause | NotEvaluated si la collecte n'est pas élevée (pas de root, pas de `--sudo`), avec la cause |
-| Dossier de sortie par défaut, Windows | `%LOCALAPPDATA%\HostSecFramework\…` | `%ProgramData%\HostSecFramework\…` (ACL restreinte) |
+Téléchargez le dépôt (bouton « Code » puis « Download ZIP » sur GitHub, ou `git clone`) et décompressez-le.
+Aucune installation n'est nécessaire.
 
-Sous Linux, le dossier de sortie par défaut dépend du compte et non du profil :
-`/var/lib/hostsecframework/…` pour root, `~/.local/share/hostsecframework/…` sinon, toujours en mode 700.
-Un profil Standard lancé en administrateur ou en root fonctionne, avec un avertissement de moindre
-privilège dans le rapport.
+### Sous Windows
 
-### Fiche de mission
+Il faut Windows PowerShell 5.1 (présent sur tous les Windows récents) ou PowerShell 7.2 et plus.
 
-Les modèles sont `Windows/Config/Mission.Example.psd1` et `Linux/config/mission.example.conf`. On les copie
-hors du dossier du framework avant de les remplir : client, référence de mission, bon de commande, dates,
-profil autorisé, référence d'autorisation, périmètre (motifs d'hôtes), référentiels retenus, niveau ANSSI
-visé, niveaux CIS, âge maximal des correctifs et postes d'administration approuvés (PAW, Privileged Access
-Workstation).
+Ouvrez PowerShell dans le dossier de l'outil, puis :
 
-La fiche Windows décrit en plus le tiering (tier par motif d'hôte, principaux Tier 0 supplémentaires) et
-les administrateurs locaux autorisés pour chaque tier. La fiche Linux indique le rôle par défaut
-(`HOST_ROLE` : `auto`, `server` ou `workstation`), les hôtes à traiter comme postes (`WORKSTATION_HOSTS`) et
-ceux où le routage IP est légitime (`ROUTER_HOSTS`). Elle est lue comme une donnée et n'est jamais exécutée.
+```powershell
+# Le plus simple : l'assistant pose les questions une à une
+.\Windows\Invoke-HSFWindowsAudit.ps1 -Interactive
 
-### Principaux refus
+# Ou directement : audit de cette machine au niveau Standard
+.\Windows\Invoke-HSFWindowsAudit.ps1
+```
 
-Tout refus affiche son code et sa cause. Ceux qu'un opérateur rencontre le plus souvent :
+Si Windows refuse d'exécuter le script, autorisez-le pour la session en cours seulement :
+`Set-ExecutionPolicy -Scope Process Bypass`.
 
-| Code | Refus |
+Sans droits d'administrateur, l'outil fonctionne mais certains points ne peuvent pas être lus : ils
+apparaissent comme « non évalués », avec la raison. L'aide complète s'affiche avec
+`Get-Help .\Windows\Invoke-HSFWindowsAudit.ps1 -Full`.
+
+### Sous Linux
+
+Il faut Bash 4.3 ou plus, présent sur toutes les distributions récentes.
+
+```bash
+# Le plus simple : l'assistant pose les questions une à une
+./Linux/hsf-linux-audit.sh -I
+
+# Ou directement : audit de cette machine au niveau Standard
+./Linux/hsf-linux-audit.sh
+```
+
+Lancé dans un terminal, l'outil demande si la machine est un poste de travail ou un serveur ; appuyez sur
+Entrée pour garder la réponse proposée. Lancé sans `sudo`, il fonctionne mais certains points sont « non
+évalués ». L'aide complète s'affiche avec `./Linux/hsf-linux-audit.sh -h`.
+
+### Où trouver les résultats
+
+À la fin, l'outil affiche le dossier des résultats. Par défaut :
+
+- Windows : `%LOCALAPPDATA%\HostSecFramework\` ;
+- Linux : `~/.local/share/hostsecframework/`, ou `/var/lib/hostsecframework/` si l'outil tourne en root.
+
+Ouvrez `report.html` dans un navigateur. On peut choisir un autre dossier avec `-OutputPath` (Windows) ou
+`-o` (Linux).
+
+### Refaire l'analyse sans relancer la collecte
+
+L'instantané reste dans le dossier des résultats. On peut le réévaluer avec un autre niveau ou une autre
+sélection, sans toucher à la machine :
+
+```powershell
+.\Windows\Invoke-HSFWindowsAudit.ps1 -FromSnapshot <dossier des résultats>\snapshot -Level Renforce
+```
+
+```bash
+./Linux/hsf-linux-audit.sh -s <dossier des résultats>/snapshot --level renforce
+```
+
+## 6. Lire les résultats
+
+Le dossier contient :
+
+| Fichier | À quoi il sert |
 |---|---|
-| HSF.CORE.001 | Profil Privilégié sans fiche de mission |
-| HSF.CORE.002 | Collecte distante (WinRM/SSH) en profil Standard |
-| HSF.CORE.003 | Exécution hors de la période de mission |
-| HSF.CORE.004 / 005 | Profil demandé supérieur au profil autorisé, ou sans référence d'autorisation |
-| HSF.CORE.006 / 007 | Poste d'exécution hors des PAW de la mission : refusé si `PawEnforcement` / `PAW_ENFORCEMENT` vaut `Block`, sinon acquittement journalisé obligatoire (`-AcknowledgeUntrustedHost` / `--ack-untrusted-host`) |
+| `report.html` | Le rapport à lire : synthèse, score, points en écart avec l'avis de chaque référentiel |
+| `remediation-plan.json` | Les corrections proposées, avec leurs risques (aucune n'est appliquée) |
+| `findings.csv` | Tous les points, à ouvrir dans un tableur |
+| `results.json` | Les résultats complets, pour d'autres outils |
+| `journal.jsonl` | Le journal de l'exécution, protégé contre les modifications accidentelles |
+| `snapshot/` | L'instantané des réglages relevés |
 
-Pendant l'exécution, un hôte hors du périmètre (HSF.CORE.008) ou un instantané modifié après la collecte
-(HSF.SNAP.002) est écarté et signalé, et les autres continuent.
+Chaque point reçoit un statut :
 
-### Poste ou serveur
-
-L'outil évalue chaque machine selon son rôle.
-
-Sous Windows, le rôle se lit dans le système : poste, serveur membre ou contrôleur de domaine. Chaque règle
-et chaque référence indique les rôles qu'elle vise ; une règle qui ne vise pas le rôle de la machine donne
-NotApplicable, avec la raison. La valeur attendue peut aussi changer : Credential Guard doit tourner sur un
-poste ou un serveur membre, et rester désactivé sur un contrôleur de domaine.
-
-Sous Linux, le rôle se décide dans cet ordre :
-
-1. l'option `--role server` ou `--role workstation`, ou la réponse donnée au lancement ;
-2. la fiche de mission (`WORKSTATION_HOSTS`, puis `HOST_ROLE`) ;
-3. la détection : une machine où un gestionnaire de session graphique est installé (gdm, lightdm, sddm…)
-   est un poste, les autres sont des serveurs.
-
-La question n'est posée qu'en lancement local dans un terminal, sans option ni fiche de mission, avec le
-rôle détecté comme réponse par défaut. Le rôle retenu et son origine figurent dans `results.json`
-(`Host.Role`, `Host.RoleOrigin`). Sous Linux, le rôle choisit le niveau des recommandations CIS dont le
-benchmark distingue les deux profils : une recommandation de niveau 1 pour un serveur peut être de niveau 2
-pour un poste.
-
-## 4. Comment les référentiels restent séparés
-
-Chaque règle HSF porte une ou plusieurs références, décrites par ces champs :
-
-| Champ | Contenu |
+| Statut | Signification |
 |---|---|
-| Source | ANSSI, Microsoft, CIS (Windows) ; ANSSI, CIS, STIG (Linux) |
-| Doc, Version | Document précis et sa version (voir les tableaux plus bas) |
-| Id, Title | Identifiant dans le document (R29, 2.3.8.2, RHEL-09-255045…) |
-| Nature | Recommandation, AvisEditeur (baselines Microsoft), BonnePratique, ExigenceReglementaire |
-| Precision | Exacte quand le document fixe ce paramètre et cette valeur. Thematique quand il traite le sujet sans fixer le paramètre : la valeur retenue est alors une interprétation HSF, signalée comme telle |
-| Expected, Level | Valeur attendue par ce référentiel et niveau (CIS L1, L2 ou NG pour Next Generation ; ANSSI de Minimal à Élevé ; rôle) |
-| Verdict | `Compliant`, `NonCompliant` ou `NotApplicable` (avec la raison), un par référentiel |
+| Conforme (`Compliant`) | Le réglage respecte tous les référentiels retenus |
+| Non conforme (`NonCompliant`) | Au moins un référentiel retenu n'est pas respecté |
+| Non applicable (`NotApplicable`) | Le point ne concerne pas cette machine (rôle, système, niveau choisi) |
+| Non évalué (`NotEvaluated`) | Le réglage n'a pas pu être lu ; la raison est indiquée. Ce n'est jamais compté comme conforme |
+| Dérogation (`Exception`) | L'écart est connu et accepté pour une durée limitée (section 7) |
 
-Les référentiels divergent sur plusieurs paramètres, et l'outil montre l'écart au lieu de trancher.
-Quelques cas tirés des tests :
+Le score de risque va de 0 à 100 : plus il est haut, plus il y a à faire. Chaque écart compte selon sa
+gravité (Critical 40, High 15, Medium 5, Low 1), par famille de contrôles, et le score de la machine est
+celui de sa famille la plus exposée. L'indice de conformité, en pourcentage, est la part de points
+conformes parmi ceux qui ont pu être jugés. Le rapport donne aussi un indice pour chaque référentiel.
 
-- Taille du journal Sécurité Windows sur un serveur : 1 048 576 Ko pour l'ANSSI (PB-090), 196 608 Ko pour
-  Microsoft et le CIS.
-- `kernel.kptr_restrict = 1` : l'ANSSI attend 2, la STIG accepte 1.
-- `faillock deny = 5` : conforme à la STIG, en écart avec le CIS Ubuntu qui attend 4 au plus.
-- `ClientAliveInterval 900` : conforme au CIS, en écart avec la STIG qui attend 600 au plus.
+Pour chaque écart, le rapport indique la valeur relevée, la valeur attendue par chaque référentiel, la
+référence exacte dans le document officiel et la correction proposée (réglage de stratégie de groupe sous
+Windows, action de configuration sous Linux).
 
-Le statut global d'un constat vaut `NonCompliant` si au moins un référentiel retenu est en écart, et
-`Compliant` si tous les référentiels retenus et applicables sont satisfaits. Quand aucun référentiel retenu
-ne couvre le point pour ce rôle et ce niveau, la cible HSF s'applique (nature BonnePratique) ; à défaut, le
-constat est `NotApplicable`. Les verdicts des référentiels non retenus restent lisibles dans `results.json`
-et dans le CSV.
+## 7. Usage professionnel : audits et missions
 
-### Windows
+Pour un audit chez un client, l'outil propose un cadre plus strict.
 
-| Référentiel | Documents | Rôles |
-|---|---|---|
-| ANSSI | PA-099 v1.0 (2023-10-02, administration sécurisée AD) ; PB-090 v1.0 (2022-01-28, journalisation) ; BP-039 (2017, VBS) ; Les Essentiels v1.0 (2025-10-03 : serveur membre, autonome, contrôleur de domaine) | Selon le document |
-| Microsoft Security Baseline | Windows Server 2025 (2602, membre et DC) ; Windows 11 25H2 | Serveur membre / DC / poste |
-| CIS | Windows Server 2025 Benchmark v1.0.0 ; Windows 11 Enterprise Benchmark v4.0.0 | MS / DC / poste, L1, L2, NG |
+Le profil Privilégié permet d'auditer plusieurs machines à distance (WinRM pour Windows, SSH pour Linux) avec
+un compte administrateur. Il exige une fiche de mission : un petit fichier qui indique le client, les dates
+de la mission, les machines autorisées, la référence de l'autorisation écrite du client et les postes depuis
+lesquels l'audit peut être mené. L'outil refuse de travailler hors de ce cadre : hors des dates, sur une
+machine non prévue, ou depuis un poste non approuvé sans acquittement explicite.
 
-Cinq contrôles demandent plus qu'une lecture de registre :
+```powershell
+.\Windows\Invoke-HSFWindowsAudit.ps1 -ExecutionProfile Privileged -MissionPath .\mission.psd1 `
+    -ComputerListPath .\serveurs.txt -Credential (Get-Credential)
+```
 
-- LAPS : l'outil vérifie que le compte est géré, par Windows LAPS ou par l'ancien LAPS. L'ancien LAPS,
-  que Microsoft considère comme obsolète, compte comme un écart (règle `HSF-W-LAPS-002`). L'outil contrôle
-  aussi le chiffrement dans AD, la longueur, la complexité et la durée de vie, sans lire aucun mot de passe.
-- Administrateurs locaux : l'outil signale les groupes larges (Tout le monde, Utilisateurs authentifiés,
-  Utilisateurs du domaine…), les principaux Tier 0 présents sur un hôte Tier 1 ou 2 et les comptes
-  nominatifs ajoutés directement. Il compare les membres à la liste autorisée de la fiche et vérifie
-  `LocalAccountTokenFilterPolicy`, le refus de connexion réseau et RDP aux comptes locaux, et le compte
-  Invité.
-- Signature SMB : la signature doit être exigée côté serveur et côté client. L'état effectif est lu par
-  `Get-SmbServerConfiguration`, avec repli sur le registre. SMBv1, les accès invités non sécurisés et le
-  dialecte minimal sont aussi contrôlés.
-- Protection LSA : `RunAsPPL` est vérifié avec l'événement Wininit 12, qui prouve que la protection est
-  chargée. S'y ajoutent WDigest, NTLMv2 seul, LM, les sessions NTLM et la règle ASR de Defender pour LSASS.
-- Credential Guard : il doit être actif et en cours d'exécution hors contrôleur de domaine. Sur un
-  contrôleur de domaine, l'ANSSI (Les Essentiels), Microsoft et le CIS l'attendent inactif, et la règle juge
-  ce cas conforme.
+```bash
+./Linux/hsf-linux-audit.sh -p privileged -m mission.conf -f hotes.txt -u auditeur --sudo
+```
 
-### Linux
+Des modèles commentés se trouvent dans `Windows/Config/` et `Linux/config/` : fiche de mission
+(`Mission.Example.psd1`, `mission.example.conf`), dérogations (`Exceptions.Example.psd1`,
+`exceptions.example.conf`) et sélection. Copiez-les hors du dossier de l'outil avant de les remplir. La
+fiche de mission peut aussi fixer le niveau ANSSI et le niveau CIS ; l'option `-Level` / `--level` l'emporte
+sur elle.
 
-| Référentiel | Documents | Distributions |
-|---|---|---|
-| ANSSI | BP-028 v2.0 (2022-10-03), niveaux Minimal, Intermédiaire, Renforcé, Élevé | Toutes |
-| CIS | Ubuntu 24.04 v1.0.0, Ubuntu 22.04 v2.0.0, Debian 12 v1.1.0, Debian 13 v1.0.0, RHEL 8 v4.0.0, RHEL 9 v2.0.0, RHEL 10 v1.0.1 | Numérotation propre à chaque benchmark |
-| DISA STIG | RHEL 8 V2R9, RHEL 9 V2R10, Ubuntu 22.04 V2R8, Ubuntu 24.04 V1R6, SLES 15 V2R9 | Identifiants propres à chaque STIG |
+Une dérogation déclare qu'un écart est connu et accepté : elle indique la règle, les machines concernées,
+la justification, le responsable, la personne qui l'a approuvée et une date de fin (12 mois au plus). Elle
+est refusée sur les points les plus graves (Critical). Le fichier se passe par `-ExceptionsPath` (Windows),
+`-e` (Linux) ou par la fiche de mission.
 
-La Microsoft Security Baseline n'a pas d'équivalent Linux ; la DISA STIG tient lieu de référence publiée
-hors éditeur. Une distribution sans benchmark ou sans STIG (Debian n'a pas de STIG, par exemple) reçoit
-`NotApplicable` pour ce référentiel : l'outil n'emprunte jamais la valeur d'une autre distribution.
+Pour la collecte SSH sous Linux, l'authentification se fait par clé, et les machines cibles doivent déjà
+être connues de `known_hosts`. Rien n'est installé ni copié sur les cibles ; il leur faut Bash 3.2 ou plus
+et `tar`.
 
-Les deux catalogues contiennent les dates de fin de support, par build et édition sous Windows (LTSC
-compris) et par version de distribution sous Linux. La règle « système d'exploitation supporté » s'appuie
-dessus.
+Chaque exécution est tracée dans un journal où chaque ligne est liée à la précédente par une empreinte
+SHA-256. Pour vérifier qu'il n'a pas été modifié :
 
-## 5. Statuts, score et dérogations
+```bash
+./Linux/hsf-linux-audit.sh --verify-log <dossier des résultats>/journal.jsonl
+```
 
-| Statut | Sens |
-|---|---|
-| `Compliant` | Conforme à tous les référentiels retenus applicables |
-| `NonCompliant` | En écart pour au moins un référentiel retenu |
-| `NotApplicable` | Ne s'applique pas à ce rôle, cette distribution ou ce niveau (la raison est donnée) |
-| `NotEvaluated` | Donnée non collectée ou incomplète ; la cause est toujours indiquée (droits, outil absent, recherche interrompue…) |
-| `Exception` | Écart couvert par une dérogation valide et non expirée |
+(`-VerifyLog` sous Windows.)
 
-Chaque écart pèse selon sa sévérité : Critical 40, High 15, Medium 5, Low 1, Info 0. Le score d'une
-catégorie vaut la somme de ses écarts, plafonnée à 100, et le score d'un hôte est le maximum de ses
-catégories : plus il est haut, plus le risque est grand. La couverture est le rapport entre contrôles
-évalués et contrôles applicables. L'indice de conformité d'un hôte vaut conformes / (conformes + écarts) :
-les dérogations, les contrôles non évalués et les contrôles non applicables n'y entrent pas.
+## 8. Ce que l'outil fait et ne fait pas
 
-Pour déclarer des dérogations, on copie `Windows/Config/Exceptions.Example.psd1` ou
-`Linux/config/exceptions.example.conf` hors du dossier du framework, puis on passe le fichier par
-`-ExceptionsPath` / `-e` ou par la fiche de mission. Sous Linux, on écrit une dérogation par ligne au format
-`RuleId|Scope|Justification|Owner|ApprovedBy|Created|Expires|Ticket` ; les modèles détaillent chaque champ.
-Le périmètre, la justification, le propriétaire, l'approbateur et les dates sont obligatoires, et la durée
-ne dépasse pas 12 mois. Une dérogation invalide est rejetée et listée dans le rapport ; une dérogation
-expirée redevient un écart. Sur une règle Critical, elle est toujours refusée : l'écart et ses 40 points
-restent.
+Il ne modifie jamais la machine auditée. Sous Windows, il lit le registre et l'état du système ; il crée
+seulement deux fichiers temporaires (exports de `secedit` et d'`auditpol`), prévus pour être supprimés
+aussitôt. Sous Linux, il lit des fichiers et lance des commandes de consultation ; il ne met même pas à jour
+la liste des paquets.
 
-## 6. Sorties
+Il ne collecte aucun secret : ni mot de passe, ni empreinte de mot de passe, ni clé de récupération
+BitLocker. Sous Linux, il relève l'état des comptes sans lire le fichier des mots de passe, et la présence
+d'un mot de passe de démarrage sans le lire.
 
-Chaque exécution écrit dans `<racine>/<Client>/<Mission>/<RunId>/` :
+Deux points demandent de la prudence en usage professionnel :
 
-| Fichier | Contenu |
-|---|---|
-| `snapshot/` | Instantané brut de chaque hôte, avec `manifest.json` / `manifest.sha256` (empreintes vérifiées à la réévaluation) |
-| `results.json` | Résultats complets au schéma commun `Schemas/hsf-results.schema.json` |
-| `findings.csv` | Une ligne par constat. Référence, valeur attendue et verdict de chaque référentiel ont leurs propres colonnes. Séparateur `;`, UTF-8 avec BOM pour une ouverture directe dans Excel |
-| `remediation-plan.json` | Opérations proposées (paramètre de GPO sous Windows, action de gestion de configuration sous Linux) avec risques et références, au statut « Proposée (non appliquée) » |
-| `report.html` | Rapport autonome sans script : synthèse, indices par référentiel, scores par catégorie, constats de chaque hôte avec le verdict de chaque référentiel, méthode et sources |
-| `journal.jsonl` | Journal chaîné : chaque ligne porte l'empreinte SHA-256 de la précédente |
+- L'option `--sudo` exige que le compte d'audit puisse lancer `bash` en root sans mot de passe : cela
+  revient à lui donner tous les droits. Réservez-la à un compte dédié, n'acceptez sa clé que depuis le poste
+  d'audit, et retirez la règle à la fin de la mission.
+- Le journal chaîné détecte une modification accidentelle ou partielle, mais pas une réécriture complète.
+  S'il doit servir de preuve, notez sa dernière empreinte ailleurs, par exemple dans le dossier de la
+  mission.
 
-L'outil ne lit ni mot de passe, ni condensat, ni clé de récupération BitLocker. Il relève l'état des
-comptes sans lire le contenu de `/etc/shadow`, et la présence d'un mot de passe GRUB sans lire ce mot de
-passe.
-
-## 7. Lecture seule et sécurité de l'exécution
-
-Sous Windows, l'outil lit le registre en vue 64 bits et interroge ADSI, WMI/CIM et les cmdlets `Get-*`. Il
-n'écrit sur la cible que deux fichiers temporaires (`secedit /export` et `auditpol /backup`), prévus pour
-être supprimés aussitôt. Un test Pester analyse l'arbre syntaxique (AST) du collecteur pour vérifier qu'il
-n'appelle que des commandes d'une liste autorisée.
-
-Sous Linux, l'outil lit des fichiers et lance des commandes d'interrogation (`sysctl -n`, `sshd -T`,
-`modprobe -n`, `systemctl is-*`, `auditctl -s/-l`…). Il ne rafraîchit jamais le cache des paquets : les
-mises à jour en attente sont calculées sur le cache existant. Les tests vérifient que le collecteur ne
-contient aucune commande d'écriture.
-
-La remédiation reste à la charge de l'équipe : par GPO en domaine, par la gestion de configuration sous
-Linux, d'abord sur un pilote.
-
-Deux points demandent de la prudence :
-
-- La règle sudoers qu'exige `--sudo` donne root sans mot de passe au compte d'audit. Réservez-la à un
-  compte dédié dont la clé n'est acceptée que depuis le poste d'audit, limitez-la à la durée de la mission
-  et retirez-la ensuite.
-- Le journal chaîné et le manifeste `HSF.sha256` détectent une modification accidentelle ou partielle. Ils
-  ne prouvent rien contre une réécriture complète : le manifeste vit dans le paquet et un écart n'est qu'un
-  avertissement. Pour qu'un journal serve de preuve, notez sa dernière empreinte hors du poste d'audit,
-  par exemple dans le ticket de la mission.
-
-## 8. Pourquoi HostSecFramework
-
-HardeningKitty compare une machine Windows à une seule liste de constats à la fois, et il sait aussi
-appliquer des paramètres. OpenSCAP, avec le contenu ComplianceAsCode, évalue un profil par exécution et
-doit être installé sur chaque cible, y compris en collecte par `oscap-ssh`. HostSecFramework reprend leurs
-données comme source de valeurs et d'identifiants, avec ces différences :
-
-- ANSSI, Microsoft, CIS et STIG s'affichent côte à côte pour un même paramètre, avec un indice par
-  référentiel.
-- Rien n'est installé sur les cibles : PowerShell et WinRM sous Windows, Bash et SSH sous Linux.
-- Sous Windows, certains contrôles vont au-delà des listes de registre : LAPS effectivement géré, membres
-  réels des groupes Administrateurs et Utilisateurs du Bureau à distance, tiering, état d'exécution de VBS,
-  HVCI et Credential Guard, chargement effectif de la protection LSA, BitLocker, pare-feu, âge des
-  correctifs, fin de support.
-- L'exécution est encadrée par une fiche de mission (profils, période, périmètre, postes approuvés) et
-  tracée dans un journal chaîné.
-- L'outil ne modifie jamais les hôtes.
+Par rapport à d'autres outils : HardeningKitty compare une machine Windows à une seule liste à la fois et
+sait aussi appliquer des réglages ; OpenSCAP évalue un profil par exécution et doit être installé sur chaque
+machine. HostSecFramework réutilise leurs données, montre tous les référentiels côte à côte, n'installe rien
+sur les machines et ne modifie jamais rien.
 
 ## 9. Limites connues
 
-- L'outil Windows n'a pas encore été validé sur une machine réelle (voir l'état de validation en tête).
-- Sous Windows, les identifiants CIS et les valeurs Microsoft sont ceux des benchmarks WS2025 v1.0.0 et
-  Windows 11 v4.0.0, et des baselines WS2025 et Windows 11 25H2. Un Windows Server 2019 ou 2022, ou un
-  Windows 10, est comparé à ces versions et non aux documents de sa propre version.
-- Un paramètre absent d'une build donne `NotApplicable` avec la raison. C'est le cas du dialecte SMB minimal,
-  apparu en build 26100.
-- Sous Linux, seules les familles Debian, RHEL et SUSE sont reconnues. Sans systemd, les contrôles de
-  services passent en `NotEvaluated`.
-- La recherche des répertoires inscriptibles par tous est limitée à 120 s par point de montage, et
-  `--quick` la saute. Une recherche interrompue qui n'a rien trouvé donne `NotEvaluated`.
-- Les références ANSSI de niveau Renforcé ou Élevé ne sont retenues que si la fiche de mission vise ce
-  niveau.
-- Les cibles HSF, comme l'âge maximal des correctifs, sont des propositions et non des valeurs officielles.
-  Elles se règlent dans la fiche de mission.
+- L'outil Windows a été exécuté sur les instantanés de test, avec PowerShell 7.4, mais pas encore sur une
+  vraie machine Windows, ni sous Windows PowerShell 5.1.
+- L'outil Linux est testé sur Ubuntu 24.04 et sur des instantanés Red Hat 9 et Debian 12. SUSE et les
+  dérivées de Red Hat sont reconnues mais pas testées.
+- Sous Windows, les valeurs de référence sont celles de Windows Server 2025 et Windows 11. Un Windows Server
+  2019 ou 2022, ou un Windows 10, est comparé à ces versions. Un réglage absent d'une version de Windows est
+  marqué non applicable.
+- Sous Linux, sans systemd, l'état des services n'est pas évalué. La recherche des répertoires modifiables
+  par tous est limitée à 2 minutes par disque (`--quick` la saute) ; si elle est interrompue sans rien
+  trouver, le point est marqué non évalué.
+- Certains seuils, comme l'âge maximal des mises à jour (45 jours), sont des propositions de l'outil et non
+  des valeurs officielles. Ils se règlent dans la fiche de mission.
 
-## 10. Développement
+## 10. Licence et contributions
 
-### Tests
+HostSecFramework est distribué sous licence MIT (voir [LICENSE](LICENSE)). Il reprend des données de
+HardeningKitty et de ComplianceAsCode, dont les mentions de licence figurent dans [NOTICE](NOTICE).
 
-```bash
-bash Linux/tests/run-tests.sh
-```
-
-```powershell
-Invoke-Pester -Path .\Windows\Tests -Output Detailed
-```
-
-La suite Linux couvre le catalogue, la lecture seule, l'évaluation hors ligne de trois instantanés (RHEL 9,
-Debian 12 sans droits, passerelle Ubuntu), les dérogations, un journal et un instantané altérés, les
-garde-fous, une collecte SSH simulée avec une archive hostile, la sélection des contrôles, le rôle de l'hôte
-et l'assistant en menus texte. La suite Pester vise Windows PowerShell 5.1 et PowerShell 7 ; elle couvre
-aussi la sélection et l'assistant, avec des réponses simulées par un `Mock Read-Host`.
-
-Les instantanés de test sont fictifs (`Windows/Tests/Fixtures`, `Linux/tests/fixtures`) et se régénèrent
-avec `Tools/gen_*_fixtures.py`.
-
-### Catalogues
-
-Les catalogues `Windows/Rules/HSF.Windows.Rules.psd1` et `Linux/rules/hsf-linux-rules.sh` sont produits par
-`Tools/gen_windows_catalog.py` et `Tools/gen_linux_catalog.py`, à partir de trois sources :
-
-- les valeurs Microsoft et CIS pour Windows, relevées dans les listes de constats de
-  [HardeningKitty](https://github.com/scipag/HardeningKitty) (licence MIT) ;
-- les identifiants CIS et STIG pour Linux et les numéros ANSSI-BP-028, relevés dans les fichiers de
-  contrôles de [ComplianceAsCode](https://github.com/ComplianceAsCode/content) (licence BSD-3) ;
-- les références ANSSI pour Windows, saisies à partir des guides et qualifiées Exacte ou Thematique.
-
-```bash
-python3 -I Tools/gen_windows_catalog.py <clone HardeningKitty>/lists Windows/Rules/HSF.Windows.Rules.psd1
-python3 -I Tools/gen_linux_catalog.py  <clone ComplianceAsCode> Linux/rules/hsf-linux-rules.sh
-```
-
-Les catalogues ne reprennent des recommandations CIS que le numéro, le niveau et le titre court, en
-application des conditions d'utilisation du CIS. Le texte des benchmarks n'y figure pas.
-
-### Manifeste d'intégrité
-
-Les deux outils comparent leurs fichiers à `HSF.sha256`, à la racine du dépôt, et signalent tout écart
-dans le rapport. Après toute modification d'un fichier déjà listé, on régénère le manifeste depuis la
-racine :
-
-```bash
-sha256sum $(awk '{print $2}' HSF.sha256) > HSF.sha256.new && mv HSF.sha256.new HSF.sha256
-```
-
-Un nouveau fichier du paquet doit être ajouté à la main à la liste avant de relancer cette commande.
-
-## Licence et données tierces
-
-HostSecFramework est distribué sous licence MIT (voir [LICENSE](LICENSE)). Les données reprises de
-HardeningKitty et de ComplianceAsCode, et leurs mentions de licence, sont décrites dans [NOTICE](NOTICE).
+Pour lancer les tests, régénérer les catalogues de règles ou contribuer, voir
+[CONTRIBUTING.md](CONTRIBUTING.md).

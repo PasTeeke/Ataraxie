@@ -9,91 +9,91 @@
         Notice = 'Valeurs Microsoft et CIS relevées automatiquement ; références ANSSI saisies et qualifiées (Exacte ou Thematique).'
     }
     Documents = @{
-        ANSSI-PA-099 = @{
+        'ANSSI-PA-099' = @{
             Source = 'ANSSI'
             Title = 'Recommandations relatives à l''administration sécurisée des SI reposant sur Microsoft Active Directory (ANSSI-PA-099)'
             Version = '1.0'
             Date = '2023-10-02'
             Url = 'https://messervices.cyber.gouv.fr/guides/recommandations-pour-ladministration-securisee-des-si-reposant-sur-ad'
         }
-        ANSSI-PB-090 = @{
+        'ANSSI-PB-090' = @{
             Source = 'ANSSI'
             Title = 'Recommandations de sécurité pour la journalisation des systèmes Microsoft Windows en environnement Active Directory (ANSSI-PB-090)'
             Version = '1.0'
             Date = '2022-01-28'
             Url = 'https://cyber.gouv.fr/publications/recommandations-de-securite-pour-la-journalisation-des-systemes-microsoft-windows-en'
         }
-        ANSSI-BP-039 = @{
+        'ANSSI-BP-039' = @{
             Source = 'ANSSI'
             Title = 'Mise en œuvre des fonctionnalités de sécurité de Windows 10 reposant sur la virtualisation (ANSSI-BP-039)'
             Version = '1.0'
             Date = '2017-11-08'
             Url = 'https://cyber.gouv.fr/publications/mise-en-oeuvre-des-fonctionnalites-de-securite-de-windows-10-reposant-sur-la'
         }
-        ANSSI-ESS-MBR = @{
+        'ANSSI-ESS-MBR' = @{
             Source = 'ANSSI'
             Title = 'Les Essentiels - Sécurisation initiale d''un serveur membre (AD DS)'
             Version = '1.0'
             Date = '2025-10-03'
             Url = 'https://messervices.cyber.gouv.fr/guides/mise-en-oeuvre-securisee-dun-serveur-windows'
         }
-        ANSSI-ESS-DC = @{
+        'ANSSI-ESS-DC' = @{
             Source = 'ANSSI'
             Title = 'Les Essentiels - Sécurisation initiale d''un contrôleur de domaine'
             Version = '1.0'
             Date = '2025-10-03'
             Url = 'https://messervices.cyber.gouv.fr/guides/mise-en-oeuvre-securisee-dun-serveur-windows'
         }
-        ANSSI-ESS-AUT = @{
+        'ANSSI-ESS-AUT' = @{
             Source = 'ANSSI'
             Title = 'Les Essentiels - Sécurisation initiale d''un serveur autonome'
             Version = '1.0'
             Date = '2025-10-03'
             Url = 'https://messervices.cyber.gouv.fr/guides/mise-en-oeuvre-securisee-dun-serveur-windows'
         }
-        MS-WS2025 = @{
+        'MS-WS2025' = @{
             Source = 'Microsoft'
             Title = 'Windows Server 2025 Security Baseline (Security Compliance Toolkit)'
             Version = '2602'
             Date = '2026-02'
             Url = 'https://www.microsoft.com/en-us/download/details.aspx?id=55319'
         }
-        MS-W11 = @{
+        'MS-W11' = @{
             Source = 'Microsoft'
             Title = 'Windows 11 v25H2 Security Baseline (Security Compliance Toolkit)'
             Version = '25H2'
             Date = '2025'
             Url = 'https://www.microsoft.com/en-us/download/details.aspx?id=55319'
         }
-        MS-MDI = @{
+        'MS-MDI' = @{
             Source = 'Microsoft'
             Title = 'Microsoft Defender for Identity - évaluation de sécurité : contrôleurs de domaine exposant le service Spouleur d''impression'
             Version = 'en ligne'
             Date = ''
             Url = 'https://learn.microsoft.com/en-us/defender-for-identity/security-assessment-print-spooler'
         }
-        MS-LAPS = @{
+        'MS-LAPS' = @{
             Source = 'Microsoft'
             Title = 'Windows LAPS - prise en charge de Microsoft LAPS historique (obsolète)'
             Version = 'en ligne'
             Date = ''
             Url = 'https://learn.microsoft.com/en-us/windows-server/identity/laps/laps-scenarios-legacy'
         }
-        MS-LIFECYCLE = @{
+        'MS-LIFECYCLE' = @{
             Source = 'Microsoft'
             Title = 'Politique de cycle de vie Microsoft (dates de fin de support)'
             Version = 'en ligne'
             Date = ''
             Url = 'https://learn.microsoft.com/en-us/lifecycle/products/'
         }
-        CIS-WS2025 = @{
+        'CIS-WS2025' = @{
             Source = 'CIS'
             Title = 'CIS Microsoft Windows Server 2025 Benchmark'
             Version = '1.0.0'
             Date = ''
             Url = 'https://www.cisecurity.org/benchmark/microsoft_windows_server'
         }
-        CIS-W11 = @{
+        'CIS-W11' = @{
             Source = 'CIS'
             Title = 'CIS Microsoft Windows 11 Enterprise Benchmark'
             Version = '4.0.0'

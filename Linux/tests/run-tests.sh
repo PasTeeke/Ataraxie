@@ -205,6 +205,18 @@ else
     printf '  [IGNORÉ] question du rôle : commande script (util-linux) absente\n'
 fi
 
+echo "== Niveaux de sécurité (--level)"
+"$AUDIT" -s "$HERE/fixtures" --level renforce -o "$WORK/lvl-r" >/dev/null 2>&1
+expect "renforcé : ANSSI Renforcé et CIS L2" "$(jq_py "$WORK/lvl-r/results.json" "m=d['Mission']; print(m.get('Level'), m['AnssiLevel'], m['CisLevel'])")" "renforce renforce 2"
+v=$(finding "$WORK/lvl-r/results.json" gw-edge01 HSF-L-MAC-002 Referentials.ANSSI.Verdict 2>/dev/null)
+[[ $v == Compliant || $v == NonCompliant ]] && ok "renforcé : référence ANSSI R45 désormais évaluée" || ko "renforcé : référence ANSSI R45 désormais évaluée (obtenu « $v »)"
+"$AUDIT" -s "$HERE/fixtures" --level essentiel -o "$WORK/lvl-e" >/dev/null 2>&1
+expect "essentiel : ANSSI Minimal, règles High et Critical" "$(jq_py "$WORK/lvl-e/results.json" "print(d['Mission']['AnssiLevel'], d['Run']['Selection']['MinimumSeverity'])")" "minimal High"
+"$AUDIT" -s "$HERE/fixtures" -m "$HERE/mission.test.conf" --level élevé -o "$WORK/lvl-m" >/dev/null 2>&1
+expect "--level (avec accents) l'emporte sur la fiche" "$(jq_py "$WORK/lvl-m/results.json" "print(d['Mission']['Level'], d['Mission']['AnssiLevel'])")" "eleve eleve"
+out=$("$AUDIT" -s "$HERE/fixtures" --level maximal -o "$WORK/lvl-bad" 2>&1)
+[[ $out == *HSF.CONF.037* ]] && ok "--level invalide refusé (HSF.CONF.037)" || ko "--level invalide refusé (HSF.CONF.037)"
+
 echo "== Recherche des répertoires inscriptibles coupée"
 # Faux timeout qui simule une coupure (code 124) : la limite doit être consignée.
 mkdir -p "$WORK/tobin"; printf '#!/bin/sh\nexit 124\n' > "$WORK/tobin/timeout"; chmod +x "$WORK/tobin/timeout"
@@ -242,9 +254,10 @@ if command -v script >/dev/null 2>&1; then
     expect "assistant SSH : profil privilégié, catégorie SSH" "$(jq_py "$WORK/wiz3/results.json" "print(d['Run']['ExecutionProfile'], d['Run']['Selection']['Categories'])" 2>/dev/null)" "Privileged ['SSH']"
     check "assistant SSH : acquittement journalisé" grep -q 'avec acquittement (assistant interactif)' "$WORK/wiz3/journal.jsonl"
     # Audit local : rôle demandé (poste), recherche des répertoires inscriptibles sautée.
-    wiz 1 1 1 '' '' '' '' '' '' n "$WORK/wiz4" 1
+    wiz 1 1 1 '' 3 '' '' '' '' '' n "$WORK/wiz4" 1
     expect "assistant local : rôle « poste » retenu" "$(jq_py "$WORK/wiz4/results.json" "h=d['Hosts'][0]['Host']; print(h['Role'], '|', h['RoleOrigin'])" 2>/dev/null)" "workstation | Déclaré par l'opérateur"
     check "assistant local : --role dans la commande équivalente" grep -q -- '--role workstation' "$WORK/wiz.out"
+    expect "assistant local : niveau renforcé retenu" "$(jq_py "$WORK/wiz4/results.json" "print(d['Mission']['Level'])" 2>/dev/null)" renforce
     # Refus de l'acquittement : arrêt.
     wiz 2 "$HERE/mission.test.conf" srv-a '' '' n n
     check "assistant SSH : refus de l'acquittement, arrêt" grep -q 'Assistant abandonné' "$WORK/wiz.out"
