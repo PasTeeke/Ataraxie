@@ -43,8 +43,13 @@ Describe 'Plan de durcissement' {
         @($Std.Actions).Count | Should -BeGreaterThan 0
         @($Std.Manual).Count | Should -BeGreaterThan 0
     }
-    It 'ne corrige automatiquement que le registre et la stratégie d''audit' {
-        @($Max.Actions | Where-Object { $_.Type -notin 'Registry', 'AuditPolicy' }).Count | Should -Be 0
+    It 'ne corrige automatiquement que le registre, la stratégie d''audit et Sysmon' {
+        @($Max.Actions | Where-Object { $_.Type -notin 'Registry', 'AuditPolicy', 'Install' }).Count | Should -Be 0
+    }
+    It 'installe Sysmon au niveau Maximal, sans toucher au registre du service' {
+        @($Max.Actions | Where-Object { $_.RuleId -eq 'HSF-W-LOG-007' -and $_.Type -eq 'Install' -and $_.Software -eq 'Sysmon' }).Count | Should -Be 1
+        @($Max.Actions | Where-Object { $_.Type -eq 'Registry' -and $_.Path -like '*SysmonDrv*' }).Count | Should -Be 0
+        @($Std.Actions + $Std.Manual | Where-Object { $_.RuleId -eq 'HSF-W-LOG-007' }).Count | Should -Be 0
     }
     It 'ne retient que des règles en écart à l''audit' {
         $nc = @((Get-Host 'PC-0042').Findings | Where-Object { $_.Status -eq 'NonCompliant' } | ForEach-Object { $_.RuleId })
@@ -82,6 +87,10 @@ Describe 'Application et retour arrière (registre simulé)' {
         $script:RegRemove = { param($Path, $Name) $script:Store.Remove("$Path|$Name") }
         $script:AuditGet = { param($Guid) if ($script:Audits.ContainsKey($Guid)) { $script:Audits[$Guid] } else { 0 } }
         $script:AuditSet = { param($Guid, $Setting) $script:Audits[$Guid] = $Setting }
+        $script:Sysmon = @{ Installed = $false; Source = $null; Uninstalled = 0 }
+        $script:SysmonInstalled = { $script:Sysmon.Installed }
+        $script:SysmonInstall = { param($Source) $script:Sysmon.Source = $Source; $script:Sysmon.Installed = $true }
+        $script:SysmonUninstall = { $script:Sysmon.Uninstalled++; $script:Sysmon.Installed = $false }
         $script:Plan = New-Plan 'PC-0042' 'Maximal'
         $reg = @($Plan.Actions | Where-Object { $_.Type -eq 'Registry' })
         # Une valeur existait déjà (type chaîne), les autres étaient absentes.
@@ -89,7 +98,13 @@ Describe 'Application et retour arrière (registre simulé)' {
         $Store["$($Pre.Path)|$($Pre.Name)"] = @{ Value = '7'; Kind = 'String' }
         $script:Backup = Join-Path -Path $TestDrive -ChildPath 'backup.json'
         $script:Journal = Join-Path -Path $TestDrive -ChildPath 'journal.jsonl'
-        $script:Res = Invoke-HSFHardenApply -Plan $Plan -BackupPath $Backup -JournalPath $Journal
+        $script:Res = Invoke-HSFHardenApply -Plan $Plan -BackupPath $Backup -JournalPath $Journal -SysmonSource 'C:\dl\Sysmon.zip'
+    }
+    It 'installe Sysmon depuis la source fournie et note qu''il était absent' {
+        $Sysmon.Installed | Should -BeTrue
+        $Sysmon.Source | Should -Be 'C:\dl\Sysmon.zip'
+        $b = Get-Content -LiteralPath $Backup -Raw -Encoding UTF8 | ConvertFrom-Json
+        @($b.Entries | Where-Object { $_.Type -eq 'Install' -and $_.WasInstalled -eq $false }).Count | Should -Be 1
     }
     It 'applique toutes les corrections' {
         $Res.Failed | Should -Be 0
@@ -116,6 +131,43 @@ Describe 'Application et retour arrière (registre simulé)' {
         $Store["$($Pre.Path)|$($Pre.Name)"].Value | Should -Be '7'
         $Store["$($Pre.Path)|$($Pre.Name)"].Kind | Should -Be 'String'
         @($Audits.Values | Where-Object { $_ -ne 0 }).Count | Should -Be 0
+        $Sysmon.Uninstalled | Should -Be 1
+    }
+    It 'ne réinstalle ni ne retire un Sysmon déjà présent' {
+        $script:Sysmon = @{ Installed = $true; Source = $null; Uninstalled = 0 }
+        $p = [ordered]@{ Host = 'PC-0042'; Actions = @([ordered]@{ RuleId = 'HSF-W-LOG-007'; Type = 'Install'; Software = 'Sysmon' }) }
+        $bk = Join-Path -Path $TestDrive -ChildPath 'bk-sysmon.json'
+        $r = Invoke-HSFHardenApply -Plan $p -BackupPath $bk -JournalPath $Journal -SysmonSource '' 3>$null
+        $r.Failed | Should -Be 1
+        $Sysmon.Source | Should -BeNullOrEmpty
+        $null = Invoke-HSFHardenRestore -Backup (Get-Content -LiteralPath $bk -Raw -Encoding UTF8 | ConvertFrom-Json) -JournalPath $Journal
+        $Sysmon.Uninstalled | Should -Be 0
+    }
+}
+
+Describe 'Sysmon : source et signature' {
+    It 'accepte une signature Microsoft valide' {
+        $script:SigGet = { param($Path) [pscustomobject]@{ Status = 'Valid'; SignerCertificate = [pscustomobject]@{ Subject = 'CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond' } } }
+        { Assert-HSFMicrosoftSignature -Path 'x.exe' } | Should -Not -Throw
+    }
+    It 'refuse un exécutable non signé' {
+        $script:SigGet = { param($Path) [pscustomobject]@{ Status = 'NotSigned'; SignerCertificate = $null } }
+        { Assert-HSFMicrosoftSignature -Path 'x.exe' } | Should -Throw '*Signature Microsoft*'
+    }
+    It 'refuse une signature valide d''un autre éditeur' {
+        $script:SigGet = { param($Path) [pscustomobject]@{ Status = 'Valid'; SignerCertificate = [pscustomobject]@{ Subject = 'CN=Contoso, O=Contoso Ltd' } } }
+        { Assert-HSFMicrosoftSignature -Path 'x.exe' } | Should -Throw '*Signature Microsoft*'
+    }
+    It 'trouve l''exécutable dans un dossier ou une archive Sysmon' {
+        $name = 'Sysmon.exe'; if ([Environment]::Is64BitOperatingSystem) { $name = 'Sysmon64.exe' }
+        $dir = Join-Path -Path $TestDrive -ChildPath 'Sysmon'
+        $null = New-Item -ItemType Directory -Path $dir -Force
+        Set-Content -LiteralPath (Join-Path -Path $dir -ChildPath $name) -Value 'x'
+        Resolve-HSFSysmonExe -Source $dir | Should -Be (Join-Path -Path $dir -ChildPath $name)
+        $zip = Join-Path -Path $TestDrive -ChildPath 'Sysmon.zip'
+        Compress-Archive -Path (Join-Path -Path $dir -ChildPath $name) -DestinationPath $zip -Force
+        Split-Path -Path (Resolve-HSFSysmonExe -Source $zip) -Leaf | Should -Be $name
+        { Resolve-HSFSysmonExe -Source (Join-Path -Path $TestDrive -ChildPath 'absent') } | Should -Throw '*introuvable*'
     }
 }
 

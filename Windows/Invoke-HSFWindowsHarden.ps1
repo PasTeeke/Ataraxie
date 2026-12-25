@@ -8,9 +8,9 @@
     affiché et enregistré. Avec -Apply, chaque valeur d'origine est sauvegardée avant d'être changée ;
     -Restore remet ces valeurs.
 
-    Corrigé automatiquement : valeurs de registre numériques et stratégie d'audit avancée. Le reste (droits
-    utilisateur, LAPS, administrateurs locaux, BitLocker, pare-feu, logiciels…) figure au plan comme correction
-    manuelle, avec la marche à suivre.
+    Corrigé automatiquement : valeurs de registre numériques, stratégie d'audit avancée et, au niveau Maximal,
+    l'installation de Sysmon. Le reste (droits utilisateur, LAPS, administrateurs locaux, BitLocker,
+    pare-feu…) figure au plan comme correction manuelle, avec la marche à suivre.
 
 .PARAMETER ResultsPath
     results.json produit par l'audit de cette machine.
@@ -39,6 +39,11 @@
 
 .PARAMETER HostName
     Hôte à prendre dans results.json (par défaut : cette machine). Un autre hôte ne permet que l'aperçu.
+
+.PARAMETER SysmonPath
+    Sysmon déjà téléchargé (Sysmon.zip, son dossier extrait ou Sysmon64.exe), pour une machine sans accès à
+    download.sysinternals.com. Sans lui, Sysmon est téléchargé chez Microsoft. Sa signature Microsoft est
+    vérifiée avant l'installation.
 
 .EXAMPLE
     .\Windows\Invoke-HSFWindowsHarden.ps1 -ResultsPath C:\Ataraxie-test\results.json -Level Standard
@@ -77,6 +82,7 @@ param(
     [switch] $Force,
     [string] $OutputPath,
     [string] $HostName,
+    [string] $SysmonPath,
     [string] $CatalogPath
 )
 
@@ -120,6 +126,59 @@ $script:AuditSet = {
     $f = 'disable'; if ($Setting -band 2) { $f = 'enable' }
     $null = & auditpol.exe /set /subcategory:$Guid /success:$s /failure:$f
     if ($LASTEXITCODE -ne 0) { throw ('auditpol a échoué pour {0}' -f $Guid) }
+}
+
+# Sysmon : présence, installation (configuration par défaut de Sysmon) et désinstallation.
+$script:SysmonInstalled = { [bool](Get-Service -Name 'Sysmon64', 'Sysmon' -ErrorAction SilentlyContinue) }
+$script:SysmonInstall = {
+    param([string] $Source)
+    $exe = Resolve-HSFSysmonExe -Source $Source
+    Assert-HSFMicrosoftSignature -Path $exe
+    $null = & $exe -accepteula -i
+    if ($LASTEXITCODE -ne 0) { throw ('Installation de Sysmon refusée (code {0})' -f $LASTEXITCODE) }
+}
+$script:SysmonUninstall = {
+    foreach ($n in 'Sysmon64.exe', 'Sysmon.exe') {
+        $exe = Join-Path -Path $env:SystemRoot -ChildPath $n
+        if (Test-Path -LiteralPath $exe) { $null = & $exe -u force; return }
+    }
+    throw 'Sysmon introuvable dans le dossier Windows'
+}
+$script:SigGet = { param([string] $Path) Get-AuthenticodeSignature -LiteralPath $Path }
+
+#endregion
+
+#region Logiciels ----------------------------------------------------------------------------
+
+# Règles corrigées par l'installation d'un logiciel plutôt que par une valeur de registre.
+$script:Installers = @{ 'HSF-W-LOG-007' = 'Sysmon' }
+
+function Assert-HSFMicrosoftSignature {
+    <# Refuse un exécutable sans signature Authenticode valide de Microsoft. #>
+    param([string] $Path)
+    $sig = & $script:SigGet $Path
+    if ([string]$sig.Status -ne 'Valid' -or $null -eq $sig.SignerCertificate -or [string]$sig.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation') {
+        throw ('Signature Microsoft absente ou invalide : {0} ({1})' -f $Path, $sig.Status)
+    }
+}
+
+function Resolve-HSFSysmonExe {
+    <# Exécutable Sysmon à lancer : fourni (zip, dossier, exe) ou téléchargé chez Microsoft. #>
+    param([string] $Source)
+    $name = 'Sysmon.exe'; if ([Environment]::Is64BitOperatingSystem) { $name = 'Sysmon64.exe' }
+    if (-not $Source) {
+        [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+        $Source = Join-Path -Path ([System.IO.Path]::GetTempPath()) -ChildPath ('hsf-sysmon-{0}.zip' -f [guid]::NewGuid())
+        Invoke-WebRequest -Uri 'https://download.sysinternals.com/files/Sysmon.zip' -OutFile $Source -UseBasicParsing
+    }
+    if ($Source -match '\.zip$') {
+        $dir = Join-Path -Path ([System.IO.Path]::GetTempPath()) -ChildPath ('hsf-sysmon-{0}' -f [guid]::NewGuid())
+        Expand-Archive -LiteralPath $Source -DestinationPath $dir -Force
+        $Source = $dir
+    }
+    if (Test-Path -LiteralPath $Source -PathType Container) { $Source = Join-Path -Path $Source -ChildPath $name }
+    if (-not (Test-Path -LiteralPath $Source -PathType Leaf)) { throw ('Sysmon introuvable : {0}' -f $Source) }
+    return $Source
 }
 
 #endregion
@@ -204,7 +263,11 @@ function New-HSFHardenPlan {
         if ($cons.Count -eq 0 -and $rule.ContainsKey('Target') -and $null -ne $rule.Target) { $cons = @(@{ Op = [string]$rule.Target.Op; Value = $rule.Target.Value }) }
         $base = [ordered]@{ RuleId = $rule.Id; Title = $rule.Title; Category = $rule.Category; Severity = $rule.Severity }
         $why = $null
-        if ($rule.Check.Type -eq 'Registry') {
+        if ($script:Installers.ContainsKey($rule.Id)) {
+            $a = Copy-HSFDict $base
+            $a.Type = 'Install'; $a.Software = $script:Installers[$rule.Id]
+            [void]$actions.Add($a)
+        } elseif ($rule.Check.Type -eq 'Registry') {
             $target = Get-HSFHardenTarget $cons
             if ($null -eq $target) { $why = 'Valeur attendue non numérique ou contradictoire entre référentiels' }
             else {
@@ -256,12 +319,14 @@ function Write-HSFHardenJournal {
 
 function Invoke-HSFHardenApply {
     <# Sauvegarde l'état actuel de chaque cible, puis applique. Renvoie la sauvegarde. #>
-    param($Plan, [string] $BackupPath, [string] $JournalPath)
+    param($Plan, [string] $BackupPath, [string] $JournalPath, [string] $SysmonSource)
     $saved = New-Object System.Collections.ArrayList
     foreach ($a in $Plan.Actions) {
         if ($a.Type -eq 'Registry') {
             $cur = & $script:RegGet $a.Path $a.Name
             [void]$saved.Add([ordered]@{ Type = 'Registry'; RuleId = $a.RuleId; Path = $a.Path; Name = $a.Name; Exists = $cur.Exists; Value = $cur.Value; Kind = $cur.Kind })
+        } elseif ($a.Type -eq 'Install') {
+            [void]$saved.Add([ordered]@{ Type = 'Install'; RuleId = $a.RuleId; Software = $a.Software; WasInstalled = [bool](& $script:SysmonInstalled) })
         } else {
             [void]$saved.Add([ordered]@{ Type = 'AuditPolicy'; RuleId = $a.RuleId; Guid = $a.Guid; Setting = (& $script:AuditGet $a.Guid) })
         }
@@ -277,6 +342,11 @@ function Invoke-HSFHardenApply {
                 $kind = 'DWord'
                 & $script:RegSet $a.Path $a.Name $a.Value $kind
                 Write-HSFHardenJournal $JournalPath 'Harden.Set' ('{0} : {1}\{2} = {3}' -f $a.RuleId, $a.Path, $a.Name, $a.Value) $null
+            } elseif ($a.Type -eq 'Install') {
+                # Sysmon présent mais désactivé : le réactiver relève de son administrateur, pas d'une réinstallation.
+                if (& $script:SysmonInstalled) { throw 'Sysmon est déjà installé mais désactivé : à réactiver à la main' }
+                & $script:SysmonInstall $SysmonSource
+                Write-HSFHardenJournal $JournalPath 'Harden.Install' ('{0} : {1} installé' -f $a.RuleId, $a.Software) $null
             } else {
                 & $script:AuditSet $a.Guid $a.Setting
                 Write-HSFHardenJournal $JournalPath 'Harden.Set' ('{0} : audit {1} = {2}' -f $a.RuleId, $a.Subcategory, $a.Setting) $null
@@ -303,6 +373,9 @@ function Invoke-HSFHardenRestore {
                     & $script:RegSet $e.Path $e.Name $e.Value $kind
                 } else { & $script:RegRemove $e.Path $e.Name }
                 Write-HSFHardenJournal $JournalPath 'Harden.Restore' ('{0} : {1}\{2} restaurée' -f $e.RuleId, $e.Path, $e.Name) $null
+            } elseif ($e.Type -eq 'Install') {
+                # Un logiciel déjà présent avant le durcissement n'est jamais retiré.
+                if (-not $e.WasInstalled) { & $script:SysmonUninstall; Write-HSFHardenJournal $JournalPath 'Harden.Restore' ('{0} : {1} désinstallé' -f $e.RuleId, $e.Software) $null }
             } else {
                 & $script:AuditSet $e.Guid ([int]$e.Setting)
                 Write-HSFHardenJournal $JournalPath 'Harden.Restore' ('{0} : audit {1} restauré ({2})' -f $e.RuleId, $e.Guid, $e.Setting) $null
@@ -376,6 +449,7 @@ $planPath = Join-Path -Path $OutputPath -ChildPath ('harden-plan-{0}.json' -f $s
 Write-Host ('Durcissement de {0} ({1}), niveau {2} : {3} correction(s) automatique(s), {4} manuelle(s).' -f $plan.Host, $plan.Role, $plan.Level, @($plan.Actions).Count, @($plan.Manual).Count)
 foreach ($a in $plan.Actions) {
     if ($a.Type -eq 'Registry') { Write-Host ('  {0}  {1}\{2} = {3}' -f $a.RuleId, $a.Path, $a.Name, $a.Value) }
+    elseif ($a.Type -eq 'Install') { Write-Host ('  {0}  installation : {1}' -f $a.RuleId, $a.Software) }
     else { Write-Host ('  {0}  audit « {1} » : {2}' -f $a.RuleId, $a.Subcategory, @{ 1 = 'succès'; 2 = 'échec'; 3 = 'succès et échec' }[[int]$a.Setting]) }
 }
 if (@($plan.Manual).Count -gt 0) { Write-Host 'À corriger à la main (détail dans le plan) :'; foreach ($m in $plan.Manual) { Write-Host ('  {0}  {1}' -f $m.RuleId, $m.Title) } }
@@ -390,7 +464,7 @@ Write-Warning 'Certains réglages peuvent couper un accès (NTLM, Bureau à dist
 if (-not (Confirm-HSF ('Appliquer {0} correction(s) sur {1} ?' -f @($plan.Actions).Count, $plan.Host))) { Write-Host 'Abandon : rien n''a été modifié.'; return }
 $journal = Join-Path -Path $OutputPath -ChildPath 'harden-journal.jsonl'
 $backupPath = Join-Path -Path $OutputPath -ChildPath ('harden-backup-{0}.json' -f $stamp)
-$res = Invoke-HSFHardenApply -Plan $plan -BackupPath $backupPath -JournalPath $journal
+$res = Invoke-HSFHardenApply -Plan $plan -BackupPath $backupPath -JournalPath $journal -SysmonSource $SysmonPath
 Write-Host ('{0} correction(s) appliquée(s), {1} en échec. Sauvegarde : {2}' -f $res.Applied, $res.Failed, $res.Backup)
 Write-Host ('Pour revenir en arrière : .\Windows\Invoke-HSFWindowsHarden.ps1 -Restore "{0}"' -f $res.Backup)
 Write-Host 'Relancez l''audit pour vérifier le résultat. Certains réglages demandent un redémarrage.'

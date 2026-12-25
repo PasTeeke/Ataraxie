@@ -9,6 +9,8 @@
   en totalité (`-All`) ou selon un fichier de l'interface. Aperçu par défaut, `-Apply` avec confirmation et
   sauvegarde, `-Restore` pour revenir en arrière, journal chaîné. Corrige le registre et la stratégie
   d'audit ; le reste est listé en correction manuelle.
+- Durcissement Windows, niveau Maximal : installation de Sysmon (téléchargé chez Microsoft ou fourni avec
+  `-SysmonPath`, signature Microsoft vérifiée), désinstallé au retour arrière s'il était absent avant.
 - Durcissement Linux (`hsf-linux-harden.sh`) : refait un audit puis corrige, par niveau, en totalité ou
   selon un fichier de l'interface. Paramètres noyau, options SSH (vérifiées par `sshd -t`), modules,
   services inutiles et, au niveau Maximal, installation de fail2ban, des mises à jour automatiques et

@@ -263,10 +263,15 @@ l'outil demande de taper OUI. Avant chaque changement, il sauvegarde la valeur d
 
 Relancez ensuite l'audit pour vérifier. Certains réglages ne prennent effet qu'après un redémarrage.
 
-Ce qui est corrigé automatiquement : les valeurs de registre et la stratégie d'audit. Le reste (droits
-utilisateur, LAPS, administrateurs locaux, BitLocker, pare-feu, Sysmon…) figure au plan comme correction
-manuelle, avec la marche à suivre. Quand les référentiels retenus demandent des valeurs différentes, l'outil
+Ce qui est corrigé automatiquement : les valeurs de registre, la stratégie d'audit et, au niveau Maximal,
+l'installation de Sysmon. Le reste (droits utilisateur, LAPS, administrateurs locaux, BitLocker,
+pare-feu…) figure au plan comme correction manuelle, avec la marche à suivre. Quand les référentiels retenus demandent des valeurs différentes, l'outil
 pose celle qui les satisfait tous ; s'ils se contredisent, la règle passe en correction manuelle.
+
+Sysmon est téléchargé chez Microsoft (download.sysinternals.com), sa signature Microsoft est vérifiée,
+puis il est installé avec sa configuration par défaut. Sur une machine sans accès à ce site, téléchargez
+`Sysmon.zip` avec un navigateur et indiquez-le : `-SysmonPath C:\Users\vous\Downloads\Sysmon.zip`. Le retour
+arrière désinstalle Sysmon s'il n'était pas là avant ; un Sysmon déjà installé n'est jamais retiré.
 
 Certains réglages peuvent couper un accès : refuser NTLM peut casser des partages anciens, durcir le Bureau
 à distance peut couper une session. Essayez toujours d'abord sur une machine de test, et gardez la

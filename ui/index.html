@@ -223,7 +223,7 @@ nav.top a:hover, nav.top a[aria-current] { border-bottom-color: var(--t-essentie
     { id: 'standard', win: 'Standard', name: 'Standard', sub: 'Recommandé', note: "Corrige tous les écarts, avec les valeurs ANSSI Intermédiaire et CIS niveau 1. Convient à la plupart des machines d'une entreprise." },
     { id: 'renforce', win: 'Renforce', name: 'Renforcé', sub: 'Machines sensibles', note: "Ajoute les valeurs ANSSI Renforcé et CIS niveau 2. Pour les serveurs exposés et les postes d'administrateurs." },
     { id: 'eleve', win: 'Eleve', name: 'Élevé', sub: 'Systèmes critiques', note: 'Les valeurs les plus strictes des référentiels (ANSSI Élevé, CIS niveau 2).' },
-    { id: 'maximal', win: 'Maximal', name: 'Maximal', sub: 'Au-delà des référentiels', note: "Le niveau Élevé, plus les ajouts de durcissement, logiciels compris : fail2ban, mises à jour automatiques, USBGuard sous Linux ; NTLM sortant refusé sous Windows." }
+    { id: 'maximal', win: 'Maximal', name: 'Maximal', sub: 'Au-delà des référentiels', note: "Le niveau Élevé, plus les ajouts de durcissement, logiciels compris : fail2ban, mises à jour automatiques, USBGuard sous Linux ; NTLM sortant refusé et Sysmon sous Windows." }
   ];
   var LRANK = { essentiel: 1, standard: 2, renforce: 3, eleve: 4, maximal: 5 };
   var STATUS_FR = { NonCompliant: 'En écart', Exception: 'Dérogation', Compliant: 'Conforme', NotEvaluated: 'Non évalué', NotApplicable: 'Non applicable' };
