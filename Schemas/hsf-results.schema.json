@@ -328,6 +328,10 @@
             "Role": {
               "type": "string"
             },
+            "RoleOrigin": {
+              "type": "string",
+              "description": "Origine du rôle retenu : option, fiche de mission ou détection (outil Linux)."
+            },
             "Os": {
               "type": "string"
             },

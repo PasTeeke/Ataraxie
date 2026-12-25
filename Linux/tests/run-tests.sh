@@ -205,6 +205,17 @@ else
     printf '  [IGNORÉ] question du rôle : commande script (util-linux) absente\n'
 fi
 
+echo "== Recherche des répertoires inscriptibles coupée"
+# Faux timeout qui simule une coupure (code 124) : la limite doit être consignée.
+mkdir -p "$WORK/tobin"; printf '#!/bin/sh\nexit 124\n' > "$WORK/tobin/timeout"; chmod +x "$WORK/tobin/timeout"
+PATH="$WORK/tobin:$PATH" "$AUDIT" --collect-only -o "$WORK/ww-collect" < /dev/null >/dev/null 2>&1
+check "collecte : coupure à 120 s consignée" bash -c "grep -q '^ww_dirs	Recherche interrompue' '$WORK'/ww-collect/snapshot/*/errors.tsv"
+mkdir -p "$WORK/ww"; cp -r "$HERE/fixtures/gw-edge01" "$WORK/ww/"
+: > "$WORK/ww/gw-edge01/ww_dirs.txt"; printf 'ww_dirs\tRecherche interrompue après 120 s sur /\n' >> "$WORK/ww/gw-edge01/errors.tsv"
+(cd "$WORK/ww/gw-edge01" && sha256sum $(awk '{print $2}' manifest.sha256) > m.new && mv m.new manifest.sha256)
+"$AUDIT" -s "$WORK/ww" -o "$WORK/ww-run" >/dev/null 2>&1
+expect "recherche coupée sans résultat : non évalué" "$(finding "$WORK/ww-run/results.json" gw-edge01 HSF-L-FS-005 Status)" NotEvaluated
+
 echo "== Assistant interactif (menus texte, terminal simulé)"
 out=$(setsid "$AUDIT" -I -o "$WORK/notty" < /dev/null 2>&1); sleep 1
 [[ $out == *HSF.CORE.013* ]] && ok "assistant refusé sans terminal" || ko "assistant refusé sans terminal"

@@ -247,6 +247,7 @@ hsf_collect() {
         for m in $(awk '$3 ~ /^(ext[234]|xfs|btrfs|tmpfs|zfs|jfs|reiserfs|f2fs)$/ && $2 !~ /^\/(proc|sys|run\/user)/ {print $2}' /proc/self/mounts | sort -u); do
             if c_have timeout; then
                 timeout 120 find "$m" -xdev -type d -perm -0002 ! -perm -1000 -print 2>/dev/null >> "$C_DIR/ww_dirs.txt"
+                [ $? = 124 ] && c_err ww_dirs "Recherche interrompue après 120 s sur $m"
             else
                 find "$m" -xdev -type d -perm -0002 ! -perm -1000 -print 2>/dev/null >> "$C_DIR/ww_dirs.txt"
             fi
@@ -1051,7 +1052,10 @@ observe() {
             O_VALUE=$( [ -z "$miss" ] && echo 0 || echo "$miss" | tr ',' '\n' | wc -l); O_TEXT="Options manquantes sur ${w[1]} : ${miss:-aucune}"; O_ORIGIN='/proc/self/mounts' ;;
         ww_nosticky)
             snapfile ww_dirs.txt || { ne "${ERR[ww_dirs]:-Recherche non effectuée}"; return; }
-            O_VALUE=$(grep -c . "$SNAP/ww_dirs.txt"); O_TEXT="$O_VALUE répertoire(s)$( [ "$O_VALUE" -gt 0 ] && printf ' : %s' "$(head -n5 "$SNAP/ww_dirs.txt" | paste -sd, -)")"
+            O_VALUE=$(grep -c . "$SNAP/ww_dirs.txt")
+            # Liste vide après une coupure : rien ne prouve l'absence de répertoire, donc non évalué.
+            [ "$O_VALUE" = 0 ] && [ -n "${ERR[ww_dirs]:-}" ] && { ne "${ERR[ww_dirs]}"; return; }
+            O_TEXT="$O_VALUE répertoire(s)$( [ "$O_VALUE" -gt 0 ] && printf ' : %s' "$(head -n5 "$SNAP/ww_dirs.txt" | paste -sd, -)")"
             O_ORIGIN='find -xdev sur les systèmes de fichiers locaux'
             [ "$H_ROOT" = 1 ] || O_ORIGIN+=' (sans root : répertoires non lisibles ignorés)' ;;
         modules)
