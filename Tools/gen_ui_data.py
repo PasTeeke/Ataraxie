@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Données de l'interface graphique (ui/hsf-data.js), extraites des deux catalogues de règles.
+"""Données de l'interface graphique (docs/hsf-data.js), extraites des deux catalogues de règles.
 
 Usage : python3 -I Tools/gen_ui_data.py [dossier du dépôt] [fichier de sortie]
 À relancer après toute modification d'un catalogue ; les tests Linux vérifient que le fichier est à jour.
@@ -135,7 +135,7 @@ def main():
         known = {c['code'] for c in data[osname]['categories']}
         assert all(r['cat'] in known for r in data[osname]['rules']), 'catégorie inconnue (%s)' % osname
         assert all(r['sev'] in SEVERITIES for r in data[osname]['rules']), 'sévérité inconnue (%s)' % osname
-    out = sys.argv[2] if len(sys.argv) > 2 else os.path.join(root, 'ui', 'hsf-data.js')
+    out = sys.argv[2] if len(sys.argv) > 2 else os.path.join(root, 'docs', 'hsf-data.js')
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(out, 'w', encoding='utf-8', newline='\n') as f:
         f.write('// Généré par Tools/gen_ui_data.py à partir des catalogues de règles. Ne pas modifier à la main.\n')

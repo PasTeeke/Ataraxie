@@ -158,7 +158,7 @@ partielle est toujours signalée dans le rapport, pour qu'on ne la prenne pas po
 
 ### Avec l'interface graphique
 
-Ouvrez `ui/index.html` dans un navigateur (double-clic sur le fichier). La page fonctionne hors ligne et
+Ouvrez [l'interface graphique](docs/composer.html) (`docs/composer.html`, double-clic sur le fichier). La page fonctionne hors ligne et
 n'envoie rien sur Internet. Vous y choisissez le système, le niveau, les familles et, si besoin, les règles
 une par une ; chaque règle est expliquée, avec sa gravité et les référentiels qui la demandent. La page
 prépare le fichier de sélection (`hsf-selection.conf` pour Linux, `hsf-selection.psd1` pour Windows) et la
@@ -370,3 +370,8 @@ HardeningKitty et de ComplianceAsCode, dont les mentions de licence figurent dan
 
 Pour lancer les tests, régénérer les catalogues de règles ou contribuer, voir
 [CONTRIBUTING.md](CONTRIBUTING.md).
+
+Cette documentation et l'interface graphique existent aussi sous forme de petit site, dans le dossier
+`docs/` : [documentation](docs/index.html) et [composition d'un audit](docs/composer.html). Le dossier
+s'ouvre directement depuis le disque et peut être hébergé tel quel sur n'importe quel serveur de pages
+statiques (GitHub Pages, par exemple, avec le dossier `docs/` comme source).

@@ -60,13 +60,6 @@ Sources :
   [ComplianceAsCode](https://github.com/ComplianceAsCode/content) (licence BSD-3) ;
 - références ANSSI pour Windows : saisies à partir des guides, qualifiées Exacte ou Thematique.
 
-Après toute modification d'un catalogue, régénérez les données de l'interface graphique (les tests Linux
-vérifient qu'elles sont à jour) :
-
-```bash
-python3 -I Tools/gen_ui_data.py
-```
-
 Des recommandations CIS, les catalogues ne reprennent que le numéro, le niveau et le titre court, en
 application des conditions d'utilisation du CIS.
 
@@ -86,6 +79,20 @@ non applicable avec la mention « évalué au niveau Maximal ».
   `Tools/gen_windows_catalog.py`).
 
 Un ajout reste une vérification : l'outil propose la correction, il n'installe et ne modifie rien.
+
+## Site de documentation
+
+Le dossier `docs/` contient le site : `index.html` (la documentation, générée depuis `README.md`),
+`composer.html` (l'interface graphique) et `hsf-data.js` (les règles, générées depuis les catalogues).
+Après toute modification du README ou d'un catalogue :
+
+```bash
+python3 -I Tools/gen_docs.py
+python3 -I Tools/gen_ui_data.py
+```
+
+Les tests Linux échouent si l'un de ces fichiers n'est pas à jour. Le site n'utilise aucune ressource
+externe : il fonctionne hors ligne et s'héberge tel quel.
 
 ## Manifeste d'intégrité
 
