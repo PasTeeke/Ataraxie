@@ -143,22 +143,25 @@ complet.
 
 ### Avec l'interface graphique
 
-Ouvrez `ui/index.html` dans un navigateur (double-clic sur le fichier), ou la version en ligne si elle est hébergée. La page fonctionne hors ligne et
-n'envoie rien sur Internet. Vous y choisissez le système, les familles et, si besoin, les règles
-une par une ; chaque règle est expliquée, avec sa gravité et les référentiels qui la demandent. La page
-prépare le fichier de sélection (`hsf-selection.conf` pour Linux, `hsf-selection.psd1` pour Windows) et la
-commande à lancer :
+L'interface sert à composer un durcissement (section 5). Ouvrez `ui/index.html` dans un navigateur
+(double-clic sur le fichier), ou la version en ligne si elle est hébergée. La page fonctionne hors ligne,
+n'exécute rien et n'envoie rien sur Internet.
+
+Vous pouvez y charger le `results.json` d'un audit : la page affiche alors l'état de chaque règle sur la
+machine (en écart, conforme…) et ne coche que les écarts. Vous choisissez le niveau, les familles et, si
+besoin, les règles une par une ; chaque règle est expliquée, avec sa gravité, les référentiels qui la
+demandent et le niveau à partir duquel elle est corrigée. La page prépare le fichier de durcissement
+(`hsf-durcissement.conf` pour Linux, `hsf-durcissement.psd1` pour Windows) et les commandes à copier :
 
 ```bash
-./Linux/hsf-linux-audit.sh --selection hsf-selection.conf
+sudo ./Linux/hsf-linux-harden.sh --selection hsf-durcissement.conf
 ```
 
 ```powershell
-.\Windows\Invoke-HSFWindowsAudit.ps1 -SelectionPath .\hsf-selection.psd1
+.\Windows\Invoke-HSFWindowsHarden.ps1 -ResultsPath .\results.json -SelectionPath .\hsf-durcissement.psd1
 ```
 
-En ligne de commande, l'assistant interactif (`-I` / `-Interactive`) propose les mêmes choix sous forme de
-listes à cocher.
+Ces commandes affichent le plan sans rien modifier ; ajoutez `--apply` / `-Apply` pour appliquer.
 
 ## 5. Mode d'emploi
 
@@ -246,7 +249,7 @@ Après un audit, `Invoke-HSFWindowsHarden.ps1` corrige les écarts trouvés sur 
 .\Windows\Invoke-HSFWindowsHarden.ps1 -ResultsPath C:\Ataraxie-test\results.json -All
 
 # Un fichier préparé avec l'interface (niveau, familles, règles)
-.\Windows\Invoke-HSFWindowsHarden.ps1 -ResultsPath C:\Ataraxie-test\results.json -SelectionPath .\hsf-selection.psd1
+.\Windows\Invoke-HSFWindowsHarden.ps1 -ResultsPath C:\Ataraxie-test\results.json -SelectionPath .\hsf-durcissement.psd1
 ```
 
 Par défaut, rien n'est modifié : l'outil affiche les corrections prévues et les enregistre dans
@@ -283,7 +286,7 @@ sudo ./Linux/hsf-linux-harden.sh --all
 ```
 
 ```bash
-sudo ./Linux/hsf-linux-harden.sh --selection hsf-selection.conf
+sudo ./Linux/hsf-linux-harden.sh --selection hsf-durcissement.conf
 ```
 
 Par défaut, rien n'est modifié : l'outil affiche les corrections prévues et les enregistre dans

@@ -47,6 +47,27 @@ PLAIN = {
     },
 }
 SEVERITIES = ['Critical', 'High', 'Medium', 'Low', 'Info']
+LEVELS = ['essentiel', 'standard', 'renforce', 'eleve', 'maximal']
+
+
+def ref_level(source, level):
+    """Niveau de durcissement à partir duquel une référence compte (mêmes règles que les scripts)."""
+    lv = (level or '').lower()
+    if source == 'ANSSI':
+        return {'renforce': 3, 'eleve': 4}.get(lv, 2)
+    if source == 'CIS':
+        parts = [x.strip() for x in lv.split('|') if x.strip()] or ['l1']
+        return min({'l2': 3, 'ng': 4}.get(x, 2) for x in parts)
+    return 2
+
+
+def rule_level(extra, refs):
+    """Plus petit niveau où le durcissement retient la règle : Maximal pour un ajout, sinon la référence la moins exigeante."""
+    if extra:
+        return 'maximal'
+    if not refs:
+        return 'standard'
+    return LEVELS[min(ref_level(s, l) for s, l in refs) - 1]
 
 
 def parse_psd1(text):
@@ -100,8 +121,13 @@ def windows(root):
     cat = parse_psd1(open(path, encoding='utf-8-sig').read())
     rules = []
     for r in cat['Rules']:
+        extra = bool(r.get('Extra'))
+        pairs = [(x['Source'], x.get('Level', '')) for x in r.get('References', [])]
+        # Niveau et rôles de chaque référence : l'interface retrouve le calcul du script pour le rôle de la machine.
+        rl = sorted({(ref_level(x['Source'], x.get('Level', '')), ','.join(x.get('Roles', []))) for x in r.get('References', [])})
         rules.append(dict(id=r['Id'], cat=r['Category'], sev=r['Severity'], title=r['Title'], desc=r.get('Description', ''),
-                          extra=bool(r.get('Extra')), roles=r.get('Roles', []),
+                          extra=extra, roles=r.get('Roles', []), lvl=rule_level(extra, pairs),
+                          rl=[[a, b.split(',') if b else []] for a, b in rl],
                           refs=sorted({x['Source'] for x in r.get('References', [])})))
     return dict(categories=[dict(code=c, label=PLAIN['windows'][c], tech=cat['Categories'][c]) for c in cat['CategoryOrder']],
                 referentials=['ANSSI', 'Microsoft', 'CIS'], rules=rules)
@@ -116,21 +142,24 @@ def linux(root):
             cats.append(dict(code=code, label=PLAIN['linux'][code], tech=label))
         elif line.startswith('hsf_rule '):
             w = shlex.split(line)
-            rules.append(dict(id=w[1], cat=w[2], sev=w[3], title=w[5], desc=w[6], extra=False, roles=[], refs=[]))
+            rules.append(dict(id=w[1], cat=w[2], sev=w[3], title=w[5], desc=w[6], extra=False, roles=[], refs=[], pairs=[]))
         elif line.startswith('hsf_ref '):
-            src = shlex.split(line)[1]
+            w = shlex.split(line)
+            src = w[1]
+            rules[-1]['pairs'].append((src, w[6]))
             if src not in rules[-1]['refs']:
                 rules[-1]['refs'].append(src)
         elif line.strip() == 'hsf_extra':
             rules[-1]['extra'] = True
     for r in rules:
         r['refs'].sort()
+        r['lvl'] = rule_level(r['extra'], r.pop('pairs'))
     return dict(categories=cats, referentials=['ANSSI', 'CIS', 'STIG'], rules=rules)
 
 
 def main():
     root = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    data = dict(severities=SEVERITIES, windows=windows(root), linux=linux(root))
+    data = dict(severities=SEVERITIES, levels=LEVELS, windows=windows(root), linux=linux(root))
     for osname in ('windows', 'linux'):
         known = {c['code'] for c in data[osname]['categories']}
         assert all(r['cat'] in known for r in data[osname]['rules']), 'catégorie inconnue (%s)' % osname

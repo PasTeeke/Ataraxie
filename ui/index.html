@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ataraxie, composer un audit</title>
+<title>Ataraxie, composer un durcissement</title>
 <style>
 :root {
   --bg: #eef1f3;
@@ -144,44 +144,44 @@ nav.top a:hover, nav.top a[aria-current] { border-bottom-color: var(--t-essentie
 </div></nav>
 <main class="wrap">
   <header class="intro">
-    <h1>Composer un audit Ataraxie</h1>
-    <p>Choisissez le système, le niveau d'exigence et les familles de contrôles. La page prépare un fichier de sélection à donner au script, et la commande à lancer. Rien n'est envoyé sur Internet : tout se passe dans votre navigateur.</p>
+    <h1>Composer un durcissement Ataraxie</h1>
+    <p>Choisissez ce que le script doit corriger : un niveau, des familles, ou des règles une par une. La page prépare le fichier à donner au script et la commande à copier. Elle n'exécute rien et n'envoie rien sur Internet.</p>
     <a class="jump" href="#h-out">Aller à votre fichier</a>
   </header>
 
   <div class="steps">
-    <section class="step" aria-labelledby="h-os">
-      <h2 id="h-os"><span class="n">1</span>Système à auditer</h2>
-      <p class="help">Les règles et le format du fichier dépendent du système.</p>
-      <div class="os" role="radiogroup" aria-labelledby="h-os">
+    <section class="step" aria-labelledby="h-res">
+      <h2 id="h-res"><span class="n">1</span>Résultat d'audit et système</h2>
+      <p class="help">Facultatif : chargez le <code>results.json</code> d'un audit pour voir les écarts réels de la machine. Seules les règles en écart sont alors cochées. Le fichier reste dans votre navigateur.</p>
+      <div class="loadrow">
+        <label class="field">Résultat d'audit (results.json)
+          <input type="file" id="results" accept=".json,application/json">
+        </label>
+        <label class="field" id="host-field" hidden>Machine
+          <select id="host"></select>
+        </label>
+        <button type="button" class="linkbtn" id="unload" hidden>Retirer le résultat</button>
+      </div>
+      <p class="loaded" id="loaded" role="status"></p>
+      <div class="os" role="radiogroup" aria-labelledby="h-res">
         <div><input type="radio" name="os" id="os-windows" value="windows"><label for="os-windows"><strong>Windows</strong><span>Postes, serveurs, contrôleurs de domaine</span></label></div>
         <div><input type="radio" name="os" id="os-linux" value="linux" checked><label for="os-linux"><strong>Linux</strong><span>Debian, Ubuntu, Red Hat et dérivées, SUSE</span></label></div>
       </div>
     </section>
 
     <section class="step" aria-labelledby="h-level">
-      <h2 id="h-level"><span class="n">2</span>Niveau de sécurité</h2>
-      <p class="help">Comme l'acier qu'on trempe, chaque niveau durcit davantage. L'audit, lui, vérifie toujours tout : le niveau servira au durcissement automatique, en préparation.</p>
+      <h2 id="h-level"><span class="n">2</span>Niveau de durcissement</h2>
+      <p class="help">Comme l'acier qu'on trempe, chaque niveau durcit davantage : plus de corrections, des valeurs plus strictes.</p>
       <div class="temper" role="radiogroup" aria-labelledby="h-level" id="temper"></div>
       <p class="level-note" id="level-note" aria-live="polite"></p>
     </section>
 
     <section class="step" aria-labelledby="h-cats">
-      <h2 id="h-cats"><span class="n">3</span>Familles de contrôles</h2>
-      <p class="help">Cochez les familles à vérifier. Ouvrez une famille pour retirer ou ajouter une règle précise.</p>
+      <h2 id="h-cats"><span class="n">3</span>Familles et règles à corriger</h2>
+      <p class="help">Le niveau coche les règles qu'il couvre. Décochez une famille ou une règle pour ne pas y toucher, cochez-en une pour l'ajouter.</p>
       <div class="tools">
         <label class="field">Chercher une règle
           <input type="search" id="q" placeholder="Mot de passe, SMBv1, fail2ban…" autocomplete="off">
-        </label>
-        <label class="field">Gravité minimale
-          <select id="sev">
-            <option value="">Selon le niveau</option>
-            <option value="Info">Toutes les règles</option>
-            <option value="Low">Low et au-dessus</option>
-            <option value="Medium">Medium et au-dessus</option>
-            <option value="High">High et Critical</option>
-            <option value="Critical">Critical seulement</option>
-          </select>
         </label>
         <div>
           <button type="button" class="linkbtn" id="all">Tout cocher</button>
@@ -190,30 +190,25 @@ nav.top a:hover, nav.top a[aria-current] { border-bottom-color: var(--t-essentie
       </div>
       <ul class="cats" id="cats"></ul>
     </section>
-
-    <section class="step" aria-labelledby="h-refs">
-      <h2 id="h-refs"><span class="n">4</span>Référentiels qui comptent pour le résultat</h2>
-      <p class="help">L'avis de chaque référentiel reste dans le rapport ; seuls ceux cochés décident si un point est conforme.</p>
-      <div class="refs" id="refs"></div>
-    </section>
   </div>
 
   <aside class="out" aria-labelledby="h-out">
     <h2 id="h-out">Votre fichier</h2>
     <p class="summary" id="summary" aria-live="polite"></p>
     <div id="error" class="err" hidden></div>
-    <pre id="file" aria-label="Contenu du fichier de sélection"></pre>
+    <pre id="file" aria-label="Contenu du fichier de durcissement"></pre>
     <div class="actions">
       <button type="button" class="primary" id="download">Télécharger le fichier</button>
       <button type="button" class="secondary" id="copy-file">Copier le contenu</button>
     </div>
-    <h3>Puis lancer</h3>
-    <p class="small">Placez le fichier dans le dossier de l'outil, puis :</p>
+    <h3>Voir les corrections prévues</h3>
+    <p class="small">Placez le fichier dans le dossier de l'outil. Cette commande n'applique rien, elle affiche le plan :</p>
     <pre id="cmd"></pre>
     <button type="button" class="secondary" id="copy-cmd">Copier la commande</button>
-    <h3 style="margin-top:16px">Sans fichier</h3>
-    <p class="small">La même sélection, en options sur la ligne de commande :</p>
-    <pre id="cmd-direct"></pre>
+    <h3 style="margin-top:16px">Appliquer</h3>
+    <p class="small" id="apply-note"></p>
+    <pre id="cmd-apply"></pre>
+    <button type="button" class="secondary" id="copy-apply">Copier la commande</button>
     <p class="status" id="status" role="status"></p>
   </aside>
 </main>
@@ -224,30 +219,54 @@ nav.top a:hover, nav.top a[aria-current] { border-bottom-color: var(--t-essentie
   'use strict';
   var D = window.HSF_DATA;
   var LEVELS = [
-    { id: 'essentiel', win: 'Essentiel', name: 'Essentiel', sub: 'Bilan rapide', note: 'Seulement les points les plus graves (High et Critical). ANSSI niveau Minimal, CIS niveau 1. Pour une machine personnelle ou un premier bilan.' },
-    { id: 'standard', win: 'Standard', name: 'Standard', sub: 'Par défaut', note: "Tous les points. ANSSI niveau Intermédiaire, CIS niveau 1. Convient à la plupart des machines d'une entreprise." },
-    { id: 'renforce', win: 'Renforce', name: 'Renforcé', sub: 'Machines sensibles', note: "Tous les points, avec les recommandations renforcées. ANSSI niveau Renforcé, CIS niveau 2. Pour les serveurs exposés et les postes d'administrateurs." },
-    { id: 'eleve', win: 'Eleve', name: 'Élevé', sub: 'Systèmes critiques', note: "Tous les points, au plus haut niveau d'exigence des référentiels. ANSSI niveau Élevé, CIS niveau 2." },
-    { id: 'maximal', win: 'Maximal', name: 'Maximal', sub: 'Au-delà des référentiels', note: "Le niveau Élevé, plus des ajouts de durcissement qu'aucun référentiel n'exige (fail2ban, Sysmon…). L'outil les vérifie et propose la correction, sans rien installer." }
+    { id: 'essentiel', win: 'Essentiel', name: 'Essentiel', sub: 'Le plus urgent', note: 'Corrige seulement les écarts les plus graves (High et Critical). Pour un premier durcissement ou une machine personnelle.' },
+    { id: 'standard', win: 'Standard', name: 'Standard', sub: 'Recommandé', note: "Corrige tous les écarts, avec les valeurs ANSSI Intermédiaire et CIS niveau 1. Convient à la plupart des machines d'une entreprise." },
+    { id: 'renforce', win: 'Renforce', name: 'Renforcé', sub: 'Machines sensibles', note: "Ajoute les valeurs ANSSI Renforcé et CIS niveau 2. Pour les serveurs exposés et les postes d'administrateurs." },
+    { id: 'eleve', win: 'Eleve', name: 'Élevé', sub: 'Systèmes critiques', note: 'Les valeurs les plus strictes des référentiels (ANSSI Élevé, CIS niveau 2).' },
+    { id: 'maximal', win: 'Maximal', name: 'Maximal', sub: 'Au-delà des référentiels', note: "Le niveau Élevé, plus les ajouts de durcissement, logiciels compris : fail2ban, mises à jour automatiques, USBGuard sous Linux ; NTLM sortant refusé sous Windows." }
   ];
-  var RANK = { Critical: 0, High: 1, Medium: 2, Low: 3, Info: 4 };
-  var st = { os: 'linux', level: 'standard', cats: null, sev: '', inc: {}, exc: {}, refs: null, open: {}, q: '' };
+  var LRANK = { essentiel: 1, standard: 2, renforce: 3, eleve: 4, maximal: 5 };
+  var STATUS_FR = { NonCompliant: 'En écart', Exception: 'Dérogation', Compliant: 'Conforme', NotEvaluated: 'Non évalué', NotApplicable: 'Non applicable' };
+  var st = { os: 'linux', level: 'standard', cats: null, inc: {}, exc: {}, open: {}, q: '', res: null, resName: '', host: '' };
   var $ = function (id) { return document.getElementById(id); };
 
   function data() { return D[st.os]; }
   function levelOf(id) { for (var i = 0; i < LEVELS.length; i++) if (LEVELS[i].id === id) return LEVELS[i]; }
-  function minSev() { return st.sev || (st.level === 'essentiel' ? 'High' : 'Info'); }
-  function byDefault(r) { return !!st.cats[r.cat] && RANK[r.sev] <= RANK[minSev()]; }
+  function statusOf(r) {
+    if (!st.res) return '';
+    var h = st.res.Hosts.filter(function (x) { return x.Host.Name === st.host; })[0];
+    if (!h) return '';
+    var f = h.Findings.filter(function (x) { return x.RuleId === r.id; })[0];
+    return f ? f.Status : '';
+  }
+  // Même logique que le script : la famille, le niveau de la règle et, si un résultat est chargé, l'écart.
+  function hostRole() {
+    if (!st.res) return '';
+    var h = st.res.Hosts.filter(function (x) { return x.Host.Name === st.host; })[0];
+    return h ? h.Host.Role : '';
+  }
+  // Niveau à partir duquel la règle compte pour cette machine : références visant son rôle (Windows).
+  function ruleRank(r) {
+    var role = hostRole();
+    if (r.extra || !r.rl || !r.rl.length || !role) return LRANK[r.lvl];
+    var m = 99;
+    r.rl.forEach(function (x) { if (!x[1].length || x[1].indexOf(role) >= 0) m = Math.min(m, x[0]); });
+    return m;
+  }
+  function inLevel(r) {
+    if (ruleRank(r) > LRANK[st.level]) return false;
+    if (st.level === 'essentiel' && r.sev !== 'Critical' && r.sev !== 'High') return false;
+    return true;
+  }
+  function byDefault(r) { return !!st.cats[r.cat] && inLevel(r) && (!st.res || statusOf(r) === 'NonCompliant'); }
   function kept(r) { return st.exc[r.id] ? false : st.inc[r.id] ? true : byDefault(r); }
   function short(id) { return id.replace(/^HSF-[LW]-/, ''); }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
   function resetForOs() {
     st.cats = {}; data().categories.forEach(function (c) { st.cats[c.code] = true; });
-    st.refs = {}; data().referentials.forEach(function (r) { st.refs[r] = true; });
     st.inc = {}; st.exc = {}; st.open = {};
   }
-  // Une dérogation à la règle par défaut qui redevient la règle par défaut n'est plus une dérogation.
   function prune() {
     data().rules.forEach(function (r) {
       if (st.inc[r.id] && byDefault(r)) delete st.inc[r.id];
@@ -256,12 +275,11 @@ nav.top a:hover, nav.top a[aria-current] { border-bottom-color: var(--t-essentie
   }
 
   function renderLevels() {
-    var html = LEVELS.map(function (l) {
+    $('temper').innerHTML = LEVELS.map(function (l) {
       return '<div><input type="radio" name="level" id="lv-' + l.id + '" value="' + l.id + '"' + (l.id === st.level ? ' checked' : '') + '>' +
         '<label for="lv-' + l.id + '" style="--c:var(--t-' + l.id + ')"><span class="bar" aria-hidden="true"></span>' +
         '<span class="name">' + l.name + '</span><span class="sub">' + l.sub + '</span></label></div>';
     }).join('');
-    $('temper').innerHTML = html;
   }
 
   function renderCats() {
@@ -272,28 +290,26 @@ nav.top a:hover, nav.top a[aria-current] { border-bottom-color: var(--t-essentie
       var shown = rules.filter(match);
       if (q && !shown.length) return '';
       var n = rules.filter(kept).length;
+      var gaps = st.res ? rules.filter(function (r) { return statusOf(r) === 'NonCompliant'; }).length : -1;
       var open = st.open[c.code] || (q && shown.length > 0);
       var items = rules.map(function (r) {
-        var refs = r.refs.length ? r.refs.join(', ') : 'Cible Ataraxie (aucun référentiel)';
+        var refs = r.refs.length ? r.refs.join(', ') : 'Cible Ataraxie';
+        var s = statusOf(r);
         return '<li class="' + (match(r) ? '' : 'hidden') + '"><input type="checkbox" id="r-' + r.id + '" data-rule="' + r.id + '"' + (kept(r) ? ' checked' : '') + '>' +
           '<label for="r-' + r.id + '"><span class="rule-title">' + esc(r.title) + '</span>' +
           '<span class="rule-meta"><span>' + short(r.id) + '</span><span class="sev sev-' + r.sev + '">' + r.sev + '</span><span>' + esc(refs) + '</span>' +
-          (r.extra ? '<span class="tag-extra">Ajout, niveau Maximal</span>' : '') + '</span>' +
+          '<span>dès le niveau ' + levelOf(r.lvl).name + '</span>' +
+          (s ? '<span class="st st-' + s + '">' + STATUS_FR[s] + '</span>' : '') +
+          (r.extra ? '<span class="tag-extra">Ajout de durcissement</span>' : '') + '</span>' +
           (r.desc ? '<span class="rule-desc">' + esc(r.desc) + '</span>' : '') + '</label></li>';
       }).join('');
       return '<li><div class="cat-head"><input type="checkbox" id="c-' + c.code + '" data-cat="' + c.code + '"' + (st.cats[c.code] ? ' checked' : '') + '>' +
-        '<label class="lbl" for="c-' + c.code + '"><strong>' + esc(c.label) + '</strong><span>' + c.code + ' : ' + esc(c.tech) + '</span></label>' +
+        '<label class="lbl" for="c-' + c.code + '"><strong>' + esc(c.label) + '</strong><span>' + c.code + ' : ' + esc(c.tech) + (gaps >= 0 ? ', ' + gaps + ' écart(s) à l\'audit' : '') + '</span></label>' +
         '<div class="cat-side"><span class="count">' + n + ' / ' + rules.length + '</span>' +
         '<button type="button" class="expand" data-open="' + c.code + '" aria-expanded="' + (open ? 'true' : 'false') + '" aria-controls="rl-' + c.code + '">' + (open ? 'Masquer' : 'Détail') + '<span class="sr"> des règles ' + esc(c.label) + '</span></button></div></div>' +
         '<ul class="rules" id="rl-' + c.code + '"' + (open ? '' : ' hidden') + '>' + items + '</ul></li>';
     }).join('');
     $('cats').innerHTML = html || '<li style="padding:12px">Aucune règle ne correspond à cette recherche.</li>';
-  }
-
-  function renderRefs() {
-    $('refs').innerHTML = data().referentials.map(function (r) {
-      return '<label><input type="checkbox" data-ref="' + r + '"' + (st.refs[r] ? ' checked' : '') + '> ' + r + '</label>';
-    }).join('');
   }
 
   // --- Fichier et commandes
@@ -302,74 +318,61 @@ nav.top a:hover, nav.top a[aria-current] { border-bottom-color: var(--t-essentie
     var cats = d.categories.filter(function (c) { return st.cats[c.code]; }).map(function (c) { return c.code; });
     var inc = d.rules.filter(function (r) { return st.inc[r.id]; }).map(function (r) { return r.id; });
     var exc = d.rules.filter(function (r) { return st.exc[r.id]; }).map(function (r) { return r.id; });
-    var refs = d.referentials.filter(function (r) { return st.refs[r]; });
-    // Catégories vides = toutes, sauf si des règles sont nommées : il faut alors les écrire.
-    var catsOut = all && !inc.length ? [] : cats;
-    return { cats: catsOut, inc: inc, exc: exc, refs: refs, sev: st.sev, level: levelOf(st.level) };
+    // Sans famille cochée, seules les règles nommées sont corrigées : on les écrit, et une famille factice vide le reste.
+    var catsOut = all ? [] : cats;
+    if (!cats.length) catsOut = ['AUCUNE'];
+    return { cats: catsOut, inc: inc, exc: exc, level: levelOf(st.level) };
   }
   function fileText(s) {
+    var origin = st.res ? 'résultat ' + st.resName + ', machine ' + st.host : 'sans résultat d\'audit';
     if (st.os === 'linux') {
-      return ['# Ataraxie - sélection créée avec l\'interface graphique (Linux).',
-        '# Utilisation : ./Linux/hsf-linux-audit.sh --selection hsf-selection.conf',
+      return ['# Ataraxie - durcissement composé avec l\'interface (Linux), ' + origin + '.',
+        '# Aperçu : ./Linux/hsf-linux-harden.sh --selection hsf-durcissement.conf (ajouter --apply pour appliquer)',
         'LEVEL="' + s.level.id + '"',
-        'REFERENTIALS="' + s.refs.join(',') + '"',
         'CATEGORIES="' + s.cats.join(',') + '"',
         'RULES="' + s.inc.join(',') + '"',
-        'EXCLUDE_RULES="' + s.exc.join(',') + '"',
-        'MIN_SEVERITY="' + s.sev + '"'].join('\n') + '\n';
+        'EXCLUDE_RULES="' + s.exc.join(',') + '"'].join('\n') + '\n';
     }
     var arr = function (a) { return '@(' + a.map(function (x) { return "'" + x + "'"; }).join(', ') + ')'; };
-    var lines = ['# Ataraxie - sélection créée avec l\'interface graphique (Windows).',
-      '# Utilisation : .\\Windows\\Invoke-HSFWindowsAudit.ps1 -SelectionPath .\\hsf-selection.psd1',
+    return ['# Ataraxie - durcissement composé avec l\'interface (Windows), ' + origin + '.',
+      '# Aperçu : .\\Windows\\Invoke-HSFWindowsHarden.ps1 -ResultsPath <results.json> -SelectionPath .\\hsf-durcissement.psd1',
       '@{',
-      "    Level           = '" + s.level.win + "'",
-      '    Referentials    = ' + arr(s.refs),
-      '    Categories      = ' + arr(s.cats),
-      '    Rules           = ' + arr(s.inc),
-      '    ExcludeRules    = ' + arr(s.exc)];
-    if (s.sev) lines.push("    MinimumSeverity = '" + s.sev + "'");
-    lines.push('}');
-    return lines.join('\r\n') + '\r\n';
+      "    Level        = '" + s.level.win + "'",
+      '    Categories   = ' + arr(s.cats),
+      '    Rules        = ' + arr(s.inc),
+      '    ExcludeRules = ' + arr(s.exc),
+      '}'].join('\r\n') + '\r\n';
   }
-  function commands(s) {
+  function commands() {
     if (st.os === 'linux') {
-      var c = ['./Linux/hsf-linux-audit.sh', '-r', s.refs.join(',')];
-      if (s.cats.length) c.push('--category', s.cats.join(','));
-      if (s.inc.length) c.push('--rule', s.inc.join(','));
-      if (s.exc.length) c.push('--exclude-rule', s.exc.join(','));
-      if (s.sev) c.push('--min-severity', s.sev);
-      return { file: './Linux/hsf-linux-audit.sh --selection hsf-selection.conf', direct: c.join(' ') };
+      var l = 'sudo ./Linux/hsf-linux-harden.sh --selection hsf-durcissement.conf';
+      return { preview: l, apply: l + ' --apply', note: 'Root obligatoire. L\'outil refait un audit, demande de taper OUI, sauvegarde tout ce qu\'il change, puis indique la commande de retour arrière (--restore).' };
     }
-    var w = ['.\\Windows\\Invoke-HSFWindowsAudit.ps1', '-Referential', s.refs.join(',')];
-    if (s.cats.length) w.push('-Category', s.cats.join(','));
-    if (s.inc.length) w.push('-RuleId', s.inc.join(','));
-    if (s.exc.length) w.push('-ExcludeRuleId', s.exc.join(','));
-    if (s.sev) w.push('-MinimumSeverity', s.sev);
-    return { file: '.\\Windows\\Invoke-HSFWindowsAudit.ps1 -SelectionPath .\\hsf-selection.psd1', direct: w.join(' ') };
+    var res = st.res ? '.\\' + st.resName : '<chemin>\\results.json';
+    var w = '.\\Windows\\Invoke-HSFWindowsHarden.ps1 -ResultsPath ' + res + ' -SelectionPath .\\hsf-durcissement.psd1';
+    return { preview: w, apply: w + ' -Apply', note: 'PowerShell en administrateur. L\'outil demande de taper OUI, sauvegarde chaque valeur qu\'il change, puis indique la commande de retour arrière (-Restore).' };
   }
 
   function renderOut() {
-    var s = selection(), d = data();
-    var keptRules = d.rules.filter(kept);
-    var extras = keptRules.filter(function (r) { return r.extra; }).length;
-    var l = s.level;
-    var msg = '<span class="levelchip" style="--c:var(--t-' + l.id + ')"></span>' + (st.os === 'linux' ? 'Linux' : 'Windows') + ', niveau ' + l.name +
-      ' : <b>' + keptRules.length + '</b> règles sur ' + d.rules.length + '.';
-    if (extras && l.id !== 'maximal') msg += ' Dont ' + extras + ' ajout' + (extras > 1 ? 's' : '') + ' de durcissement, signalé' + (extras > 1 ? 's' : '') + ' mais évalué' + (extras > 1 ? 's' : '') + ' seulement au niveau Maximal.';
+    var s = selection(), d = data(), keptRules = d.rules.filter(kept), l = s.level;
+    var msg = '<span class="levelchip" style="--c:var(--t-' + l.id + ')"></span>' + (st.os === 'linux' ? 'Linux' : 'Windows') + ', niveau ' + l.name + ' : <b>' + keptRules.length + '</b> règle(s) à corriger';
+    if (st.res) {
+      var gaps = d.rules.filter(function (r) { return statusOf(r) === 'NonCompliant'; }).length;
+      msg += ' sur ' + gaps + ' écart(s) relevés sur ' + esc(st.host) + '.';
+    } else {
+      msg += '. Sans résultat d\'audit, le script ne corrigera que celles qu\'il trouvera en écart.';
+    }
     $('summary').innerHTML = msg;
-    var problem = !keptRules.length ? 'Aucune règle retenue : cochez au moins une famille ou une règle.' : !s.refs.length ? 'Cochez au moins un référentiel.' : '';
+    var problem = !keptRules.length ? 'Aucune règle à corriger : choisissez un niveau plus haut, cochez une famille ou une règle.' : '';
     $('error').hidden = !problem; $('error').textContent = problem;
     $('download').disabled = !!problem; $('copy-file').disabled = !!problem;
     $('file').textContent = fileText(s);
-    var c = commands(s);
-    $('cmd').textContent = c.file;
-    $('cmd-direct').textContent = c.direct;
-    var note = $('level-note');
-    note.style.setProperty('--c', 'var(--t-' + l.id + ')');
-    note.textContent = l.note;
+    var c = commands();
+    $('cmd').textContent = c.preview; $('cmd-apply').textContent = c.apply; $('apply-note').textContent = c.note;
+    var note = $('level-note'); note.style.setProperty('--c', 'var(--t-' + l.id + ')'); note.textContent = l.note;
   }
   function render() { renderCats(); renderOut(); }
-  function full() { renderLevels(); renderCats(); renderRefs(); renderOut(); }
+  function full() { renderLevels(); render(); }
 
   function say(t) { $('status').textContent = t; setTimeout(function () { if ($('status').textContent === t) $('status').textContent = ''; }, 4000); }
   function copy(text, done) {
@@ -383,34 +386,55 @@ nav.top a:hover, nav.top a[aria-current] { border-bottom-color: var(--t-essentie
     }
   }
 
+  // --- Résultat d'audit
+  function loadResults(text, name) {
+    var r;
+    try { r = JSON.parse(text.replace(/^\ufeff/, '')); } catch (e) { r = null; }
+    if (!r || !r.Hosts || !r.Hosts.length || !r.Tool) { $('loaded').textContent = 'Ce fichier n\'est pas un results.json d\'Ataraxie : rien n\'a été chargé.'; return; }
+    st.res = r; st.resName = name;
+    st.os = r.Tool.Platform === 'Windows' ? 'windows' : 'linux';
+    $('os-' + st.os).checked = true;
+    var names = r.Hosts.map(function (h) { return h.Host.Name; });
+    st.host = names[0];
+    $('host').innerHTML = names.map(function (n) { return '<option>' + esc(n) + '</option>'; }).join('');
+    $('host-field').hidden = names.length < 2; $('unload').hidden = false;
+    $('loaded').textContent = 'Chargé : ' + name + ' (' + r.Tool.Platform + ', ' + names.length + ' machine(s), audit du ' + (r.Run && r.Run.Started ? r.Run.Started : 'date inconnue') + ').';
+    resetForOs(); full();
+  }
+  $('results').addEventListener('change', function (e) {
+    var f = e.target.files && e.target.files[0]; if (!f) return;
+    var rd = new FileReader(); rd.onload = function () { loadResults(String(rd.result), f.name); }; rd.readAsText(f);
+  });
+
   // --- Événements
   document.addEventListener('change', function (e) {
     var t = e.target;
-    if (t.name === 'os') { st.os = t.value; resetForOs(); full(); return; }
+    if (t.name === 'os') { st.os = t.value; if (st.res && ((st.res.Tool.Platform === 'Windows') !== (st.os === 'windows'))) { st.res = null; $('loaded').textContent = 'Résultat retiré : il concerne l\'autre système.'; $('host-field').hidden = true; $('unload').hidden = true; } resetForOs(); full(); return; }
+    if (t.id === 'host') { st.host = t.value; st.inc = {}; st.exc = {}; render(); return; }
     if (t.name === 'level') { st.level = t.value; prune(); render(); return; }
     if (t.dataset.cat) { st.cats[t.dataset.cat] = t.checked; prune(); render(); return; }
     if (t.dataset.rule) {
       var r = data().rules.filter(function (x) { return x.id === t.dataset.rule; })[0];
       delete st.inc[r.id]; delete st.exc[r.id];
       if (t.checked !== byDefault(r)) { if (t.checked) st.inc[r.id] = true; else st.exc[r.id] = true; }
-      render(); var el = $('r-' + r.id); if (el) el.focus(); return;
+      render(); var el = $('r-' + r.id); if (el) el.focus();
     }
-    if (t.dataset.ref) { st.refs[t.dataset.ref] = t.checked; renderOut(); return; }
-    if (t.id === 'sev') { st.sev = t.value; prune(); render(); }
   });
   document.addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
     if (b.dataset.open) { var k = b.dataset.open; st.open[k] = !st.open[k]; renderCats(); var nb = document.querySelector('[data-open="' + k + '"]'); if (nb) nb.focus(); return; }
     if (b.id === 'all' || b.id === 'none') { data().categories.forEach(function (c) { st.cats[c.code] = b.id === 'all'; }); st.inc = {}; st.exc = {}; render(); return; }
+    if (b.id === 'unload') { st.res = null; $('results').value = ''; $('loaded').textContent = 'Résultat retiré.'; $('host-field').hidden = true; b.hidden = true; resetForOs(); full(); return; }
     if (b.id === 'download') {
       var linux = st.os === 'linux', text = fileText(selection());
       var blob = new Blob([linux ? text : '\ufeff' + text], { type: 'text/plain;charset=utf-8' });
-      var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = linux ? 'hsf-selection.conf' : 'hsf-selection.psd1';
+      var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = linux ? 'hsf-durcissement.conf' : 'hsf-durcissement.psd1';
       document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 0);
       say('Fichier ' + a.download + ' téléchargé.'); return;
     }
     if (b.id === 'copy-file') { copy(fileText(selection()), 'Contenu du fichier copié.'); return; }
-    if (b.id === 'copy-cmd') { copy($('cmd').textContent, 'Commande copiée.'); }
+    if (b.id === 'copy-cmd') { copy($('cmd').textContent, 'Commande copiée.'); return; }
+    if (b.id === 'copy-apply') { copy($('cmd-apply').textContent, 'Commande copiée.'); }
   });
   $('q').addEventListener('input', function (e) { st.q = e.target.value; renderCats(); });
 
@@ -418,6 +442,16 @@ nav.top a:hover, nav.top a[aria-current] { border-bottom-color: var(--t-essentie
   full();
 })();
 </script>
-<style>.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }</style>
+<style>
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.loadrow { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: end; margin-bottom: 6px; }
+.loadrow input[type=file] { font: inherit; padding: 6px 0; max-width: 100%; }
+.loadrow select { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); }
+.loaded { min-height: 1.4em; margin: 0 0 14px; font-size: .9375rem; color: var(--muted); }
+.rule-meta .st { font-weight: 650; }
+.st-NonCompliant { color: #8b1a1a; } .st-Compliant { color: var(--ok); } .st-NotEvaluated, .st-NotApplicable, .st-Exception { color: var(--muted); }
+code { font-family: var(--mono); font-size: .875em; }
+#cmd, #cmd-apply { white-space: pre; overflow-x: auto; }
+</style>
 </body>
 </html>

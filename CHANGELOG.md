@@ -13,6 +13,9 @@
   selon un fichier de l'interface. Paramètres noyau, options SSH (vérifiées par `sshd -t`), modules,
   services inutiles et, au niveau Maximal, installation de fail2ban, des mises à jour automatiques et
   d'USBGuard. Aperçu par défaut, `--apply`, sauvegarde et `--restore`.
+- Interface `ui/` : elle compose désormais un durcissement. Elle peut charger le `results.json` d'un audit
+  pour n'afficher et ne cocher que les écarts de la machine, choisit les règles par niveau, famille ou une
+  à une, et produit le fichier lu par les scripts de durcissement avec les commandes à copier.
 - Rapports HTML redessinés (bandeau « En bref », identité de l'interface) et constats rangés par famille.
 - Sans fiche de mission, le rapport indique « Audit libre, sans fiche de mission ».
 

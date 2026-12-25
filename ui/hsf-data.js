@@ -7,6 +7,13 @@ window.HSF_DATA = {
   "Low",
   "Info"
  ],
+ "levels": [
+  "essentiel",
+  "standard",
+  "renforce",
+  "eleve",
+  "maximal"
+ ],
  "windows": {
   "categories": [
    {
@@ -107,6 +114,25 @@ window.HSF_DATA = {
      "Workstation",
      "MemberServer"
     ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      []
+     ],
+     [
+      2,
+      [
+       "MemberServer"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ]
+    ],
     "refs": [
      "ANSSI",
      "CIS",
@@ -124,6 +150,13 @@ window.HSF_DATA = {
      "Workstation",
      "MemberServer"
     ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      []
+     ]
+    ],
     "refs": [
      "Microsoft"
     ]
@@ -138,6 +171,21 @@ window.HSF_DATA = {
     "roles": [
      "Workstation",
      "MemberServer"
+    ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      [
+       "MemberServer"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ]
     ],
     "refs": [
      "CIS",
@@ -155,6 +203,21 @@ window.HSF_DATA = {
      "Workstation",
      "MemberServer"
     ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      [
+       "MemberServer"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ]
+    ],
     "refs": [
      "CIS"
     ]
@@ -169,6 +232,21 @@ window.HSF_DATA = {
     "roles": [
      "Workstation",
      "MemberServer"
+    ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      [
+       "MemberServer"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ]
     ],
     "refs": [
      "CIS"
@@ -185,6 +263,13 @@ window.HSF_DATA = {
      "Workstation",
      "MemberServer"
     ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      []
+     ]
+    ],
     "refs": [
      "ANSSI"
     ]
@@ -199,6 +284,13 @@ window.HSF_DATA = {
     "roles": [
      "Workstation",
      "MemberServer"
+    ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      []
+     ]
     ],
     "refs": [
      "ANSSI"
@@ -215,6 +307,13 @@ window.HSF_DATA = {
      "Workstation",
      "MemberServer"
     ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      []
+     ]
+    ],
     "refs": [
      "ANSSI"
     ]
@@ -230,6 +329,13 @@ window.HSF_DATA = {
      "Workstation",
      "MemberServer"
     ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      []
+     ]
+    ],
     "refs": [
      "ANSSI"
     ]
@@ -244,6 +350,25 @@ window.HSF_DATA = {
     "roles": [
      "Workstation",
      "MemberServer"
+    ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      []
+     ],
+     [
+      2,
+      [
+       "MemberServer"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ]
     ],
     "refs": [
      "ANSSI",
@@ -262,6 +387,25 @@ window.HSF_DATA = {
      "Workstation",
      "MemberServer"
     ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      []
+     ],
+     [
+      2,
+      [
+       "MemberServer"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ]
+    ],
     "refs": [
      "ANSSI",
      "CIS",
@@ -278,6 +422,25 @@ window.HSF_DATA = {
     "roles": [
      "Workstation",
      "MemberServer"
+    ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      []
+     ],
+     [
+      2,
+      [
+       "MemberServer"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ]
     ],
     "refs": [
      "ANSSI",
@@ -296,6 +459,21 @@ window.HSF_DATA = {
      "Workstation",
      "MemberServer"
     ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      [
+       "MemberServer"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ]
+    ],
     "refs": [
      "CIS"
     ]
@@ -310,6 +488,13 @@ window.HSF_DATA = {
     "roles": [
      "Workstation",
      "MemberServer"
+    ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      []
+     ]
     ],
     "refs": [
      "ANSSI"
@@ -327,6 +512,22 @@ window.HSF_DATA = {
      "MemberServer",
      "DomainController"
     ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ]
+    ],
     "refs": [
      "CIS",
      "Microsoft"
@@ -343,6 +544,32 @@ window.HSF_DATA = {
      "Workstation",
      "MemberServer",
      "DomainController"
+    ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      []
+     ],
+     [
+      2,
+      [
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ]
     ],
     "refs": [
      "ANSSI",
@@ -362,6 +589,22 @@ window.HSF_DATA = {
      "MemberServer",
      "DomainController"
     ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ]
+    ],
     "refs": [
      "CIS",
      "Microsoft"
@@ -378,6 +621,22 @@ window.HSF_DATA = {
      "Workstation",
      "MemberServer",
      "DomainController"
+    ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ]
     ],
     "refs": [
      "CIS",
@@ -396,6 +655,22 @@ window.HSF_DATA = {
      "MemberServer",
      "DomainController"
     ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ]
+    ],
     "refs": [
      "CIS",
      "Microsoft"
@@ -412,6 +687,22 @@ window.HSF_DATA = {
      "Workstation",
      "MemberServer",
      "DomainController"
+    ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ]
     ],
     "refs": [
      "CIS",
@@ -430,6 +721,22 @@ window.HSF_DATA = {
      "MemberServer",
      "DomainController"
     ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ]
+    ],
     "refs": [
      "CIS",
      "Microsoft"
@@ -446,6 +753,22 @@ window.HSF_DATA = {
      "Workstation",
      "MemberServer",
      "DomainController"
+    ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ]
     ],
     "refs": [
      "CIS",
@@ -464,6 +787,28 @@ window.HSF_DATA = {
      "MemberServer",
      "DomainController"
     ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      [
+       "MemberServer"
+      ]
+     ],
+     [
+      2,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ]
+    ],
     "refs": [
      "CIS",
      "Microsoft"
@@ -481,6 +826,22 @@ window.HSF_DATA = {
      "MemberServer",
      "DomainController"
     ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ]
+    ],
     "refs": [
      "CIS",
      "Microsoft"
@@ -497,6 +858,33 @@ window.HSF_DATA = {
      "Workstation",
      "MemberServer",
      "DomainController"
+    ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      []
+     ],
+     [
+      2,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ],
+     [
+      4,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ]
     ],
     "refs": [
      "ANSSI",
@@ -516,6 +904,26 @@ window.HSF_DATA = {
      "MemberServer",
      "DomainController"
     ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      []
+     ],
+     [
+      2,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ]
+    ],
     "refs": [
      "ANSSI",
      "CIS"
@@ -532,6 +940,26 @@ window.HSF_DATA = {
      "Workstation",
      "MemberServer",
      "DomainController"
+    ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      []
+     ],
+     [
+      2,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ]
     ],
     "refs": [
      "ANSSI",
@@ -551,6 +979,26 @@ window.HSF_DATA = {
      "MemberServer",
      "DomainController"
     ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      []
+     ],
+     [
+      2,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ]
+    ],
     "refs": [
      "ANSSI",
      "CIS",
@@ -568,6 +1016,26 @@ window.HSF_DATA = {
      "Workstation",
      "MemberServer",
      "DomainController"
+    ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      []
+     ],
+     [
+      2,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ]
     ],
     "refs": [
      "ANSSI",
@@ -587,6 +1055,26 @@ window.HSF_DATA = {
      "MemberServer",
      "DomainController"
     ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      []
+     ],
+     [
+      2,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ]
+    ],
     "refs": [
      "ANSSI",
      "CIS",
@@ -604,6 +1092,21 @@ window.HSF_DATA = {
      "Workstation",
      "MemberServer"
     ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      [
+       "MemberServer"
+      ]
+     ],
+     [
+      3,
+      [
+       "Workstation"
+      ]
+     ]
+    ],
     "refs": [
      "CIS"
     ]
@@ -620,6 +1123,22 @@ window.HSF_DATA = {
      "MemberServer",
      "DomainController"
     ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ],
+     [
+      3,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ]
+    ],
     "refs": [
      "CIS"
     ]
@@ -634,6 +1153,21 @@ window.HSF_DATA = {
     "roles": [
      "Workstation",
      "MemberServer"
+    ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      [
+       "MemberServer"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ]
     ],
     "refs": [
      "CIS",
@@ -652,6 +1186,22 @@ window.HSF_DATA = {
      "MemberServer",
      "DomainController"
     ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ]
+    ],
     "refs": [
      "CIS",
      "Microsoft"
@@ -668,6 +1218,26 @@ window.HSF_DATA = {
      "Workstation",
      "MemberServer",
      "DomainController"
+    ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      []
+     ],
+     [
+      2,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ]
     ],
     "refs": [
      "ANSSI",
@@ -686,6 +1256,22 @@ window.HSF_DATA = {
      "MemberServer",
      "DomainController"
     ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ]
+    ],
     "refs": [
      "CIS",
      "Microsoft"
@@ -703,6 +1289,22 @@ window.HSF_DATA = {
      "MemberServer",
      "DomainController"
     ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ]
+    ],
     "refs": [
      "CIS",
      "Microsoft"
@@ -719,6 +1321,41 @@ window.HSF_DATA = {
      "Workstation",
      "MemberServer",
      "DomainController"
+    ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      [
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "MemberServer"
+      ]
+     ],
+     [
+      2,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ],
+     [
+      4,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ]
     ],
     "refs": [
      "ANSSI",
@@ -738,6 +1375,41 @@ window.HSF_DATA = {
      "MemberServer",
      "DomainController"
     ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      [
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "MemberServer"
+      ]
+     ],
+     [
+      2,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ],
+     [
+      4,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ]
+    ],
     "refs": [
      "ANSSI",
      "CIS",
@@ -755,6 +1427,39 @@ window.HSF_DATA = {
      "Workstation",
      "MemberServer",
      "DomainController"
+    ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      [
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "MemberServer"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ],
+     [
+      4,
+      [
+       "DomainController"
+      ]
+     ],
+     [
+      4,
+      [
+       "MemberServer"
+      ]
+     ]
     ],
     "refs": [
      "ANSSI",
@@ -774,6 +1479,27 @@ window.HSF_DATA = {
      "MemberServer",
      "DomainController"
     ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      [
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "MemberServer"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ]
+    ],
     "refs": [
      "ANSSI"
     ]
@@ -789,6 +1515,22 @@ window.HSF_DATA = {
      "Workstation",
      "MemberServer",
      "DomainController"
+    ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ]
     ],
     "refs": [
      "CIS",
@@ -807,6 +1549,22 @@ window.HSF_DATA = {
      "MemberServer",
      "DomainController"
     ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ]
+    ],
     "refs": [
      "CIS",
      "Microsoft"
@@ -823,6 +1581,22 @@ window.HSF_DATA = {
      "Workstation",
      "MemberServer",
      "DomainController"
+    ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ]
     ],
     "refs": [
      "CIS",
@@ -841,6 +1615,22 @@ window.HSF_DATA = {
      "MemberServer",
      "DomainController"
     ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ]
+    ],
     "refs": [
      "CIS",
      "Microsoft"
@@ -857,6 +1647,28 @@ window.HSF_DATA = {
      "Workstation",
      "MemberServer",
      "DomainController"
+    ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      [
+       "MemberServer"
+      ]
+     ],
+     [
+      2,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ]
     ],
     "refs": [
      "ANSSI",
@@ -875,6 +1687,22 @@ window.HSF_DATA = {
      "MemberServer",
      "DomainController"
     ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ]
+    ],
     "refs": [
      "CIS"
     ]
@@ -891,6 +1719,22 @@ window.HSF_DATA = {
      "MemberServer",
      "DomainController"
     ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ]
+    ],
     "refs": [
      "CIS",
      "Microsoft"
@@ -905,6 +1749,15 @@ window.HSF_DATA = {
     "extra": false,
     "roles": [
      "DomainController"
+    ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      [
+       "DomainController"
+      ]
+     ]
     ],
     "refs": [
      "ANSSI"
@@ -921,6 +1774,26 @@ window.HSF_DATA = {
      "Workstation",
      "MemberServer",
      "DomainController"
+    ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      []
+     ],
+     [
+      2,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ]
     ],
     "refs": [
      "ANSSI",
@@ -940,6 +1813,22 @@ window.HSF_DATA = {
      "MemberServer",
      "DomainController"
     ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ]
+    ],
     "refs": [
      "CIS",
      "Microsoft"
@@ -956,6 +1845,22 @@ window.HSF_DATA = {
      "Workstation",
      "MemberServer",
      "DomainController"
+    ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ]
     ],
     "refs": [
      "CIS",
@@ -974,6 +1879,22 @@ window.HSF_DATA = {
      "MemberServer",
      "DomainController"
     ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ]
+    ],
     "refs": [
      "CIS",
      "Microsoft"
@@ -990,6 +1911,28 @@ window.HSF_DATA = {
      "Workstation",
      "MemberServer",
      "DomainController"
+    ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      [
+       "MemberServer"
+      ]
+     ],
+     [
+      2,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ]
     ],
     "refs": [
      "ANSSI",
@@ -1009,6 +1952,22 @@ window.HSF_DATA = {
      "MemberServer",
      "DomainController"
     ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ]
+    ],
     "refs": [
      "CIS",
      "Microsoft"
@@ -1026,6 +1985,22 @@ window.HSF_DATA = {
      "MemberServer",
      "DomainController"
     ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ]
+    ],
     "refs": [
      "CIS",
      "Microsoft"
@@ -1042,6 +2017,39 @@ window.HSF_DATA = {
      "Workstation",
      "MemberServer",
      "DomainController"
+    ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      []
+     ],
+     [
+      2,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ],
+     [
+      3,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ],
+     [
+      3,
+      [
+       "Workstation"
+      ]
+     ]
     ],
     "refs": [
      "ANSSI",
@@ -1061,6 +2069,26 @@ window.HSF_DATA = {
      "MemberServer",
      "DomainController"
     ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      []
+     ],
+     [
+      2,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ]
+    ],
     "refs": [
      "ANSSI",
      "CIS",
@@ -1078,6 +2106,22 @@ window.HSF_DATA = {
      "Workstation",
      "MemberServer",
      "DomainController"
+    ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ]
     ],
     "refs": [
      "ANSSI",
@@ -1097,6 +2141,26 @@ window.HSF_DATA = {
      "MemberServer",
      "DomainController"
     ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      []
+     ],
+     [
+      2,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ]
+    ],
     "refs": [
      "ANSSI",
      "CIS",
@@ -1114,6 +2178,26 @@ window.HSF_DATA = {
      "Workstation",
      "MemberServer",
      "DomainController"
+    ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      []
+     ],
+     [
+      2,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ]
     ],
     "refs": [
      "ANSSI",
@@ -1133,6 +2217,13 @@ window.HSF_DATA = {
      "MemberServer",
      "DomainController"
     ],
+    "lvl": "renforce",
+    "rl": [
+     [
+      3,
+      []
+     ]
+    ],
     "refs": [
      "ANSSI"
     ]
@@ -1148,6 +2239,22 @@ window.HSF_DATA = {
      "Workstation",
      "MemberServer",
      "DomainController"
+    ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ]
     ],
     "refs": [
      "CIS",
@@ -1166,6 +2273,22 @@ window.HSF_DATA = {
      "MemberServer",
      "DomainController"
     ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ]
+    ],
     "refs": [
      "CIS",
      "Microsoft"
@@ -1182,6 +2305,13 @@ window.HSF_DATA = {
      "Workstation",
      "MemberServer",
      "DomainController"
+    ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      []
+     ]
     ],
     "refs": [
      "ANSSI",
@@ -1200,6 +2330,19 @@ window.HSF_DATA = {
      "MemberServer",
      "DomainController"
     ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      []
+     ],
+     [
+      2,
+      [
+       "MemberServer"
+      ]
+     ]
+    ],
     "refs": [
      "ANSSI"
     ]
@@ -1213,6 +2356,15 @@ window.HSF_DATA = {
     "extra": false,
     "roles": [
      "DomainController"
+    ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      [
+       "DomainController"
+      ]
+     ]
     ],
     "refs": [
      "CIS",
@@ -1231,6 +2383,21 @@ window.HSF_DATA = {
      "MemberServer",
      "DomainController"
     ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      [
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "MemberServer"
+      ]
+     ]
+    ],
     "refs": [
      "ANSSI"
     ]
@@ -1246,6 +2413,34 @@ window.HSF_DATA = {
      "Workstation",
      "MemberServer",
      "DomainController"
+    ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      [
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "MemberServer"
+      ]
+     ],
+     [
+      2,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ]
     ],
     "refs": [
      "ANSSI",
@@ -1265,6 +2460,22 @@ window.HSF_DATA = {
      "MemberServer",
      "DomainController"
     ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ]
+    ],
     "refs": [
      "CIS",
      "Microsoft"
@@ -1281,6 +2492,22 @@ window.HSF_DATA = {
      "Workstation",
      "MemberServer",
      "DomainController"
+    ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ]
     ],
     "refs": [
      "CIS",
@@ -1299,6 +2526,8 @@ window.HSF_DATA = {
      "MemberServer",
      "DomainController"
     ],
+    "lvl": "standard",
+    "rl": [],
     "refs": []
    },
    {
@@ -1313,6 +2542,8 @@ window.HSF_DATA = {
      "MemberServer",
      "DomainController"
     ],
+    "lvl": "maximal",
+    "rl": [],
     "refs": []
    },
    {
@@ -1327,6 +2558,8 @@ window.HSF_DATA = {
      "MemberServer",
      "DomainController"
     ],
+    "lvl": "maximal",
+    "rl": [],
     "refs": []
    },
    {
@@ -1340,6 +2573,41 @@ window.HSF_DATA = {
      "Workstation",
      "MemberServer",
      "DomainController"
+    ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      [
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "MemberServer"
+      ]
+     ],
+     [
+      2,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation",
+       "MemberServer"
+      ]
+     ]
     ],
     "refs": [
      "ANSSI",
@@ -1357,6 +2625,15 @@ window.HSF_DATA = {
     "roles": [
      "DomainController"
     ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      [
+       "DomainController"
+      ]
+     ]
+    ],
     "refs": [
      "ANSSI",
      "CIS",
@@ -1372,6 +2649,15 @@ window.HSF_DATA = {
     "extra": false,
     "roles": [
      "DomainController"
+    ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      [
+       "DomainController"
+      ]
+     ]
     ],
     "refs": [
      "ANSSI",
@@ -1391,6 +2677,30 @@ window.HSF_DATA = {
      "MemberServer",
      "DomainController"
     ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation",
+       "MemberServer",
+       "DomainController"
+      ]
+     ]
+    ],
     "refs": [
      "ANSSI",
      "CIS",
@@ -1408,6 +2718,30 @@ window.HSF_DATA = {
      "Workstation",
      "MemberServer",
      "DomainController"
+    ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation",
+       "MemberServer",
+       "DomainController"
+      ]
+     ]
     ],
     "refs": [
      "ANSSI",
@@ -1427,6 +2761,30 @@ window.HSF_DATA = {
      "MemberServer",
      "DomainController"
     ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation",
+       "MemberServer",
+       "DomainController"
+      ]
+     ]
+    ],
     "refs": [
      "ANSSI",
      "CIS",
@@ -1444,6 +2802,30 @@ window.HSF_DATA = {
      "Workstation",
      "MemberServer",
      "DomainController"
+    ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation",
+       "MemberServer",
+       "DomainController"
+      ]
+     ]
     ],
     "refs": [
      "ANSSI",
@@ -1463,6 +2845,30 @@ window.HSF_DATA = {
      "MemberServer",
      "DomainController"
     ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation",
+       "MemberServer",
+       "DomainController"
+      ]
+     ]
+    ],
     "refs": [
      "ANSSI",
      "CIS",
@@ -1481,6 +2887,30 @@ window.HSF_DATA = {
      "MemberServer",
      "DomainController"
     ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation",
+       "MemberServer",
+       "DomainController"
+      ]
+     ]
+    ],
     "refs": [
      "ANSSI",
      "CIS",
@@ -1497,6 +2927,15 @@ window.HSF_DATA = {
     "roles": [
      "DomainController"
     ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      [
+       "DomainController"
+      ]
+     ]
+    ],
     "refs": [
      "ANSSI",
      "CIS",
@@ -1512,6 +2951,15 @@ window.HSF_DATA = {
     "extra": false,
     "roles": [
      "DomainController"
+    ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      [
+       "DomainController"
+      ]
+     ]
     ],
     "refs": [
      "ANSSI",
@@ -1531,6 +2979,30 @@ window.HSF_DATA = {
      "MemberServer",
      "DomainController"
     ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation",
+       "MemberServer",
+       "DomainController"
+      ]
+     ]
+    ],
     "refs": [
      "ANSSI",
      "CIS",
@@ -1548,6 +3020,30 @@ window.HSF_DATA = {
      "Workstation",
      "MemberServer",
      "DomainController"
+    ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation",
+       "MemberServer",
+       "DomainController"
+      ]
+     ]
     ],
     "refs": [
      "ANSSI",
@@ -1567,6 +3063,22 @@ window.HSF_DATA = {
      "MemberServer",
      "DomainController"
     ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ]
+    ],
     "refs": [
      "CIS",
      "Microsoft"
@@ -1583,6 +3095,30 @@ window.HSF_DATA = {
      "Workstation",
      "MemberServer",
      "DomainController"
+    ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation",
+       "MemberServer",
+       "DomainController"
+      ]
+     ]
     ],
     "refs": [
      "ANSSI",
@@ -1602,6 +3138,30 @@ window.HSF_DATA = {
      "MemberServer",
      "DomainController"
     ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation",
+       "MemberServer",
+       "DomainController"
+      ]
+     ]
+    ],
     "refs": [
      "ANSSI",
      "CIS",
@@ -1620,6 +3180,30 @@ window.HSF_DATA = {
      "MemberServer",
      "DomainController"
     ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation",
+       "MemberServer",
+       "DomainController"
+      ]
+     ]
+    ],
     "refs": [
      "ANSSI",
      "CIS",
@@ -1637,6 +3221,30 @@ window.HSF_DATA = {
      "Workstation",
      "MemberServer",
      "DomainController"
+    ],
+    "lvl": "standard",
+    "rl": [
+     [
+      2,
+      [
+       "MemberServer",
+       "DomainController"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation"
+      ]
+     ],
+     [
+      2,
+      [
+       "Workstation",
+       "MemberServer",
+       "DomainController"
+      ]
+     ]
     ],
     "refs": [
      "ANSSI",
@@ -1732,7 +3340,8 @@ window.HSF_DATA = {
      "ANSSI",
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-SSH-002",
@@ -1745,7 +3354,8 @@ window.HSF_DATA = {
     "refs": [
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-SSH-003",
@@ -1757,7 +3367,8 @@ window.HSF_DATA = {
     "roles": [],
     "refs": [
      "CIS"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-SSH-004",
@@ -1770,7 +3381,8 @@ window.HSF_DATA = {
     "refs": [
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-SSH-005",
@@ -1783,7 +3395,8 @@ window.HSF_DATA = {
     "refs": [
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-SSH-006",
@@ -1795,7 +3408,8 @@ window.HSF_DATA = {
     "roles": [],
     "refs": [
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-SSH-007",
@@ -1808,7 +3422,8 @@ window.HSF_DATA = {
     "refs": [
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-SSH-008",
@@ -1821,7 +3436,8 @@ window.HSF_DATA = {
     "refs": [
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-SSH-009",
@@ -1833,7 +3449,8 @@ window.HSF_DATA = {
     "roles": [],
     "refs": [
      "CIS"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-SSH-010",
@@ -1846,7 +3463,8 @@ window.HSF_DATA = {
     "refs": [
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-SSH-011",
@@ -1859,7 +3477,8 @@ window.HSF_DATA = {
     "refs": [
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-SSH-012",
@@ -1872,7 +3491,8 @@ window.HSF_DATA = {
     "refs": [
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-SSH-013",
@@ -1885,7 +3505,8 @@ window.HSF_DATA = {
     "refs": [
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-SSH-014",
@@ -1898,7 +3519,8 @@ window.HSF_DATA = {
     "refs": [
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-SSH-015",
@@ -1910,7 +3532,8 @@ window.HSF_DATA = {
     "roles": [],
     "refs": [
      "CIS"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-SSH-016",
@@ -1920,7 +3543,8 @@ window.HSF_DATA = {
     "desc": "Bonne pratique Ataraxie : l'authentification par clé (ou certificat) évite les attaques par force brute et la réutilisation de mots de passe.",
     "extra": true,
     "roles": [],
-    "refs": []
+    "refs": [],
+    "lvl": "maximal"
    },
    {
     "id": "HSF-L-SSH-017",
@@ -1930,7 +3554,8 @@ window.HSF_DATA = {
     "desc": "Bonne pratique Ataraxie : un service bloque les adresses qui multiplient les échecs de connexion SSH (fail2ban, sshguard ou CrowdSec).",
     "extra": true,
     "roles": [],
-    "refs": []
+    "refs": [],
+    "lvl": "maximal"
    },
    {
     "id": "HSF-L-ACC-001",
@@ -1943,7 +3568,8 @@ window.HSF_DATA = {
     "refs": [
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-ACC-002",
@@ -1956,7 +3582,8 @@ window.HSF_DATA = {
     "refs": [
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-ACC-003",
@@ -1969,7 +3596,8 @@ window.HSF_DATA = {
     "refs": [
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-ACC-004",
@@ -1982,7 +3610,8 @@ window.HSF_DATA = {
     "refs": [
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-ACC-005",
@@ -1995,7 +3624,8 @@ window.HSF_DATA = {
     "refs": [
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-ACC-006",
@@ -2009,7 +3639,8 @@ window.HSF_DATA = {
      "ANSSI",
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-ACC-007",
@@ -2023,7 +3654,8 @@ window.HSF_DATA = {
      "ANSSI",
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-ACC-008",
@@ -2037,7 +3669,8 @@ window.HSF_DATA = {
      "ANSSI",
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-ACC-009",
@@ -2051,7 +3684,8 @@ window.HSF_DATA = {
      "ANSSI",
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-ACC-010",
@@ -2064,7 +3698,8 @@ window.HSF_DATA = {
     "refs": [
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-SUDO-001",
@@ -2077,7 +3712,8 @@ window.HSF_DATA = {
     "refs": [
      "ANSSI",
      "CIS"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-SUDO-002",
@@ -2089,7 +3725,8 @@ window.HSF_DATA = {
     "roles": [],
     "refs": [
      "CIS"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-SUDO-003",
@@ -2102,7 +3739,8 @@ window.HSF_DATA = {
     "refs": [
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-SUDO-004",
@@ -2115,7 +3753,8 @@ window.HSF_DATA = {
     "refs": [
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-SUDO-005",
@@ -2127,7 +3766,8 @@ window.HSF_DATA = {
     "roles": [],
     "refs": [
      "ANSSI"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-SUDO-006",
@@ -2140,7 +3780,8 @@ window.HSF_DATA = {
     "refs": [
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-KRN-001",
@@ -2154,7 +3795,8 @@ window.HSF_DATA = {
      "ANSSI",
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-KRN-002",
@@ -2168,7 +3810,8 @@ window.HSF_DATA = {
      "ANSSI",
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-KRN-003",
@@ -2182,7 +3825,8 @@ window.HSF_DATA = {
      "ANSSI",
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-KRN-004",
@@ -2196,7 +3840,8 @@ window.HSF_DATA = {
      "ANSSI",
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-KRN-005",
@@ -2209,7 +3854,8 @@ window.HSF_DATA = {
     "refs": [
      "ANSSI",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-KRN-006",
@@ -2222,7 +3868,8 @@ window.HSF_DATA = {
     "refs": [
      "ANSSI",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-KRN-007",
@@ -2234,7 +3881,8 @@ window.HSF_DATA = {
     "roles": [],
     "refs": [
      "ANSSI"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-KRN-008",
@@ -2248,7 +3896,8 @@ window.HSF_DATA = {
      "ANSSI",
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-KRN-009",
@@ -2260,7 +3909,8 @@ window.HSF_DATA = {
     "roles": [],
     "refs": [
      "ANSSI"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-KRN-010",
@@ -2273,7 +3923,8 @@ window.HSF_DATA = {
     "refs": [
      "ANSSI",
      "CIS"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-KRN-011",
@@ -2286,7 +3937,8 @@ window.HSF_DATA = {
     "refs": [
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-NET-001",
@@ -2300,7 +3952,8 @@ window.HSF_DATA = {
      "ANSSI",
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-NET-002",
@@ -2314,7 +3967,8 @@ window.HSF_DATA = {
      "ANSSI",
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-NET-003",
@@ -2328,7 +3982,8 @@ window.HSF_DATA = {
      "ANSSI",
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-NET-004",
@@ -2342,7 +3997,8 @@ window.HSF_DATA = {
      "ANSSI",
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-NET-005",
@@ -2356,7 +4012,8 @@ window.HSF_DATA = {
      "ANSSI",
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-NET-006",
@@ -2370,7 +4027,8 @@ window.HSF_DATA = {
      "ANSSI",
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-NET-007",
@@ -2383,7 +4041,8 @@ window.HSF_DATA = {
     "refs": [
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-NET-008",
@@ -2396,7 +4055,8 @@ window.HSF_DATA = {
     "refs": [
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-NET-009",
@@ -2409,7 +4069,8 @@ window.HSF_DATA = {
     "refs": [
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-NET-010",
@@ -2422,7 +4083,8 @@ window.HSF_DATA = {
     "refs": [
      "ANSSI",
      "CIS"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-NET-011",
@@ -2435,7 +4097,8 @@ window.HSF_DATA = {
     "refs": [
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-NET-012",
@@ -2448,7 +4111,8 @@ window.HSF_DATA = {
     "refs": [
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-FS-001",
@@ -2461,7 +4125,8 @@ window.HSF_DATA = {
     "refs": [
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-FS-002",
@@ -2475,7 +4140,8 @@ window.HSF_DATA = {
      "ANSSI",
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-FS-003",
@@ -2488,7 +4154,8 @@ window.HSF_DATA = {
     "refs": [
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-FS-004",
@@ -2502,7 +4169,8 @@ window.HSF_DATA = {
      "ANSSI",
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-FS-005",
@@ -2516,7 +4184,8 @@ window.HSF_DATA = {
      "ANSSI",
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-FS-006",
@@ -2530,7 +4199,8 @@ window.HSF_DATA = {
      "ANSSI",
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-FS-007",
@@ -2543,7 +4213,8 @@ window.HSF_DATA = {
     "refs": [
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-FS-008",
@@ -2556,7 +4227,8 @@ window.HSF_DATA = {
     "refs": [
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-FS-009",
@@ -2566,7 +4238,8 @@ window.HSF_DATA = {
     "desc": "Bonne pratique Ataraxie : USBGuard n'autorise que les périphériques USB connus, contre les clés piégées et les faux claviers.",
     "extra": true,
     "roles": [],
-    "refs": []
+    "refs": [],
+    "lvl": "maximal"
    },
    {
     "id": "HSF-L-SVC-001",
@@ -2580,7 +4253,8 @@ window.HSF_DATA = {
      "ANSSI",
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-SVC-002",
@@ -2592,7 +4266,8 @@ window.HSF_DATA = {
     "roles": [],
     "refs": [
      "CIS"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-SVC-003",
@@ -2604,7 +4279,8 @@ window.HSF_DATA = {
     "roles": [],
     "refs": [
      "CIS"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-SVC-004",
@@ -2616,7 +4292,8 @@ window.HSF_DATA = {
     "roles": [],
     "refs": [
      "CIS"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-SVC-005",
@@ -2630,7 +4307,8 @@ window.HSF_DATA = {
      "ANSSI",
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-SVC-006",
@@ -2642,7 +4320,8 @@ window.HSF_DATA = {
     "roles": [],
     "refs": [
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-LOG-001",
@@ -2656,7 +4335,8 @@ window.HSF_DATA = {
      "ANSSI",
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-LOG-002",
@@ -2669,7 +4349,8 @@ window.HSF_DATA = {
     "refs": [
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-LOG-003",
@@ -2682,7 +4363,8 @@ window.HSF_DATA = {
     "refs": [
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-LOG-004",
@@ -2696,7 +4378,8 @@ window.HSF_DATA = {
      "ANSSI",
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-LOG-005",
@@ -2710,7 +4393,8 @@ window.HSF_DATA = {
      "ANSSI",
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-LOG-006",
@@ -2724,7 +4408,8 @@ window.HSF_DATA = {
      "ANSSI",
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-LOG-007",
@@ -2737,7 +4422,8 @@ window.HSF_DATA = {
     "refs": [
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-LOG-008",
@@ -2751,7 +4437,8 @@ window.HSF_DATA = {
      "ANSSI",
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-MAC-001",
@@ -2765,7 +4452,8 @@ window.HSF_DATA = {
      "ANSSI",
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-MAC-002",
@@ -2779,7 +4467,8 @@ window.HSF_DATA = {
      "ANSSI",
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-BOOT-001",
@@ -2793,7 +4482,8 @@ window.HSF_DATA = {
      "ANSSI",
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-BOOT-002",
@@ -2807,7 +4497,8 @@ window.HSF_DATA = {
      "ANSSI",
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-UPD-001",
@@ -2820,7 +4511,8 @@ window.HSF_DATA = {
     "refs": [
      "ANSSI",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-UPD-002",
@@ -2834,7 +4526,8 @@ window.HSF_DATA = {
      "ANSSI",
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-UPD-003",
@@ -2844,7 +4537,8 @@ window.HSF_DATA = {
     "desc": "Table de cycle de vie du catalogue, à tenir à jour (support standard ou LTS de l'éditeur).",
     "extra": false,
     "roles": [],
-    "refs": []
+    "refs": [],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-UPD-004",
@@ -2854,7 +4548,8 @@ window.HSF_DATA = {
     "desc": "Jours écoulés depuis la dernière installation de paquet, comparés au seuil de la fiche de mission (MAX_DAYS_SINCE_UPDATE).",
     "extra": false,
     "roles": [],
-    "refs": []
+    "refs": [],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-UPD-005",
@@ -2864,7 +4559,8 @@ window.HSF_DATA = {
     "desc": "Bonne pratique Ataraxie : unattended-upgrades (Debian, Ubuntu) ou dnf-automatic (RHEL et dérivées) installe les correctifs de sécurité sans attendre une intervention.",
     "extra": true,
     "roles": [],
-    "refs": []
+    "refs": [],
+    "lvl": "maximal"
    },
    {
     "id": "HSF-L-INT-001",
@@ -2878,7 +4574,8 @@ window.HSF_DATA = {
      "ANSSI",
      "CIS",
      "STIG"
-    ]
+    ],
+    "lvl": "standard"
    },
    {
     "id": "HSF-L-CRY-001",
@@ -2888,7 +4585,8 @@ window.HSF_DATA = {
     "desc": "update-crypto-policies --show différent de LEGACY (familles Red Hat récentes).",
     "extra": false,
     "roles": [],
-    "refs": []
+    "refs": [],
+    "lvl": "standard"
    }
   ]
  }
