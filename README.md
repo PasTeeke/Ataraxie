@@ -5,8 +5,8 @@ de réglages de sécurité (mots de passe, comptes administrateurs, partage de f
 journaux, mises à jour…) et les compare aux recommandations officielles. Il produit un rapport qui dit, point
 par point, ce qui est conforme, ce qui ne l'est pas, et comment le corriger.
 
-L'outil ne change rien sur la machine. Il regarde, il note, il propose : c'est à vous de décider des
-corrections et de les appliquer.
+L'outil ne change rien sur la machine et n'y installe aucun logiciel (ni fail2ban, ni antivirus, ni agent).
+Il regarde, il note, il propose : c'est à vous de décider des corrections et de les appliquer.
 
 Version 0.2.0. Licence MIT.
 
@@ -162,6 +162,9 @@ Ouvrez PowerShell dans le dossier de l'outil, puis :
 
 # Ou directement : audit de cette machine au niveau Standard
 .\Windows\Invoke-HSFWindowsAudit.ps1
+
+# Ou ciblé : seulement l'accès à distance (RDP, WinRM), au niveau Renforcé
+.\Windows\Invoke-HSFWindowsAudit.ps1 -Level Renforce -Category RDP,WINRM
 ```
 
 Si Windows refuse d'exécuter le script, autorisez-le pour la session en cours seulement :
@@ -181,6 +184,9 @@ Il faut Bash 4.3 ou plus, présent sur toutes les distributions récentes.
 
 # Ou directement : audit de cette machine au niveau Standard
 ./Linux/hsf-linux-audit.sh
+
+# Ou ciblé : seulement l'accès à distance (SSH), au niveau Renforcé
+./Linux/hsf-linux-audit.sh --level renforce --category SSH
 ```
 
 Lancé dans un terminal, l'outil demande si la machine est un poste de travail ou un serveur ; appuyez sur

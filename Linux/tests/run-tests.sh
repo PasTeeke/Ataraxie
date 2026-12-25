@@ -58,8 +58,13 @@ removes=$(printf '%s\n' "$body" | grep -E '(^|[^a-z_])rm ' | grep -vE 'rm -f "\$
 check "modprobe utilisé uniquement en simulation (-n)" bash -c "! printf '%s\n' \"\$1\" | grep -E 'modprobe' | grep -v 'modprobe -n' | grep -v 'c_have modprobe' | grep -q ." _ "$body"
 
 echo "== Évaluation hors ligne"
+# Dérogations datées par rapport au jour du test (@J-30@ = il y a 30 jours), pour qu'elles ne périment pas.
+EXC="$WORK/exceptions.test.conf"; cp "$HERE/exceptions.test.conf" "$EXC"
+for tok in $(grep -o '@J[+-][0-9]*@' "$EXC" | sort -u); do
+    n=${tok//@/}; n=${n#J}; sed -i "s/$tok/$(date -d "$n days" +%Y-%m-%d)/g" "$EXC"
+done
 OUT="$WORK/run"
-"$AUDIT" -s "$HERE/fixtures" -m "$HERE/mission.test.conf" -e "$HERE/exceptions.test.conf" -o "$OUT" >/dev/null 2>&1
+"$AUDIT" -s "$HERE/fixtures" -m "$HERE/mission.test.conf" -e "$EXC" -o "$OUT" >/dev/null 2>&1
 R="$OUT/results.json"
 check "results.json valide" python3 -c "import json; json.load(open('$R'))"
 check "remediation-plan.json valide" python3 -c "import json; json.load(open('$OUT/remediation-plan.json'))"

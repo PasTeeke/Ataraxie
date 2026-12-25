@@ -14,7 +14,11 @@ BeforeAll {
     $script:Catalog = Join-Path -Path (Join-Path -Path $WinRoot -ChildPath 'Rules') -ChildPath 'HSF.Windows.Rules.psd1'
     $script:Fixtures = Join-Path -Path $PSScriptRoot -ChildPath 'Fixtures'
     $script:Mission = Join-Path -Path $PSScriptRoot -ChildPath 'Mission.Test.psd1'
-    $script:Exceptions = Join-Path -Path $PSScriptRoot -ChildPath 'Exceptions.Test.psd1'
+    # Dérogations datées par rapport au jour du test ('@J-30@' = il y a 30 jours), pour qu'elles ne périment pas.
+    $excText = [System.IO.File]::ReadAllText((Join-Path -Path $PSScriptRoot -ChildPath 'Exceptions.Test.psd1'), [System.Text.Encoding]::UTF8)
+    $excText = [regex]::Replace($excText, '@J([+-]\d+)@', { param($m) (Get-Date).AddDays([int]$m.Groups[1].Value).ToString('yyyy-MM-dd') })
+    $script:Exceptions = Join-Path -Path $TestDrive -ChildPath 'Exceptions.Test.psd1'
+    [System.IO.File]::WriteAllText($Exceptions, $excText, (New-Object System.Text.UTF8Encoding $true))
     $script:Out = Join-Path -Path $TestDrive -ChildPath 'run'
     $script:Summary = & $Audit -FromSnapshot $Fixtures -MissionPath $Mission -ExceptionsPath $Exceptions -OutputPath $Out 6>$null
     $script:Results = Get-Content -LiteralPath (Join-Path -Path $Out -ChildPath 'results.json') -Raw -Encoding UTF8 | ConvertFrom-Json
