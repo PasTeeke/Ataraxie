@@ -254,6 +254,56 @@ mkdir -p "$WORK/ww"; cp -r "$HERE/fixtures/gw-edge01" "$WORK/ww/"
 "$AUDIT" -s "$WORK/ww" -o "$WORK/ww-run" >/dev/null 2>&1
 expect "recherche coupée sans résultat : non évalué" "$(finding "$WORK/ww-run/results.json" gw-edge01 HSF-L-FS-005 Status)" NotEvaluated
 
+echo "== Durcissement (faux système, aucune modification réelle)"
+HARDEN="$ROOT/hsf-linux-harden.sh"
+HB="$WORK/hbin"; HROOT="$WORK/hroot"; HLOG="$WORK/hcalls.log"; mkdir -p "$HB" "$HROOT/etc/ssh" "$HROOT/etc/sysctl.d"; : > "$HLOG"
+printf 'Include /etc/ssh/sshd_config.d/*.conf\n' > "$HROOT/etc/ssh/sshd_config"
+printf 'vm.swappiness = 10\n' > "$HROOT/etc/sysctl.d/99-ataraxie.conf"
+for c in sysctl systemctl sshd dnf apt-get zypper dpkg-query rpm usbguard; do
+    cat > "$HB/$c" <<EOS
+#!/bin/sh
+echo "$c \$*" >> "$HLOG"
+case "$c \$1" in
+    "sysctl -n") echo 1 ;; "systemctl is-enabled") echo disabled ;; "systemctl is-active") echo inactive ;;
+    "sshd -t") exit \${FAKE_SSHD_RC:-0} ;; "dpkg-query -W"|"rpm -q") exit 1 ;;
+    "usbguard generate-policy") echo 'allow id 1d6b:0002' ;;
+esac
+exit 0
+EOS
+    chmod +x "$HB/$c"
+done
+hrun() { PATH="$HB:$PATH" HSF_HARDEN_ROOT="$HROOT" "$HARDEN" "$@" < /dev/null 2>&1; }
+out=$(hrun --level standard --snapshot "$HERE/fixtures/rhel9-web01" -o "$WORK/h-prev")
+check "aperçu : plan enregistré" bash -c "ls '$WORK'/h-prev/harden-plan-*.tsv"
+check "aperçu : rien d'écrit" bash -c "[ ! -e '$HROOT/etc/ssh/sshd_config.d/00-ataraxie.conf' ] && ! grep -q 'kptr' '$HROOT/etc/sysctl.d/99-ataraxie.conf'"
+[[ $out != *installation* ]] && ok "standard : pas d'installation de logiciel" || ko "standard : pas d'installation de logiciel"
+out=$(hrun --level essentiel --snapshot "$HERE/fixtures/rhel9-web01" -o "$WORK/h-ess")
+[[ $out == *SSH-001* && $out != *KRN-002* ]] && ok "essentiel : écarts High et Critical seulement" || ko "essentiel : écarts High et Critical seulement"
+printf 'LEVEL="maximal"\nCATEGORIES="KRN"\n' > "$WORK/h-sel.conf"
+out=$(hrun --selection "$WORK/h-sel.conf" --snapshot "$HERE/fixtures/rhel9-web01" -o "$WORK/h-sel")
+[[ $out == *KRN-002* && $out != *SSH-001* ]] && ok "fichier de l'interface : famille KRN seulement" || ko "fichier de l'interface : famille KRN seulement"
+out=$(PATH="$HB:$PATH" "$HARDEN" --all --snapshot "$HERE/fixtures/rhel9-web01" -o "$WORK/h-x" < /dev/null 2>&1)
+[[ $out == *HSF.HARD.006* ]] && ok "--snapshot refusé hors tests (HSF.HARD.006)" || ko "--snapshot refusé hors tests (HSF.HARD.006)"
+if [ "$(id -u)" = 0 ]; then
+    hrun --all --apply --yes --snapshot "$HERE/fixtures/rhel9-web01" -o "$WORK/h-app" > "$WORK/h-app.out"
+    check "application : option SSH dans le fichier dédié" grep -qx 'permitrootlogin no' "$HROOT/etc/ssh/sshd_config.d/00-ataraxie.conf"
+    check "application : valeur sysctl la plus exigeante (ANSSI 2, STIG 1)" bash -c "grep -qx 'kernel.kptr_restrict = 2' '$HROOT/etc/sysctl.d/99-ataraxie.conf' && grep -qx 'vm.swappiness = 10' '$HROOT/etc/sysctl.d/99-ataraxie.conf'"
+    check "application : module interdit" grep -qx 'install usb-storage /bin/false' "$HROOT/etc/modprobe.d/ataraxie.conf"
+    check "application : fail2ban installé et activé (maximal)" bash -c "grep -q 'dnf install -y fail2ban' '$HLOG' && grep -q 'systemctl enable --now fail2ban' '$HLOG'"
+    check "application : USBGuard avec la liste des périphériques présents" grep -q 'allow id 1d6b:0002' "$HROOT/etc/usbguard/rules.conf"
+    check "application : configuration SSH validée puis rechargée" bash -c "grep -q 'sshd -t' '$HLOG' && grep -q 'systemctl reload ssh' '$HLOG'"
+    BK=$(ls -d "$WORK"/h-app/harden-backup-* | head -n1)
+    check "application : journal chaîné valide" bash -c "'$AUDIT' --verify-log '$WORK'/h-app/harden-journal-*.jsonl"
+    : > "$HLOG"; PATH="$HB:$PATH" HSF_HARDEN_ROOT="$HROOT" "$HARDEN" --restore "$BK" --yes < /dev/null > /dev/null 2>&1
+    check "restauration : fichiers ajoutés retirés" bash -c "[ ! -e '$HROOT/etc/ssh/sshd_config.d/00-ataraxie.conf' ] && [ ! -e '$HROOT/etc/modprobe.d/ataraxie.conf' ] && [ ! -e '$HROOT/etc/usbguard/rules.conf' ]"
+    check "restauration : fichier existant remis à l'identique" bash -c "[ \"\$(cat '$HROOT/etc/sysctl.d/99-ataraxie.conf')\" = 'vm.swappiness = 10' ]"
+    check "restauration : valeur sysctl et logiciels d'avant" bash -c "grep -q 'sysctl -w kernel.kptr_restrict=1' '$HLOG' && grep -q 'dnf remove -y fail2ban' '$HLOG'"
+    FAKE_SSHD_RC=1 hrun --level standard --apply --yes --snapshot "$HERE/fixtures/rhel9-web01" -o "$WORK/h-bad" > "$WORK/h-bad.out"
+    check "SSH refusé par sshd -t : option retirée aussitôt" bash -c "[ ! -e '$HROOT/etc/ssh/sshd_config.d/00-ataraxie.conf' ] && grep -q 'refusée par sshd -t' '$WORK/h-bad.out'"
+else
+    printf '  [IGNORÉ] application et restauration : tests à lancer en root\n'
+fi
+
 echo "== Assistant interactif (menus texte, terminal simulé)"
 out=$(setsid "$AUDIT" -I -o "$WORK/notty" < /dev/null 2>&1); sleep 1
 [[ $out == *HSF.CORE.013* ]] && ok "assistant refusé sans terminal" || ko "assistant refusé sans terminal"

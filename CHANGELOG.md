@@ -9,6 +9,10 @@
   en totalité (`-All`) ou selon un fichier de l'interface. Aperçu par défaut, `-Apply` avec confirmation et
   sauvegarde, `-Restore` pour revenir en arrière, journal chaîné. Corrige le registre et la stratégie
   d'audit ; le reste est listé en correction manuelle.
+- Durcissement Linux (`hsf-linux-harden.sh`) : refait un audit puis corrige, par niveau, en totalité ou
+  selon un fichier de l'interface. Paramètres noyau, options SSH (vérifiées par `sshd -t`), modules,
+  services inutiles et, au niveau Maximal, installation de fail2ban, des mises à jour automatiques et
+  d'USBGuard. Aperçu par défaut, `--apply`, sauvegarde et `--restore`.
 - Rapports HTML redessinés (bandeau « En bref », identité de l'interface) et constats rangés par famille.
 - Sans fiche de mission, le rapport indique « Audit libre, sans fiche de mission ».
 

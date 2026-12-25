@@ -1253,6 +1253,7 @@ evaluate_host() {
         if [ "$status" = NonCompliant ]; then local pv="POINTS_${R_SEV[i]}"; pts=${!pv}; fi
         local cat=${R_CAT[i]}
         CAT_SCORE[$cat]=$(( ${CAT_SCORE[$cat]:-0} + pts ))
+        R_STATUS[i]=$status  # relu par le durcissement (hsf-linux-harden.sh)
         case "$status" in Compliant) n_c=$((n_c + 1)) ;; NonCompliant) n_nc=$((n_nc + 1)) ;; Exception) n_exc=$((n_exc + 1)) ;; NotEvaluated) n_ne=$((n_ne + 1)) ;; NotApplicable) n_na=$((n_na + 1)) ;; esac
         if [[ $status =~ ^(Compliant|NonCompliant|Exception)$ ]]; then
             local s2; for s2 in "${!SRC_V[@]}"; do if [ "${SRC_V[$s2]}" = NonCompliant ]; then BY_NC[$s2]=$(( ${BY_NC[$s2]:-0} + 1 )); else BY_C[$s2]=$(( ${BY_C[$s2]:-0} + 1 )); fi; done
@@ -2038,5 +2039,7 @@ EOF
 }
 
 PROFILE_LABEL=standard
+# Chargé comme bibliothèque par hsf-linux-harden.sh : fonctions seulement.
+[ -n "${HSF_AS_LIBRARY:-}" ] && return 0
 main "$@" < /dev/null
 exit $?

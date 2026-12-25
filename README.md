@@ -74,9 +74,7 @@ L'audit vérifie toujours tout, au niveau le plus exigeant. Pour chaque point, l
 demande chaque référentiel et à quel niveau : vous voyez ainsi ce qui relève du minimum et ce qui relève
 d'un durcissement poussé.
 
-Les niveaux décrivent jusqu'où durcir une machine : ils servent au durcissement (section 5). Sous Linux,
-le durcissement automatique est en préparation ; l'outil propose les corrections et vous les appliquez
-vous-même.
+Les niveaux décrivent jusqu'où durcir une machine : ils servent au durcissement (section 5).
 
 | Niveau | Pour qui | Ce que couvre la correction |
 |---|---|---|
@@ -270,6 +268,50 @@ pose celle qui les satisfait tous ; s'ils se contredisent, la règle passe en co
 Certains réglages peuvent couper un accès : refuser NTLM peut casser des partages anciens, durcir le Bureau
 à distance peut couper une session. Essayez toujours d'abord sur une machine de test, et gardez la
 sauvegarde. En domaine, une stratégie de groupe peut remettre ses propres valeurs : corrigez alors la GPO.
+
+### Durcir une machine Linux
+
+`hsf-linux-harden.sh` refait un audit de la machine, puis corrige les écarts trouvés. Les mêmes trois façons de
+choisir :
+
+```bash
+sudo ./Linux/hsf-linux-harden.sh --level standard
+```
+
+```bash
+sudo ./Linux/hsf-linux-harden.sh --all
+```
+
+```bash
+sudo ./Linux/hsf-linux-harden.sh --selection hsf-selection.conf
+```
+
+Par défaut, rien n'est modifié : l'outil affiche les corrections prévues et les enregistre dans
+`harden-plan-*.tsv`. Ajoutez `--apply` pour les appliquer ; l'outil demande de taper OUI. Avant chaque
+changement, il sauvegarde les fichiers et les réglages touchés dans un dossier `harden-backup-*`. Pour tout
+remettre comme avant :
+
+```bash
+sudo ./Linux/hsf-linux-harden.sh --restore /var/lib/ataraxie/harden-20261226-101500/harden-backup-20261226-101500
+```
+
+Ce qui est corrigé automatiquement :
+
+- les paramètres du noyau, dans `/etc/sysctl.d/99-ataraxie.conf`, appliqués aussitôt ;
+- les options SSH, dans `/etc/ssh/sshd_config.d/00-ataraxie.conf` : la configuration est vérifiée par
+  `sshd -t` avant le rechargement, et retirée aussitôt si elle est refusée ;
+- les modules du noyau inutiles, interdits dans `/etc/modprobe.d/ataraxie.conf` ;
+- les services inutiles (avahi, cups, rpcbind), arrêtés et désactivés ;
+- au niveau Maximal, l'installation de fail2ban (protection SSH activée), des mises à jour de sécurité
+  automatiques (unattended-upgrades ou dnf-automatic) et d'USBGuard, avec la liste des périphériques
+  branchés au moment du durcissement.
+
+Le reste (mots de passe et PAM, sudo, partitions, démarrage, comptes…) figure au plan comme correction
+manuelle. Sur Red Hat et dérivées, fail2ban et USBGuard viennent souvent du dépôt EPEL, à activer avant.
+
+Gardez une session SSH ouverte pendant le durcissement d'une machine distante : si une option SSH coupe
+l'accès, cette session permet de lancer `--restore`. Avec USBGuard, un périphérique branché après coup est
+bloqué tant qu'il n'est pas autorisé.
 
 ## 6. Lire les résultats
 
