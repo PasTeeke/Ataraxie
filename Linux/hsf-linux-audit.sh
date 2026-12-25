@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================================
-# HostSecFramework - audit du durcissement des hôtes Linux, en lecture seule.
+# Ataraxie - audit du durcissement des hôtes Linux, en lecture seule.
 #
 # Compare des serveurs et postes Linux (Debian, Ubuntu, RHEL et dérivés, SUSE) aux référentiels
 # ANSSI-BP-028, CIS et DISA STIG, toujours distingués : chaque règle donne un verdict séparé pour
@@ -63,7 +63,7 @@ Options :
   -r, --referentials LISTE            ANSSI,CIS,STIG (sinon ceux de la mission, sinon les trois).
       --level NIVEAU                  essentiel, standard (défaut), renforce, eleve ou maximal : règle les
                                       niveaux ANSSI et CIS (essentiel : règles High et Critical seulement ;
-                                      maximal : élevé + ajouts de durcissement HSF hors référentiels).
+                                      maximal : élevé + ajouts de durcissement Ataraxie hors référentiels).
       --role server|workstation       Rôle des hôtes (sinon fiche de mission, sinon détection :
                                       environnement graphique = poste). Demandé en lancement local.
       --quick                         Saute la recherche des répertoires inscriptibles par tous.
@@ -493,7 +493,7 @@ hsf_rule() {
     R_ID[i]=$1; R_CAT[i]=$2; R_SEV[i]=$3; R_EXC[i]=$4; R_TITLE[i]=$5; R_DESC[i]=$6; R_FAM[i]=$7
     R_CHECK[i]=$8; R_TOP[i]=$9; R_TVAL[i]=${10}; R_REMED[i]=${11}; R_RISK[i]=${12}; R_REFS[i]=''
 }
-# Ajout de durcissement HSF (hors référentiels) : évalué seulement au niveau Maximal.
+# Ajout de durcissement Ataraxie (hors référentiels) : évalué seulement au niveau Maximal.
 hsf_extra() { R_EXTRA[$((${#R_ID[@]} - 1))]=1; }
 hsf_ref() {
     local i=$((${#R_ID[@]} - 1)) rec
@@ -742,7 +742,7 @@ selection_save() {
     # selection_save fichier référentiels : enregistre la sélection pour la réutiliser (--selection).
     local file=$1
     {
-        printf '# HostSecFramework %s - sélection de contrôles (Linux), enregistrée le %s par %s.\n' "$HSF_VERSION" "$(date '+%Y-%m-%d %H:%M')" "$(id -un 2>/dev/null)"
+        printf '# Ataraxie %s - sélection de contrôles (Linux), enregistrée le %s par %s.\n' "$HSF_VERSION" "$(date '+%Y-%m-%d %H:%M')" "$(id -un 2>/dev/null)"
         printf '# Réutilisation : hsf-linux-audit.sh --selection %s [autres options]\n' "$(basename "$file")"
         printf '# %d règles sur %d : %s\n' "${#SEL_IDX[@]}" "${#R_ID[@]}" "$(selection_desc)"
         printf 'REFERENTIALS="%s"\nCATEGORIES="%s"\nRULES="%s"\nEXCLUDE_RULES="%s"\nMIN_SEVERITY="%s"\n' "$2" "$SEL_CATS" "$SEL_RULES" "$SEL_EXCL" "$SEL_MINSEV"
@@ -1186,7 +1186,7 @@ evaluate_host() {
         # Applicabilité de la règle
         local fam=${R_FAM[i]}
         if [ "${R_EXTRA[i]:-}" = 1 ] && [ "${M[LEVEL]:-}" != maximal ]; then
-            status=NotApplicable; cause='Ajout de durcissement HSF : évalué au niveau Maximal'
+            status=NotApplicable; cause='Ajout de durcissement Ataraxie : évalué au niveau Maximal'
         elif [ "$fam" != all ] && ! match_any "$H_FAMILY" "$fam"; then
             status=NotApplicable; cause="Famille $H_FAMILY non concernée"
         elif [ "$rid" = HSF-L-NET-001 ] && match_any "$H_NAME" "${M[ROUTER_HOSTS]}"; then
@@ -1229,7 +1229,7 @@ evaluate_host() {
                 basis='Référentiels'
                 if [ "$sel_nc" -gt 0 ]; then status=NonCompliant; else status=Compliant; fi
             elif [ -n "${R_TOP[i]}" ]; then
-                basis='Cible HSF'
+                basis='Cible Ataraxie'
                 local texp; texp=$(resolve_expected "${R_TVAL[i]}")
                 hsf_exp=$(fmt_expected "${R_TOP[i]}" "$texp")
                 if op_test "${R_TOP[i]}" "$texp"; then status=Compliant; else status=NonCompliant; fi
@@ -1360,7 +1360,7 @@ ui_ask() { local v; printf '%s' "$1" > /dev/tty; IFS= read -r v < /dev/tty || re
 ui_width() { local w=$((UI_COLS - 4)); [ "$w" -gt 110 ] && w=110; echo "$w"; }
 ui_box() {
     # Boîte whiptail/dialog dessinée sur le terminal ; la réponse sort par le descripteur 3.
-    LC_ALL=$UI_LOCALE "$UI_KIND" --output-fd 3 --backtitle "HostSecFramework $HSF_VERSION" "${UI_BTN[@]}" "$@" 3>&1 1>/dev/tty 2>/dev/tty < /dev/tty
+    LC_ALL=$UI_LOCALE "$UI_KIND" --output-fd 3 --backtitle "Ataraxie $HSF_VERSION" "${UI_BTN[@]}" "$@" 3>&1 1>/dev/tty 2>/dev/tty < /dev/tty
 }
 ui_abort() { say "Assistant abandonné : aucune collecte ni évaluation."; exit 0; }
 ui_lines() {
@@ -1496,7 +1496,7 @@ ui_onoff() { match_any "$1" "$2" && echo ON || echo OFF; }
 wizard() {
     # Renseigne les variables de main (portée dynamique de Bash).
     ui_init "$1"
-    local t="HostSecFramework $HSF_VERSION - audit Linux" v action i c n me
+    local t="Ataraxie $HSF_VERSION - audit Linux" v action i c n me
     local -a items=()
     action=$(ui_menu "$t" 'Que voulez-vous faire ?' local \
         local 'Auditer ce système (local)' \
@@ -1579,7 +1579,7 @@ Acquitter et continuer ?" n; then ack=1; ack_via=assistant; else ui_abort; fi
                 standard 'Standard : ANSSI Intermédiaire, CIS L1 (recommandé)' \
                 renforce 'Renforcé : ANSSI Renforcé, CIS L2' \
                 eleve 'Élevé : ANSSI Élevé, CIS L2' \
-                maximal 'Maximal : Élevé + ajouts de durcissement HSF (fail2ban…)') || ui_abort
+                maximal 'Maximal : Élevé + ajouts de durcissement Ataraxie (fail2ban…)') || ui_abort
             level_apply
         fi
 
@@ -1863,7 +1863,7 @@ main() {
     RUN_ID="HSF-$(date +%Y%m%d-%H%M%S)-$(head -c2 /dev/urandom | od -An -tx1 | tr -d ' \n')"
     local started; started=$(date '+%Y-%m-%d %H:%M')
     if [ -z "$outdir" ]; then
-        local base="$HOME/.local/share/hostsecframework"; [ "$is_root" = 1 ] && base=/var/lib/hostsecframework
+        local base="$HOME/.local/share/ataraxie"; [ "$is_root" = 1 ] && base=/var/lib/ataraxie
         outdir="$base/$(printf '%s' "${M[CLIENT]}" | tr -c 'A-Za-z0-9._-' _)/$(printf '%s' "${M[MISSION_REFERENCE]}" | tr -c 'A-Za-z0-9._-' _)/$RUN_ID"
     fi
     mkdir -p "$outdir" || die HSF.CORE.012 "Dossier de sortie impossible à créer : $outdir"
@@ -1965,7 +1965,7 @@ main() {
 
     {
         printf '{"SchemaVersion":"%s",' "$HSF_SCHEMA"
-        printf '"Tool":{"Name":"HostSecFramework","Platform":"Linux","Version":"%s","CatalogVersion":"%s","CatalogSha256":"%s","Rules":%d},' "$HSF_VERSION" "${HSF_CATALOG_VERSION:-}" "$catalog_sha" "${#R_ID[@]}"
+        printf '"Tool":{"Name":"Ataraxie","Platform":"Linux","Version":"%s","CatalogVersion":"%s","CatalogSha256":"%s","Rules":%d},' "$HSF_VERSION" "${HSF_CATALOG_VERSION:-}" "$catalog_sha" "${#R_ID[@]}"
         printf '"Run":{"RunId":"%s","Started":"%s","Ended":"%s","ExecutionProfile":"%s","Mode":"%s","Operator":%s,"Machine":%s,"Controls":[%s],"Selection":%s},' "$RUN_ID" "$started" "$(date '+%Y-%m-%d %H:%M')" "${profile^}" "$( [ -n "$from_snapshot" ] && echo Offline || echo Audit)" "$(json_esc "$operator")" "$(json_esc "$(hostname 2>/dev/null)")" "${controls%,}" "$(selection_json "$sel_origin")"
         printf '"Mission":{"Client":%s,"MissionReference":%s,"Mandate":%s,"AuthorizedProfile":%s,"Authorization":%s,"Referentials":[%s],"Level":%s,"AnssiLevel":%s,"CisLevel":%s,"HostRole":%s,"Thresholds":{"MaxDaysSinceUpdate":%s}},' \
             "$(json_esc "${M[CLIENT]}")" "$(json_esc "${M[MISSION_REFERENCE]}")" "$(json_esc "${M[MANDATE]}")" "$(json_esc "${M[AUTHORIZED_PROFILE]^}")" "$(json_esc "${M[AUTHORIZATION_PRIVILEGED]}")" "$sel_json" "$(json_esc "${M[LEVEL]:-}")" "$(json_esc "${M[ANSSI_LEVEL]}")" "$(json_esc "${M[CIS_LEVEL]}")" "$(json_esc "${M[HOST_ROLE]}")" "${M[MAX_DAYS_SINCE_UPDATE]}"
@@ -1993,7 +1993,7 @@ write_html() {
     {
         cat <<'EOF'
 <!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HostSecFramework - rapport de durcissement Linux</title>
+<title>Ataraxie - rapport de durcissement Linux</title>
 <style>
 :root{--ink:#1d2433;--muted:#5b6475;--line:#d9dde5;--bg:#f6f7f9;--ok:#1f7a4d;--ko:#b3261e;--exc:#8a5a00;--ne:#5b6475;--na:#9aa1ad}
 *{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg)}

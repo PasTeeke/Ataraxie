@@ -1,6 +1,6 @@
 ﻿#Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '5.3.0' }
 <#
-    Tests Pester 5 de HostSecFramework (Windows).
+    Tests Pester 5 de Ataraxie (Windows).
     Ils évaluent hors ligne trois instantanés de test (Fixtures) : aucun accès à Windows, à WinRM ou
     à Active Directory n'est nécessaire. Ils tournent sous Windows PowerShell 5.1 et PowerShell 7
     (y compris sous Linux ou macOS).
@@ -414,13 +414,13 @@ Describe 'Niveaux de sécurité (-Level)' {
         $max = Invoke-Level -Name 'extra-max' -Extra @{ CatalogPath = $cat; Level = 'Maximal' }
         $f = @($std.Hosts[0].Findings | Where-Object { $_.RuleId -eq 'HSF-W-SYS-008' })[0]
         $f.Status | Should -Be 'NotApplicable'
-        $f.Cause | Should -Be 'Ajout de durcissement HSF : évalué au niveau Maximal'
+        $f.Cause | Should -Be 'Ajout de durcissement Ataraxie : évalué au niveau Maximal'
         @($max.Hosts[0].Findings | Where-Object { $_.RuleId -eq 'HSF-W-SYS-008' })[0].Status | Should -Not -Be 'NotApplicable'
     }
     It 'Maximal évalue les ajouts NTLM sortant et Sysmon, proposés seulement aux autres niveaux' {
         $max = Invoke-Level -Name 'extra-real-max' -Extra @{ Level = 'Maximal' }
         foreach ($id in 'HSF-W-NTLM-005', 'HSF-W-LOG-007') {
-            @($Std.Hosts[0].Findings | Where-Object { $_.RuleId -eq $id })[0].Cause | Should -Be 'Ajout de durcissement HSF : évalué au niveau Maximal'
+            @($Std.Hosts[0].Findings | Where-Object { $_.RuleId -eq $id })[0].Cause | Should -Be 'Ajout de durcissement Ataraxie : évalué au niveau Maximal'
             @($max.Hosts[0].Findings | Where-Object { $_.RuleId -eq $id })[0].Status | Should -Be 'NonCompliant'
         }
     }

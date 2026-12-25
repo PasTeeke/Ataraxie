@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Génère le catalogue de règles Windows de HostSecFramework (HSF.Windows.Rules.psd1).
+Génère le catalogue de règles Windows d'Ataraxie (HSF.Windows.Rules.psd1).
 
 Les valeurs Microsoft et CIS ne sont jamais saisies à la main : elles sont relevées dans les
 listes de constats de HardeningKitty (licence MIT, https://github.com/scipag/HardeningKitty),
@@ -10,7 +10,7 @@ le texte des benchmarks reste soumis à la licence CIS.
 
 Les références ANSSI sont saisies ici, document par document, avec leur précision :
   Exacte      le document nomme le paramètre et la valeur attendue ;
-  Thematique  le document traite le sujet, la valeur attendue est un choix HSF.
+  Thematique  le document traite le sujet, la valeur attendue est un choix Ataraxie.
 
 Usage : python3 gen_windows_catalog.py <dossier lists de HardeningKitty> <fichier .psd1 de sortie>
 """
@@ -795,7 +795,7 @@ RULES = [
          Risks="Plus d'impression ni de publication d'imprimantes depuis le DC (sans usage normal)."),
     dict(Id='HSF-W-SYS-004', Category='SYS', Severity='Medium',
          Title='Volume système chiffré par BitLocker',
-         Description="L'ANSSI demande le chiffrement BitLocker des disques système et de données des serveurs ; HSF l'attend aussi sur les postes.",
+         Description="L'ANSSI demande le chiffrement BitLocker des disques système et de données des serveurs ; Ataraxie l'attend aussi sur les postes.",
          Roles=ALL,
          Check=dict(Type='Custom', Function='BitLockerOsVolume'),
          Target=dict(Op='eq', Value=1),
@@ -841,10 +841,10 @@ RULES = [
          Refs=[],
          Gpo='Désinstaller la fonctionnalité MicrosoftWindowsPowerShellV2Root (poste) ou PowerShell-V2 (serveur).',
          Risks='Les scripts qui forcent -Version 2 échoueront.'),
-    # Ajouts de durcissement HSF (Extra) : hors référentiels, évalués au niveau Maximal seulement.
+    # Ajouts de durcissement Ataraxie (Extra) : hors référentiels, évalués au niveau Maximal seulement.
     dict(Id='HSF-W-NTLM-005', Category='NTLM', Severity='Low', Extra=True,
          Title='Trafic NTLM sortant refusé',
-         Description="Bonne pratique HSF : refuser NTLM vers les serveurs distants impose Kerberos et empêche le relais ou la capture d'empreintes NTLM. Le CIS demande seulement de l'auditer.",
+         Description="Bonne pratique Ataraxie : refuser NTLM vers les serveurs distants impose Kerberos et empêche le relais ou la capture d'empreintes NTLM. Le CIS demande seulement de l'auditer.",
          Roles=ALL,
          Check=dict(Type='Registry', Items=[reg(P_MSV, 'RestrictSendingNTLMTraffic', default=0)]),
          Target=dict(Op='eq', Value=2),
@@ -853,7 +853,7 @@ RULES = [
          Risks="Les accès aux serveurs qui n'acceptent que NTLM échouent : passer d'abord par la valeur Auditer tout et lire le journal NTLM."),
     dict(Id='HSF-W-LOG-007', Category='LOG', Severity='Low', Extra=True,
          Title='Sysmon installé et actif',
-         Description='Bonne pratique HSF : Sysmon (Sysinternals) journalise les créations de processus, les connexions réseau et les chargements de pilotes, bien au-delà de la stratégie d\'audit.',
+         Description='Bonne pratique Ataraxie : Sysmon (Sysinternals) journalise les créations de processus, les connexions réseau et les chargements de pilotes, bien au-delà de la stratégie d\'audit.',
          Roles=ALL,
          Check=dict(Type='Registry', Items=[reg('HKLM:\\SYSTEM\\CurrentControlSet\\Services\\SysmonDrv', 'Start', default=4)]),
          Target=dict(Op='le', Value=3),
@@ -1164,7 +1164,7 @@ def main():
                    Documents=DOCUMENTS, Lifecycle=LIFECYCLE,
                    Categories=CATEGORIES, CategoryOrder=[c for c in CATEGORIES if c in {r['Category'] for r in rules}],
                    Rules=rules)
-    text = '# Catalogue de règles HostSecFramework - Windows. Fichier généré par Tools/gen_windows_catalog.py : ne pas modifier à la main.\n' + ps(catalog) + '\n'
+    text = '# Catalogue de règles Ataraxie - Windows. Fichier généré par Tools/gen_windows_catalog.py : ne pas modifier à la main.\n' + ps(catalog) + '\n'
     with open(out, 'w', encoding='utf-8-sig', newline='\r\n') as fh:
         fh.write(text)
     ids = [r['Id'] for r in rules]

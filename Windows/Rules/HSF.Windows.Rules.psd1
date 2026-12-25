@@ -1,4 +1,4 @@
-﻿# Catalogue de règles HostSecFramework - Windows. Fichier généré par Tools/gen_windows_catalog.py : ne pas modifier à la main.
+﻿# Catalogue de règles Ataraxie - Windows. Fichier généré par Tools/gen_windows_catalog.py : ne pas modifier à la main.
 @{
     SchemaVersion = '1.0'
     CatalogVersion = '0.1.1'
@@ -5057,7 +5057,7 @@
             Category = 'SYS'
             Severity = 'Medium'
             Title = 'Volume système chiffré par BitLocker'
-            Description = 'L''ANSSI demande le chiffrement BitLocker des disques système et de données des serveurs ; HSF l''attend aussi sur les postes.'
+            Description = 'L''ANSSI demande le chiffrement BitLocker des disques système et de données des serveurs ; Ataraxie l''attend aussi sur les postes.'
             Roles = @('Workstation', 'MemberServer', 'DomainController')
             Check = @{
                 Type = 'Custom'
@@ -5363,7 +5363,7 @@
             Severity = 'Low'
             Extra = $true
             Title = 'Trafic NTLM sortant refusé'
-            Description = 'Bonne pratique HSF : refuser NTLM vers les serveurs distants impose Kerberos et empêche le relais ou la capture d''empreintes NTLM. Le CIS demande seulement de l''auditer.'
+            Description = 'Bonne pratique Ataraxie : refuser NTLM vers les serveurs distants impose Kerberos et empêche le relais ou la capture d''empreintes NTLM. Le CIS demande seulement de l''auditer.'
             Roles = @('Workstation', 'MemberServer', 'DomainController')
             Check = @{
                 Type = 'Registry'
@@ -5393,7 +5393,7 @@
             Severity = 'Low'
             Extra = $true
             Title = 'Sysmon installé et actif'
-            Description = 'Bonne pratique HSF : Sysmon (Sysinternals) journalise les créations de processus, les connexions réseau et les chargements de pilotes, bien au-delà de la stratégie d''audit.'
+            Description = 'Bonne pratique Ataraxie : Sysmon (Sysinternals) journalise les créations de processus, les connexions réseau et les chargements de pilotes, bien au-delà de la stratégie d''audit.'
             Roles = @('Workstation', 'MemberServer', 'DomainController')
             Check = @{
                 Type = 'Registry'

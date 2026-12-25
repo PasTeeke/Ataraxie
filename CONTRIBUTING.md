@@ -1,4 +1,4 @@
-# Contribuer à HostSecFramework
+# Contribuer à Ataraxie
 
 Ce document s'adresse à ceux qui modifient l'outil. Le fonctionnement et l'usage sont décrits dans le
 [README](README.md).

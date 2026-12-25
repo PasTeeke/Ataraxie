@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Génère le catalogue de règles Linux de HostSecFramework (Linux/rules/hsf-linux-rules.sh).
+Génère le catalogue de règles Linux d'Ataraxie (Linux/rules/hsf-linux-rules.sh).
 
 Les identifiants ANSSI-BP-028, CIS et DISA STIG ne sont jamais saisis à la main : ils sont relevés,
 distribution par distribution, dans les fichiers de contrôles de ComplianceAsCode (licence BSD-3,
@@ -189,11 +189,11 @@ RULES = [
       'sshd_access', ('eq', 1), ['sshd_limit_user_access'], {'CIS': ('eq', 1)},
       'AllowGroups ssh-users (groupe à créer et peupler).', 'Les comptes hors du groupe ne pourront plus se connecter : peupler le groupe avant.'),
     R('HSF-L-SSH-016', 'SSH', 'Low', 'Authentification SSH par mot de passe désactivée',
-      "Bonne pratique HSF : l'authentification par clé (ou certificat) évite les attaques par force brute et la réutilisation de mots de passe.",
+      "Bonne pratique Ataraxie : l'authentification par clé (ou certificat) évite les attaques par force brute et la réutilisation de mots de passe.",
       'sshd passwordauthentication', ('eq', 'no'), [], {},
       'PasswordAuthentication no, une fois les clés publiques déployées.', 'Les utilisateurs sans clé perdent l\'accès SSH.', extra=True),
     R('HSF-L-SSH-017', 'SSH', 'Low', 'Protection contre les tentatives de connexion répétées',
-      'Bonne pratique HSF : un service bloque les adresses qui multiplient les échecs de connexion SSH (fail2ban, sshguard ou CrowdSec).',
+      'Bonne pratique Ataraxie : un service bloque les adresses qui multiplient les échecs de connexion SSH (fail2ban, sshguard ou CrowdSec).',
       'ssh_guard fail2ban,sshguard,crowdsec', ('ge', 1), [], {},
       'Installer et activer fail2ban (jail sshd), sshguard ou CrowdSec.', "Un réglage trop strict peut bloquer des administrateurs légitimes : prévoir une liste d'adresses autorisées.", extra=True),
 
@@ -353,7 +353,7 @@ RULES = [
       'modules usb-storage', ('eq', 0), ['kernel_module_usb-storage_disabled'], {'CIS': ('eq', 0), 'STIG': ('eq', 0)},
       'install usb-storage /bin/false', 'Plus de clé USB sur l\'hôte.'),
     R('HSF-L-FS-009', 'FS', 'Low', 'Périphériques USB contrôlés (USBGuard)',
-      "Bonne pratique HSF : USBGuard n'autorise que les périphériques USB connus, contre les clés piégées et les faux claviers.",
+      "Bonne pratique Ataraxie : USBGuard n'autorise que les périphériques USB connus, contre les clés piégées et les faux claviers.",
       'svcs_active usbguard', ('ge', 1), [], {},
       'Installer USBGuard, générer la liste des périphériques présents (usbguard generate-policy) puis activer le service.', "Un nouveau périphérique, clavier compris, est bloqué tant qu'il n'est pas autorisé : générer la liste avant d'activer.", extra=True),
 
@@ -431,7 +431,7 @@ RULES = [
     R('HSF-L-UPD-004', 'UPD', 'Medium', 'Mises à jour appliquées récemment', 'Jours écoulés depuis la dernière installation de paquet, comparés au seuil de la fiche de mission (MAX_DAYS_SINCE_UPDATE).',
       'days_since_update', ('le', 'threshold:MAX_DAYS_SINCE_UPDATE'), [], {}, 'Planifier les mises à jour mensuelles.', 'Redémarrage éventuel.'),
     R('HSF-L-UPD-005', 'UPD', 'Low', 'Mises à jour de sécurité automatiques',
-      'Bonne pratique HSF : unattended-upgrades (Debian, Ubuntu) ou dnf-automatic (RHEL et dérivées) installe les correctifs de sécurité sans attendre une intervention.',
+      'Bonne pratique Ataraxie : unattended-upgrades (Debian, Ubuntu) ou dnf-automatic (RHEL et dérivées) installe les correctifs de sécurité sans attendre une intervention.',
       'svcs_active unattended-upgrades,dnf-automatic.timer,dnf-automatic-install.timer', ('ge', 1), [], {},
       'Activer unattended-upgrades limité aux mises à jour de sécurité, ou dnf-automatic avec upgrade_type = security.', 'Une mise à jour peut redémarrer un service ; prévoir une fenêtre de maintenance pour les redémarrages.', families='debian,rhel', extra=True),
 
@@ -502,7 +502,7 @@ CATEGORIES = [
 def main():
     root, out = sys.argv[1], sys.argv[2]
     idx, docs = load_index(root)
-    lines = ['# Catalogue de règles HostSecFramework - Linux.',
+    lines = ['# Catalogue de règles Ataraxie - Linux.',
              '# Fichier généré par Tools/gen_linux_catalog.py : ne pas modifier à la main.',
              '# Identifiants relevés dans ComplianceAsCode (https://github.com/ComplianceAsCode/content).',
              '# shellcheck shell=bash disable=SC2034',
@@ -530,7 +530,7 @@ def main():
         lines.append(' '.join(['hsf_rule', q(r['id']), q(r['cat']), q(r['sev']), q(exc), q(r['title']), q(r['desc']), q(r['families']),
                                q(r['check']), q(r['target'][0]), q(r['target'][1]), q(r['remed']), q(r['risk'])]))
         if r['extra']:
-            lines.append('hsf_extra')  # ajout de durcissement HSF : évalué au niveau Maximal seulement
+            lines.append('hsf_extra')  # ajout de durcissement Ataraxie : évalué au niveau Maximal seulement
         # Regroupe les correspondances par référentiel et distribution
         found = {}
         for cac in r['cac']:

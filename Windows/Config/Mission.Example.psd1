@@ -1,5 +1,5 @@
 ﻿@{
-    # Fiche de mission HostSecFramework (Windows). Copier ce fichier hors du dossier du framework,
+    # Fiche de mission Ataraxie (Windows). Copier ce fichier hors du dossier du framework,
     # le renseigner, puis le passer avec -MissionPath. Même logique que la fiche ADSecFramework.
     SchemaVersion     = '1.0'
     Client            = 'ClientA'
@@ -30,7 +30,7 @@
     CisLevels         = @('L1')
 
     Thresholds        = @{
-        # Âge maximal du dernier correctif installé (proposition HSF, pas une valeur officielle).
+        # Âge maximal du dernier correctif installé (proposition Ataraxie, pas une valeur officielle).
         MaxDaysSinceLastUpdate = 45
     }
 

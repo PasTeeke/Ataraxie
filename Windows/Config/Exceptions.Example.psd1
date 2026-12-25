@@ -1,5 +1,5 @@
 ﻿@{
-    # Dérogations HostSecFramework. Chaque dérogation exige un périmètre, une justification, un
+    # Dérogations Ataraxie. Chaque dérogation exige un périmètre, une justification, un
     # propriétaire, un approbateur et une date d'expiration au plus 12 mois après sa création.
     # Expirée, elle redevient un écart. Les règles de sévérité Critical n'admettent pas de dérogation.
     SchemaVersion = '1.0'

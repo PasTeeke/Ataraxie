@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HostSecFramework, composer un audit</title>
+<title>Ataraxie, composer un audit</title>
 <style>
 :root {
   --bg: #eef1f3;
@@ -139,12 +139,12 @@ nav.top a:hover, nav.top a[aria-current] { border-bottom-color: var(--t-essentie
 <body>
 <div class="temper-top" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
 <nav class="top" aria-label="Site"><div class="in">
-  <span class="brand">HostSecFramework</span>
+  <span class="brand">Ataraxie</span>
   <a href="https://github.com/PasTeeke/hostsecframework#readme">Documentation et téléchargement</a>
 </div></nav>
 <main class="wrap">
   <header class="intro">
-    <h1>Composer un audit HostSecFramework</h1>
+    <h1>Composer un audit Ataraxie</h1>
     <p>Choisissez le système, le niveau d'exigence et les familles de contrôles. La page prépare un fichier de sélection à donner au script, et la commande à lancer. Rien n'est envoyé sur Internet : tout se passe dans votre navigateur.</p>
     <a class="jump" href="#h-out">Aller à votre fichier</a>
   </header>
@@ -274,7 +274,7 @@ nav.top a:hover, nav.top a[aria-current] { border-bottom-color: var(--t-essentie
       var n = rules.filter(kept).length;
       var open = st.open[c.code] || (q && shown.length > 0);
       var items = rules.map(function (r) {
-        var refs = r.refs.length ? r.refs.join(', ') : 'Cible HSF (aucun référentiel)';
+        var refs = r.refs.length ? r.refs.join(', ') : 'Cible Ataraxie (aucun référentiel)';
         return '<li class="' + (match(r) ? '' : 'hidden') + '"><input type="checkbox" id="r-' + r.id + '" data-rule="' + r.id + '"' + (kept(r) ? ' checked' : '') + '>' +
           '<label for="r-' + r.id + '"><span class="rule-title">' + esc(r.title) + '</span>' +
           '<span class="rule-meta"><span>' + short(r.id) + '</span><span class="sev sev-' + r.sev + '">' + r.sev + '</span><span>' + esc(refs) + '</span>' +
@@ -309,7 +309,7 @@ nav.top a:hover, nav.top a[aria-current] { border-bottom-color: var(--t-essentie
   }
   function fileText(s) {
     if (st.os === 'linux') {
-      return ['# HostSecFramework - sélection créée avec l\'interface graphique (Linux).',
+      return ['# Ataraxie - sélection créée avec l\'interface graphique (Linux).',
         '# Utilisation : ./Linux/hsf-linux-audit.sh --selection hsf-selection.conf',
         'LEVEL="' + s.level.id + '"',
         'REFERENTIALS="' + s.refs.join(',') + '"',
@@ -319,7 +319,7 @@ nav.top a:hover, nav.top a[aria-current] { border-bottom-color: var(--t-essentie
         'MIN_SEVERITY="' + s.sev + '"'].join('\n') + '\n';
     }
     var arr = function (a) { return '@(' + a.map(function (x) { return "'" + x + "'"; }).join(', ') + ')'; };
-    var lines = ['# HostSecFramework - sélection créée avec l\'interface graphique (Windows).',
+    var lines = ['# Ataraxie - sélection créée avec l\'interface graphique (Windows).',
       '# Utilisation : .\\Windows\\Invoke-HSFWindowsAudit.ps1 -SelectionPath .\\hsf-selection.psd1',
       '@{',
       "    Level           = '" + s.level.win + "'",

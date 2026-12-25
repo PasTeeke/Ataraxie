@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests de HostSecFramework (Linux). Évaluent hors ligne trois instantanés de test, puis vérifient
+# Tests d'Ataraxie (Linux). Évaluent hors ligne trois instantanés de test, puis vérifient
 # les garde-fous, le journal chaîné, l'intégrité des instantanés et le chemin de collecte SSH
 # (simulé par un faux ssh local). Exigent Bash 4.3, coreutils GNU et python3 (lecture du JSON).
 # Lancement : bash Linux/tests/run-tests.sh
@@ -98,7 +98,7 @@ expect "routage légitime sur une passerelle déclarée" "$(finding "$R" gw-edge
 expect "profil Standard : /etc/shadow non évalué" "$(finding "$R" deb12-db01 HSF-L-ACC-002 Status)" NotEvaluated
 expect "cause du non-évalué indiquée" "$(finding "$R" deb12-db01 HSF-L-SUDO-001 Cause)" "Nécessite le profil Privilégié (/etc/sudoers)"
 expect "dépôt APT trusted=yes en écart" "$(finding "$R" deb12-db01 HSF-L-UPD-002 Status)" NonCompliant
-expect "règle sans référentiel : cible HSF" "$(finding "$R" deb12-db01 HSF-L-SSH-006 Basis)" "Cible HSF"
+expect "règle sans référentiel : cible Ataraxie" "$(finding "$R" deb12-db01 HSF-L-SSH-006 Basis)" "Cible Ataraxie"
 expect "seuil de la mission appliqué (90 jours sans mise à jour)" "$(finding "$R" deb12-db01 HSF-L-UPD-004 Status)" NonCompliant
 check "score plafonné à 100" python3 -c "import json; d=json.load(open('$R')); assert all(h['Scores']['Host']<=100 for h in d['Hosts'])"
 check "indices par référentiel distincts" python3 -c "import json; d=json.load(open('$R')); h=[x for x in d['Hosts'] if x['Host']['Name']=='rhel9-web01'][0]; assert set(h['ByReferential'])=={'ANSSI','CIS','STIG'}"
@@ -217,10 +217,10 @@ else
 fi
 
 echo "== Protection SSH contre les tentatives répétées (fail2ban, sshguard, CrowdSec)"
-expect "ajout hors niveau Maximal : proposé, non évalué" "$(finding "$R" gw-edge01 HSF-L-SSH-017 Status) | $(finding "$R" gw-edge01 HSF-L-SSH-017 Cause)" "NotApplicable | Ajout de durcissement HSF : évalué au niveau Maximal"
+expect "ajout hors niveau Maximal : proposé, non évalué" "$(finding "$R" gw-edge01 HSF-L-SSH-017 Status) | $(finding "$R" gw-edge01 HSF-L-SSH-017 Cause)" "NotApplicable | Ajout de durcissement Ataraxie : évalué au niveau Maximal"
 "$AUDIT" -s "$HERE/fixtures" --level maximal -o "$WORK/max" >/dev/null 2>&1
 expect "maximal : ANSSI Élevé, CIS L2" "$(jq_py "$WORK/max/results.json" "m=d['Mission']; print(m['Level'], m['AnssiLevel'], m['CisLevel'])")" "maximal eleve 2"
-expect "maximal : aucun outil actif, écart jugé sur la cible HSF" "$(finding "$WORK/max/results.json" gw-edge01 HSF-L-SSH-017 Status) $(finding "$WORK/max/results.json" gw-edge01 HSF-L-SSH-017 Basis)" "NonCompliant Cible HSF"
+expect "maximal : aucun outil actif, écart jugé sur la cible Ataraxie" "$(finding "$WORK/max/results.json" gw-edge01 HSF-L-SSH-017 Status) $(finding "$WORK/max/results.json" gw-edge01 HSF-L-SSH-017 Basis)" "NonCompliant Cible Ataraxie"
 mkdir -p "$WORK/guard"; cp -r "$HERE/fixtures/gw-edge01" "$HERE/fixtures/deb12-db01" "$WORK/guard/"
 printf 'fail2ban\tenabled\tactive\n' >> "$WORK/guard/gw-edge01/services.tsv"
 printf 'absent\n' > "$WORK/guard/deb12-db01/sshd_state.txt"

@@ -1,4 +1,4 @@
-# Catalogue de règles HostSecFramework - Linux.
+# Catalogue de règles Ataraxie - Linux.
 # Fichier généré par Tools/gen_linux_catalog.py : ne pas modifier à la main.
 # Identifiants relevés dans ComplianceAsCode (https://github.com/ComplianceAsCode/content).
 # shellcheck shell=bash disable=SC2034
@@ -226,9 +226,9 @@ hsf_ref 'CIS' 'CIS-rhel8' 'rhel8' '5.1.6' 'Ensure sshd access is configured (Aut
 hsf_ref 'CIS' 'CIS-rhel9' 'rhel9' '5.1.7' 'Ensure sshd access is configured (Automated)' 'L1|L1' 'Exacte' 'Recommandation' 'eq' '1'
 hsf_ref 'CIS' 'CIS-rhel10' 'rhel10' '5.1.4' 'Ensure sshd access is configured (Automated)' 'L1|L1' 'Exacte' 'Recommandation' 'eq' '1'
 
-hsf_rule 'HSF-L-SSH-016' 'SSH' 'Low' '1' 'Authentification SSH par mot de passe désactivée' 'Bonne pratique HSF : l'\''authentification par clé (ou certificat) évite les attaques par force brute et la réutilisation de mots de passe.' 'all' 'sshd passwordauthentication' 'eq' 'no' 'PasswordAuthentication no, une fois les clés publiques déployées.' 'Les utilisateurs sans clé perdent l'\''accès SSH.'
+hsf_rule 'HSF-L-SSH-016' 'SSH' 'Low' '1' 'Authentification SSH par mot de passe désactivée' 'Bonne pratique Ataraxie : l'\''authentification par clé (ou certificat) évite les attaques par force brute et la réutilisation de mots de passe.' 'all' 'sshd passwordauthentication' 'eq' 'no' 'PasswordAuthentication no, une fois les clés publiques déployées.' 'Les utilisateurs sans clé perdent l'\''accès SSH.'
 hsf_extra
-hsf_rule 'HSF-L-SSH-017' 'SSH' 'Low' '1' 'Protection contre les tentatives de connexion répétées' 'Bonne pratique HSF : un service bloque les adresses qui multiplient les échecs de connexion SSH (fail2ban, sshguard ou CrowdSec).' 'all' 'ssh_guard fail2ban,sshguard,crowdsec' 'ge' '1' 'Installer et activer fail2ban (jail sshd), sshguard ou CrowdSec.' 'Un réglage trop strict peut bloquer des administrateurs légitimes : prévoir une liste d'\''adresses autorisées.'
+hsf_rule 'HSF-L-SSH-017' 'SSH' 'Low' '1' 'Protection contre les tentatives de connexion répétées' 'Bonne pratique Ataraxie : un service bloque les adresses qui multiplient les échecs de connexion SSH (fail2ban, sshguard ou CrowdSec).' 'all' 'ssh_guard fail2ban,sshguard,crowdsec' 'ge' '1' 'Installer et activer fail2ban (jail sshd), sshguard ou CrowdSec.' 'Un réglage trop strict peut bloquer des administrateurs légitimes : prévoir une liste d'\''adresses autorisées.'
 hsf_extra
 
 hsf_rule 'HSF-L-ACC-001' 'ACC' 'Critical' '0' 'Seul root a l'\''UID 0' 'Tout autre compte d'\''UID 0 est un administrateur caché.' 'all' 'uid0_others' 'eq' '0' 'Supprimer ou renuméroter les comptes concernés.' 'Vérifier qu'\''aucun service ne dépend du compte.'
@@ -754,7 +754,7 @@ hsf_ref 'STIG' 'STIG-rhel9' 'rhel9' 'RHEL-09-291010' 'RHEL 9 must be configured 
 hsf_ref 'STIG' 'STIG-ubuntu2204' 'ubuntu2204' 'UBTU-22-291010' 'Ubuntu 22.04 LTS must disable automatic mounting of Universal Serial Bus (USB) mass storag' '-' 'Exacte' 'Recommandation' 'eq' '0'
 hsf_ref 'STIG' 'STIG-ubuntu2404' 'ubuntu2404' 'UBTU-24-300039' 'Ubuntu 24.04 LTS must disable automatic mounting of Universal Serial Bus (USB) mass storag' '-' 'Exacte' 'Recommandation' 'eq' '0'
 hsf_ref 'STIG' 'STIG-sle15' 'sle15' 'SLES-15-010480' 'The SUSE operating system must disable the USB mass storage kernel module.' '-' 'Exacte' 'Recommandation' 'eq' '0'
-hsf_rule 'HSF-L-FS-009' 'FS' 'Low' '1' 'Périphériques USB contrôlés (USBGuard)' 'Bonne pratique HSF : USBGuard n'\''autorise que les périphériques USB connus, contre les clés piégées et les faux claviers.' 'all' 'svcs_active usbguard' 'ge' '1' 'Installer USBGuard, générer la liste des périphériques présents (usbguard generate-policy) puis activer le service.' 'Un nouveau périphérique, clavier compris, est bloqué tant qu'\''il n'\''est pas autorisé : générer la liste avant d'\''activer.'
+hsf_rule 'HSF-L-FS-009' 'FS' 'Low' '1' 'Périphériques USB contrôlés (USBGuard)' 'Bonne pratique Ataraxie : USBGuard n'\''autorise que les périphériques USB connus, contre les clés piégées et les faux claviers.' 'all' 'svcs_active usbguard' 'ge' '1' 'Installer USBGuard, générer la liste des périphériques présents (usbguard generate-policy) puis activer le service.' 'Un nouveau périphérique, clavier compris, est bloqué tant qu'\''il n'\''est pas autorisé : générer la liste avant d'\''activer.'
 hsf_extra
 
 hsf_rule 'HSF-L-SVC-001' 'SVC' 'High' '1' 'Serveurs et clients en clair absents' 'Paquets telnet, rsh, tftp, xinetd et NIS installés.' 'all' 'pkgs_present telnet-server,telnetd,telnet,rsh-server,rsh-client,rsh,tftp-server,tftpd-hpa,tftp,xinetd,ypserv,nis,ypbind' 'eq' '0' 'Désinstaller les paquets.' 'Recenser les usages.'
@@ -983,7 +983,7 @@ hsf_ref 'STIG' 'STIG-sle15' 'sle15' 'SLES-15-010430' 'The SUSE operating system 
 hsf_rule 'HSF-L-UPD-003' 'UPD' 'Critical' '0' 'Version de distribution supportée' 'Table de cycle de vie du catalogue, à tenir à jour (support standard ou LTS de l'\''éditeur).' 'all' 'os_supported' 'eq' '1' 'Migrer vers une version supportée (ou support étendu, à documenter en dérogation).' 'Projet de migration.'
 
 hsf_rule 'HSF-L-UPD-004' 'UPD' 'Medium' '1' 'Mises à jour appliquées récemment' 'Jours écoulés depuis la dernière installation de paquet, comparés au seuil de la fiche de mission (MAX_DAYS_SINCE_UPDATE).' 'all' 'days_since_update' 'le' 'threshold:MAX_DAYS_SINCE_UPDATE' 'Planifier les mises à jour mensuelles.' 'Redémarrage éventuel.'
-hsf_rule 'HSF-L-UPD-005' 'UPD' 'Low' '1' 'Mises à jour de sécurité automatiques' 'Bonne pratique HSF : unattended-upgrades (Debian, Ubuntu) ou dnf-automatic (RHEL et dérivées) installe les correctifs de sécurité sans attendre une intervention.' 'debian,rhel' 'svcs_active unattended-upgrades,dnf-automatic.timer,dnf-automatic-install.timer' 'ge' '1' 'Activer unattended-upgrades limité aux mises à jour de sécurité, ou dnf-automatic avec upgrade_type = security.' 'Une mise à jour peut redémarrer un service ; prévoir une fenêtre de maintenance pour les redémarrages.'
+hsf_rule 'HSF-L-UPD-005' 'UPD' 'Low' '1' 'Mises à jour de sécurité automatiques' 'Bonne pratique Ataraxie : unattended-upgrades (Debian, Ubuntu) ou dnf-automatic (RHEL et dérivées) installe les correctifs de sécurité sans attendre une intervention.' 'debian,rhel' 'svcs_active unattended-upgrades,dnf-automatic.timer,dnf-automatic-install.timer' 'ge' '1' 'Activer unattended-upgrades limité aux mises à jour de sécurité, ou dnf-automatic avec upgrade_type = security.' 'Une mise à jour peut redémarrer un service ; prévoir une fenêtre de maintenance pour les redémarrages.'
 hsf_extra
 
 hsf_rule 'HSF-L-INT-001' 'INT' 'Low' '1' 'Contrôle d'\''intégrité des fichiers (AIDE)' 'AIDE installé.' 'all' 'pkgs_present aide' 'eq' '1' 'Installer AIDE, initialiser la base (aide --init) et planifier les contrôles.' 'Base de référence à régénérer après chaque mise à jour.'

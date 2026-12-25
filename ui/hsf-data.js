@@ -1224,7 +1224,7 @@ window.HSF_DATA = {
     "cat": "SYS",
     "sev": "Medium",
     "title": "Volume système chiffré par BitLocker",
-    "desc": "L'ANSSI demande le chiffrement BitLocker des disques système et de données des serveurs ; HSF l'attend aussi sur les postes.",
+    "desc": "L'ANSSI demande le chiffrement BitLocker des disques système et de données des serveurs ; Ataraxie l'attend aussi sur les postes.",
     "extra": false,
     "roles": [
      "Workstation",
@@ -1306,7 +1306,7 @@ window.HSF_DATA = {
     "cat": "NTLM",
     "sev": "Low",
     "title": "Trafic NTLM sortant refusé",
-    "desc": "Bonne pratique HSF : refuser NTLM vers les serveurs distants impose Kerberos et empêche le relais ou la capture d'empreintes NTLM. Le CIS demande seulement de l'auditer.",
+    "desc": "Bonne pratique Ataraxie : refuser NTLM vers les serveurs distants impose Kerberos et empêche le relais ou la capture d'empreintes NTLM. Le CIS demande seulement de l'auditer.",
     "extra": true,
     "roles": [
      "Workstation",
@@ -1320,7 +1320,7 @@ window.HSF_DATA = {
     "cat": "LOG",
     "sev": "Low",
     "title": "Sysmon installé et actif",
-    "desc": "Bonne pratique HSF : Sysmon (Sysinternals) journalise les créations de processus, les connexions réseau et les chargements de pilotes, bien au-delà de la stratégie d'audit.",
+    "desc": "Bonne pratique Ataraxie : Sysmon (Sysinternals) journalise les créations de processus, les connexions réseau et les chargements de pilotes, bien au-delà de la stratégie d'audit.",
     "extra": true,
     "roles": [
      "Workstation",
@@ -1917,7 +1917,7 @@ window.HSF_DATA = {
     "cat": "SSH",
     "sev": "Low",
     "title": "Authentification SSH par mot de passe désactivée",
-    "desc": "Bonne pratique HSF : l'authentification par clé (ou certificat) évite les attaques par force brute et la réutilisation de mots de passe.",
+    "desc": "Bonne pratique Ataraxie : l'authentification par clé (ou certificat) évite les attaques par force brute et la réutilisation de mots de passe.",
     "extra": true,
     "roles": [],
     "refs": []
@@ -1927,7 +1927,7 @@ window.HSF_DATA = {
     "cat": "SSH",
     "sev": "Low",
     "title": "Protection contre les tentatives de connexion répétées",
-    "desc": "Bonne pratique HSF : un service bloque les adresses qui multiplient les échecs de connexion SSH (fail2ban, sshguard ou CrowdSec).",
+    "desc": "Bonne pratique Ataraxie : un service bloque les adresses qui multiplient les échecs de connexion SSH (fail2ban, sshguard ou CrowdSec).",
     "extra": true,
     "roles": [],
     "refs": []
@@ -2563,7 +2563,7 @@ window.HSF_DATA = {
     "cat": "FS",
     "sev": "Low",
     "title": "Périphériques USB contrôlés (USBGuard)",
-    "desc": "Bonne pratique HSF : USBGuard n'autorise que les périphériques USB connus, contre les clés piégées et les faux claviers.",
+    "desc": "Bonne pratique Ataraxie : USBGuard n'autorise que les périphériques USB connus, contre les clés piégées et les faux claviers.",
     "extra": true,
     "roles": [],
     "refs": []
@@ -2861,7 +2861,7 @@ window.HSF_DATA = {
     "cat": "UPD",
     "sev": "Low",
     "title": "Mises à jour de sécurité automatiques",
-    "desc": "Bonne pratique HSF : unattended-upgrades (Debian, Ubuntu) ou dnf-automatic (RHEL et dérivées) installe les correctifs de sécurité sans attendre une intervention.",
+    "desc": "Bonne pratique Ataraxie : unattended-upgrades (Debian, Ubuntu) ou dnf-automatic (RHEL et dérivées) installe les correctifs de sécurité sans attendre une intervention.",
     "extra": true,
     "roles": [],
     "refs": []

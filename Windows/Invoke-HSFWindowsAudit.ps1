@@ -1,7 +1,7 @@
 ﻿#Requires -Version 5.1
 <#
 .SYNOPSIS
-    HostSecFramework - audit du durcissement des hôtes Windows, en lecture seule.
+    Ataraxie - audit du durcissement des hôtes Windows, en lecture seule.
 
 .DESCRIPTION
     Compare des serveurs et postes Windows aux référentiels ANSSI, Microsoft Security Baseline et
@@ -42,8 +42,8 @@
     Fichier de dérogations (.psd1). Par défaut, celui désigné par la fiche de mission.
 
 .PARAMETER OutputPath
-    Dossier de sortie. Par défaut : %ProgramData%\HostSecFramework\<Client>\<Mission>\<RunId>
-    en profil Privilégié, %LOCALAPPDATA%\HostSecFramework\... en profil Standard.
+    Dossier de sortie. Par défaut : %ProgramData%\Ataraxie\<Client>\<Mission>\<RunId>
+    en profil Privilégié, %LOCALAPPDATA%\Ataraxie\... en profil Standard.
 
 .PARAMETER FromSnapshot
     Évalue hors ligne les instantanés d'un dossier produit par une exécution précédente.
@@ -111,7 +111,7 @@
     Réévaluation hors ligne, par exemple après mise à jour du catalogue ou des dérogations.
 
 .NOTES
-    HostSecFramework 0.2.0. Windows PowerShell 5.1 ou PowerShell 7.2 et ultérieur.
+    Ataraxie 0.2.0. Windows PowerShell 5.1 ou PowerShell 7.2 et ultérieur.
 #>
 [CmdletBinding(DefaultParameterSetName = 'Audit')]
 param(
@@ -671,7 +671,7 @@ function Export-HSFSelection {
     param([string] $Path, $Selection, [string[]] $Referentials)
     $q = { param($a) $items = @($a | Where-Object { $null -ne $_ } | ForEach-Object { "'" + ([string]$_ -replace "'", "''") + "'" }); '@(' + ($items -join ', ') + ')' }
     $lines = @(
-        ('# HostSecFramework {0} - sélection de contrôles (Windows), enregistrée le {1:yyyy-MM-dd HH:mm} par {2}.' -f $script:HSFVersion, (Get-Date), [Environment]::UserName),
+        ('# Ataraxie {0} - sélection de contrôles (Windows), enregistrée le {1:yyyy-MM-dd HH:mm} par {2}.' -f $script:HSFVersion, (Get-Date), [Environment]::UserName),
         '# Réutilisation : .\Invoke-HSFWindowsAudit.ps1 -SelectionPath <ce fichier> [autres paramètres]',
         ('# {0} règles sur {1} : {2}' -f $Selection.SelectedRules, $Selection.CatalogRules, $Selection.Description),
         '@{',
@@ -1588,8 +1588,8 @@ function Invoke-HSFRuleEvaluation {
     }
     # Applicabilité de la règle
     $na = $null
-    # Ajout de durcissement HSF (Extra, hors référentiels) : évalué seulement au niveau Maximal.
-    if ($Rule.ContainsKey('Extra') -and $Rule.Extra -and $Mission.Level -ne 'Maximal') { $na = 'Ajout de durcissement HSF : évalué au niveau Maximal' }
+    # Ajout de durcissement Ataraxie (Extra, hors référentiels) : évalué seulement au niveau Maximal.
+    if ($Rule.ContainsKey('Extra') -and $Rule.Extra -and $Mission.Level -ne 'Maximal') { $na = 'Ajout de durcissement Ataraxie : évalué au niveau Maximal' }
     elseif ($Rule.Roles -notcontains $Ctx.Role) { $na = 'Rôle {0} non concerné' -f $Ctx.Role }
     elseif ($Rule.ContainsKey('RequiresDomain') -and $Rule.RequiresDomain -and -not $Ctx.Joined) { $na = 'Machine hors domaine' }
     elseif ($Rule.ContainsKey('MinBuild') -and $Ctx.Build -lt [int]$Rule.MinBuild) { $na = 'Paramètre absent de cette version (build {0} < {1})' -f $Ctx.Build, $Rule.MinBuild }
@@ -1631,7 +1631,7 @@ function Invoke-HSFRuleEvaluation {
         $finding.Basis = 'Référentiels'
         if (@($applicable | Where-Object { $_.Verdict -eq 'NonCompliant' }).Count -gt 0) { $finding.Status = 'NonCompliant' } else { $finding.Status = 'Compliant' }
     } elseif ($Rule.ContainsKey('Target')) {
-        $finding.Basis = 'Cible HSF'
+        $finding.Basis = 'Cible Ataraxie'
         $t = $Rule.Target
         $tv = $t.Value
         if ($t.ContainsKey('Roles') -and ($t.Roles -notcontains $Ctx.Role)) { $tv = $t.AltForOtherRoles }
@@ -1788,7 +1788,7 @@ function Export-HSFHtml {
     $statusFr = @{ Compliant = 'Conforme'; NonCompliant = 'Non conforme'; Exception = 'Dérogation'; NotEvaluated = 'Non évalué'; NotApplicable = 'Non applicable' }
     [void]$sb.Append(@'
 <!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HostSecFramework - rapport de durcissement</title>
+<title>Ataraxie - rapport de durcissement</title>
 <style>
 :root{--ink:#1d2433;--muted:#5b6475;--line:#d9dde5;--bg:#f6f7f9;--ok:#1f7a4d;--ko:#b3261e;--exc:#8a5a00;--ne:#5b6475;--na:#9aa1ad}
 *{box-sizing:border-box}body{margin:0;font:14px/1.45 "Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--bg)}
@@ -2000,7 +2000,7 @@ function Read-HSFUiYesNo {
 function Select-HSFUiRulesToExclude {
     <# Fenêtre de sélection (Out-GridView, ou Out-ConsoleGridView sous PowerShell 7) : identifiants à exclure ; $null si indisponible. #>
     param([object[]] $Rows)
-    $title = 'HostSecFramework - règles à EXCLURE (Ctrl+clic pour plusieurs ; aucune sélection = toutes conservées)'
+    $title = 'Ataraxie - règles à EXCLURE (Ctrl+clic pour plusieurs ; aucune sélection = toutes conservées)'
     try {
         if (Get-Command -Name Out-GridView -ErrorAction SilentlyContinue) { $picked = @($Rows | Out-GridView -Title $title -PassThru) }
         elseif (Get-Command -Name Out-ConsoleGridView -ErrorAction SilentlyContinue) { $picked = @($Rows | Out-ConsoleGridView -Title $title -OutputMode Multiple) }
@@ -2026,7 +2026,7 @@ function Format-HSFArg {
 function Invoke-HSFWizard {
     <# Pose les questions et renvoie une table des paramètres choisis, ou $null si l'opérateur abandonne. #>
     param($Catalog, [hashtable] $Current)
-    $t = 'HostSecFramework {0} - audit Windows' -f $script:HSFVersion
+    $t = 'Ataraxie {0} - audit Windows' -f $script:HSFVersion
     $r = @{} + $Current
     $r['SaveOnly'] = $false
     if (-not $r['AcknowledgeVia']) { $r['AcknowledgeVia'] = 'Paramètre' }
@@ -2122,7 +2122,7 @@ function Invoke-HSFWizard {
                 (New-HSFUiItem 'Standard' 'Standard : ANSSI Intermédiaire, CIS L1 (recommandé)'),
                 (New-HSFUiItem 'Renforce' 'Renforcé : ANSSI Renforcé, CIS L2'),
                 (New-HSFUiItem 'Eleve' 'Élevé : ANSSI Élevé, CIS L2'),
-                (New-HSFUiItem 'Maximal' 'Maximal : Élevé + ajouts de durcissement HSF'))
+                (New-HSFUiItem 'Maximal' 'Maximal : Élevé + ajouts de durcissement Ataraxie'))
             if ($null -eq $v) { return $null }
             $r['Level'] = $v
             $r['MinimumSeverity'] = Set-HSFLevel -Mission $mission -Level $v -Severity $r['MinimumSeverity'] -SeverityExplicit $false
@@ -2456,7 +2456,7 @@ if ([string]::IsNullOrWhiteSpace($OutputPath)) {
     if ($ExecutionProfile -eq 'Privileged') { $base = $env:ProgramData }
     if ([string]::IsNullOrWhiteSpace($base)) { $base = [System.IO.Path]::GetTempPath() }
     $safe = { param($s) ([string]$s) -replace '[^\w\.-]', '_' }
-    $OutputPath = Join-Path -Path $base -ChildPath ('HostSecFramework\{0}\{1}\{2}' -f (& $safe $mission.Client), (& $safe $mission.MissionReference), $runId)
+    $OutputPath = Join-Path -Path $base -ChildPath ('Ataraxie\{0}\{1}\{2}' -f (& $safe $mission.Client), (& $safe $mission.MissionReference), $runId)
 }
 $null = New-Item -ItemType Directory -Path $OutputPath -Force
 if ($script:OnWindows -and $ExecutionProfile -eq 'Privileged') {
@@ -2570,7 +2570,7 @@ $avgCov = 0; if ($hostsArr.Count -gt 0) { $avgCov = [Math]::Round((@($hostsArr |
 $maxScore = 0; if ($hostsArr.Count -gt 0) { $maxScore = (@($hostsArr | ForEach-Object { $_.Scores.Host }) | Measure-Object -Maximum).Maximum }
 $results = [ordered]@{
     SchemaVersion = $script:HSFSchemaVersion
-    Tool          = [ordered]@{ Name = 'HostSecFramework'; Platform = 'Windows'; Version = $script:HSFVersion; CatalogVersion = $script:Catalog.CatalogVersion; CatalogSha256 = $script:Catalog.Sha256; Rules = @($script:Catalog.Rules).Count }
+    Tool          = [ordered]@{ Name = 'Ataraxie'; Platform = 'Windows'; Version = $script:HSFVersion; CatalogVersion = $script:Catalog.CatalogVersion; CatalogSha256 = $script:Catalog.Sha256; Rules = @($script:Catalog.Rules).Count }
     Run           = [ordered]@{ RunId = $runId; Started = $startTime.ToString('yyyy-MM-dd HH:mm'); Ended = (Get-Date).ToString('yyyy-MM-dd HH:mm'); ExecutionProfile = $ExecutionProfile; Mode = $runMode; Operator = $operator; Machine = [Environment]::MachineName; Controls = $controls.ToArray(); Selection = $selInfo }
     Mission       = [ordered]@{ Client = $mission.Client; MissionReference = $mission.MissionReference; Mandate = $mission.Mandate; AuthorizedProfile = $mission.AuthorizedProfile; Authorization = [string]$mission.Authorizations['Privileged']; Referentials = $selected; Level = $mission.Level; AnssiLevel = $mission.AnssiLevel; CisLevels = @($mission.CisLevels); Thresholds = $mission.Thresholds }
     Summary       = [ordered]@{ Hosts = $hostsArr.Count; Failed = $failures.Count; MaxScore = $maxScore; AverageCoverage = $avgCov }

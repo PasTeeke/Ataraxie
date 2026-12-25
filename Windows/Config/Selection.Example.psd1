@@ -1,4 +1,4 @@
-﻿# HostSecFramework - modèle de sélection de contrôles (Windows).
+﻿# Ataraxie - modèle de sélection de contrôles (Windows).
 # Utilisation : .\Invoke-HSFWindowsAudit.ps1 -SelectionPath .\Selection.psd1 [autres paramètres]
 # Les paramètres explicites (-Referential, -Category, -RuleId, -ExcludeRuleId, -MinimumSeverity)
 # remplacent la valeur correspondante du fichier. L'assistant (-Interactive) peut aussi l'enregistrer.

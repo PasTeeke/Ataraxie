@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://hostsecframework.local/schemas/hsf-results-1.0.json",
-  "title": "HostSecFramework - résultats d'audit (results.json), schéma commun Windows et Linux",
+  "$id": "https://ataraxie.local/schemas/hsf-results-1.0.json",
+  "title": "Ataraxie - résultats d'audit (results.json), schéma commun Windows et Linux",
   "description": "Structure commune aux deux outils. Les champs propres à une plateforme (Host, Mission) restent ouverts. Chaque constat porte un verdict séparé par référentiel ; aucun champ ne fusionne les référentiels.",
   "type": "object",
   "required": [
@@ -31,7 +31,7 @@
       ],
       "properties": {
         "Name": {
-          "const": "HostSecFramework"
+          "const": "Ataraxie"
         },
         "Platform": {
           "enum": [
@@ -510,7 +510,7 @@
           "enum": [
             "",
             "Référentiels",
-            "Cible HSF"
+            "Cible Ataraxie"
           ]
         },
         "Cause": {

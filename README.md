@@ -1,6 +1,6 @@
-# HostSecFramework
+# Ataraxie
 
-HostSecFramework vérifie si un ordinateur Windows ou Linux est bien protégé. Il passe en revue des dizaines
+Ataraxie vérifie si un ordinateur Windows ou Linux est bien protégé. Il passe en revue des dizaines
 de réglages de sécurité (mots de passe, comptes administrateurs, partage de fichiers, accès à distance,
 journaux, mises à jour…) et les compare aux recommandations officielles. Il produit un rapport qui dit, point
 par point, ce qui est conforme, ce qui ne l'est pas, et comment le corriger.
@@ -41,7 +41,7 @@ Plusieurs organismes publient des listes de réglages recommandés. On les appel
 
 Ces référentiels ne sont pas toujours d'accord entre eux. Par exemple, pour la taille du journal de
 sécurité d'un serveur Windows, l'ANSSI recommande 1 Go alors que Microsoft et le CIS se contentent de
-192 Mo. HostSecFramework ne choisit pas à votre place : il donne l'avis de chaque référentiel séparément,
+192 Mo. Ataraxie ne choisit pas à votre place : il donne l'avis de chaque référentiel séparément,
 pour que vous voyiez où ils divergent.
 
 L'outil sert aussi bien à un particulier ou une petite structure qui veut faire le point sur ses machines
@@ -229,8 +229,8 @@ Entrée pour garder la réponse proposée. Lancé sans `sudo`, il fonctionne mai
 
 À la fin, l'outil affiche le dossier des résultats. Par défaut :
 
-- Windows : `%LOCALAPPDATA%\HostSecFramework\` ;
-- Linux : `~/.local/share/hostsecframework/`, ou `/var/lib/hostsecframework/` si l'outil tourne en root.
+- Windows : `%LOCALAPPDATA%\Ataraxie\` ;
+- Linux : `~/.local/share/ataraxie/`, ou `/var/lib/ataraxie/` si l'outil tourne en root.
 
 Ouvrez `report.html` dans un navigateur. On peut choisir un autre dossier avec `-OutputPath` (Windows) ou
 `-o` (Linux).
@@ -345,7 +345,7 @@ Deux points demandent de la prudence en usage professionnel :
 
 Par rapport à d'autres outils : HardeningKitty compare une machine Windows à une seule liste à la fois et
 sait aussi appliquer des réglages ; OpenSCAP évalue un profil par exécution et doit être installé sur chaque
-machine. HostSecFramework réutilise leurs données, montre tous les référentiels côte à côte, n'installe rien
+machine. Ataraxie réutilise leurs données, montre tous les référentiels côte à côte, n'installe rien
 sur les machines et ne modifie jamais rien.
 
 ## 9. Limites connues
@@ -365,7 +365,7 @@ sur les machines et ne modifie jamais rien.
 
 ## 10. Licence et contributions
 
-HostSecFramework est distribué sous licence MIT (voir [LICENSE](LICENSE)). Il reprend des données de
+Ataraxie est distribué sous licence MIT (voir [LICENSE](LICENSE)). Il reprend des données de
 HardeningKitty et de ComplianceAsCode, dont les mentions de licence figurent dans [NOTICE](NOTICE).
 
 Pour lancer les tests, régénérer les catalogues de règles ou contribuer, voir
