@@ -350,8 +350,9 @@ sur les machines et ne modifie jamais rien.
 
 ## 9. Limites connues
 
-- L'outil Windows passe ses tests (évaluation des instantanés de test, avec PowerShell 7.4), mais n'a pas
-  encore tourné sur une vraie machine Windows, ni sous Windows PowerShell 5.1.
+- L'outil Windows a été validé en audit local sur un poste Windows 10 sous Windows PowerShell 5.1 (collecte
+  complète, sans erreur). La collecte à distance par WinRM et les serveurs (membres, contrôleurs de domaine)
+  n'ont pas encore été testés sur de vraies machines ; sa suite Pester passe sous PowerShell 7.4.
 - L'outil Linux est testé sur Ubuntu 24.04 et sur des instantanés Red Hat 9 et Debian 12. SUSE et les
   dérivées de Red Hat sont reconnues mais pas testées.
 - Sous Windows, les valeurs de référence sont celles de Windows Server 2025 et Windows 11. Un Windows Server

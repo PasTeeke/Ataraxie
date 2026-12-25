@@ -31,8 +31,9 @@ Première version publique, sous le nom Ataraxie (anciennement HostSecFramework)
 
 ### Limites connues
 
-- L'outil Windows passe ses tests (évaluation des instantanés de test sous PowerShell 7.4), mais n'a pas
-  encore tourné sur une vraie machine Windows, ni sous Windows PowerShell 5.1.
+- L'outil Windows a été validé en audit local sur un poste Windows 10 sous Windows PowerShell 5.1 (collecte
+  complète, sans erreur). La collecte à distance par WinRM et les serveurs (membres, contrôleurs de domaine)
+  n'ont pas encore été testés sur de vraies machines ; sa suite Pester passe sous PowerShell 7.4.
 - L'outil Linux n'a pas encore été testé sur de vraies machines Red Hat ou SUSE.
 - Sous Windows, les valeurs de référence sont celles de Windows Server 2025 et Windows 11 ; un Windows 10
   est comparé à ces versions.
