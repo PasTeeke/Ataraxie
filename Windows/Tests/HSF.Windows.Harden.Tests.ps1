@@ -1,0 +1,147 @@
+﻿#Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '5.3.0' }
+<#
+    Tests Pester du durcissement Windows (Invoke-HSFWindowsHarden.ps1). Le plan est calculé à partir de
+    l'audit des instantanés de test ; l'application et la restauration passent par un registre et une
+    stratégie d'audit simulés en mémoire : rien n'est modifié sur la machine qui lance les tests.
+#>
+
+BeforeAll {
+    # Chargé d'abord : le script définit ses paramètres dans cette portée.
+    $hardenScript = Join-Path -Path (Split-Path -Path $PSScriptRoot -Parent) -ChildPath 'Invoke-HSFWindowsHarden.ps1'
+    . $hardenScript
+    $script:WinRoot = Split-Path -Path $PSScriptRoot -Parent
+    $script:Audit = Join-Path -Path $WinRoot -ChildPath 'Invoke-HSFWindowsAudit.ps1'
+    $script:Harden = Join-Path -Path $WinRoot -ChildPath 'Invoke-HSFWindowsHarden.ps1'
+    $script:Catalog = Join-Path -Path (Join-Path -Path $WinRoot -ChildPath 'Rules') -ChildPath 'HSF.Windows.Rules.psd1'
+    $script:Fixtures = Join-Path -Path $PSScriptRoot -ChildPath 'Fixtures'
+    $script:AuditOut = Join-Path -Path $TestDrive -ChildPath 'audit'
+    $null = & $Audit -FromSnapshot $Fixtures -OutputPath $AuditOut 6>$null
+    $script:ResPath = Join-Path -Path $AuditOut -ChildPath 'results.json'
+    $script:Results = Get-Content -LiteralPath $ResPath -Raw -Encoding UTF8 | ConvertFrom-Json
+    $script:Cat = Import-HSFHardenData -Path $Catalog
+    function Get-Host { param([string] $Name) return @($script:Results.Hosts | Where-Object { $_.Host.Name -eq $Name })[0] }
+    function New-Plan { param([string] $HostN, [string] $Lvl, [string[]] $Cats = @(), [string[]] $Inc = @(), [string[]] $Exc = @())
+        return New-HSFHardenPlan -Catalog $script:Cat -HostResult (Get-Host $HostN) -Level $Lvl -Categories $Cats -IncludeRules $Inc -ExcludeRules $Exc }
+}
+
+Describe 'Valeur à poser' {
+    It 'retient la valeur commune des référentiels' { Get-HSFHardenTarget @(@{ Op = 'eq'; Value = 1 }, @{ Op = 'eq'; Value = 1 }) | Should -Be 1 }
+    It 'prend la plus exigeante pour un minimum' { Get-HSFHardenTarget @(@{ Op = 'ge'; Value = 14 }, @{ Op = 'ge'; Value = 15 }) | Should -Be 15 }
+    It 'prend la plus exigeante pour un maximum' { Get-HSFHardenTarget @(@{ Op = 'le'; Value = 30 }, @{ Op = 'le'; Value = 15 }) | Should -Be 15 }
+    It 'concilie égalité et minimum' { Get-HSFHardenTarget @(@{ Op = 'eq'; Value = 20 }, @{ Op = 'ge'; Value = 15 }) | Should -Be 20 }
+    It 'renonce si les référentiels se contredisent' { Get-HSFHardenTarget @(@{ Op = 'eq'; Value = 1 }, @{ Op = 'eq'; Value = 2 }) | Should -BeNullOrEmpty }
+    It 'renonce si la valeur n''est pas numérique' { Get-HSFHardenTarget @(@{ Op = 'eq'; Value = 'O:BAG' }) | Should -BeNullOrEmpty }
+}
+
+Describe 'Plan de durcissement' {
+    BeforeAll {
+        $script:Std = New-Plan 'PC-0042' 'Standard'
+        $script:Max = New-Plan 'PC-0042' 'Maximal'
+        $script:Ess = New-Plan 'PC-0042' 'Essentiel'
+    }
+    It 'propose des corrections automatiques et manuelles' {
+        @($Std.Actions).Count | Should -BeGreaterThan 0
+        @($Std.Manual).Count | Should -BeGreaterThan 0
+    }
+    It 'ne corrige automatiquement que le registre et la stratégie d''audit' {
+        @($Max.Actions | Where-Object { $_.Type -notin 'Registry', 'AuditPolicy' }).Count | Should -Be 0
+    }
+    It 'ne retient que des règles en écart à l''audit' {
+        $nc = @((Get-Host 'PC-0042').Findings | Where-Object { $_.Status -eq 'NonCompliant' } | ForEach-Object { $_.RuleId })
+        @($Max.Actions + $Max.Manual | Where-Object { $nc -notcontains $_.RuleId }).Count | Should -Be 0
+    }
+    It 'réserve les ajouts de durcissement au niveau Maximal' {
+        @($Std.Actions + $Std.Manual | Where-Object { $_.RuleId -eq 'HSF-W-NTLM-005' }).Count | Should -Be 0
+        @($Max.Actions | Where-Object { $_.RuleId -eq 'HSF-W-NTLM-005' -and $_.Value -eq 2 }).Count | Should -Be 1
+    }
+    It 'Essentiel ne garde que les écarts High et Critical' {
+        @($Ess.Actions + $Ess.Manual | Where-Object { $_.Severity -notin 'High', 'Critical' }).Count | Should -Be 0
+        @($Ess.Actions).Count | Should -BeLessThan @($Std.Actions).Count
+    }
+    It 'un niveau plus haut ne corrige jamais moins' {
+        @($Max.Actions).Count | Should -BeGreaterOrEqual @($Std.Actions).Count
+    }
+    It 'respecte les familles, les règles nommées et les exclusions' {
+        $p = New-Plan 'PC-0042' 'Maximal' -Cats @('SMB')
+        @($p.Actions + $p.Manual | Where-Object { $_.Category -ne 'SMB' }).Count | Should -Be 0
+        $first = @($Max.Actions)[0].RuleId
+        $q = New-Plan 'PC-0042' 'Maximal' -Exc @($first)
+        @($q.Actions | Where-Object { $_.RuleId -eq $first }).Count | Should -Be 0
+    }
+    It 'règle la stratégie d''audit selon les référentiels' {
+        @($Max.Actions | Where-Object { $_.Type -eq 'AuditPolicy' -and ($_.Setting -lt 1 -or $_.Setting -gt 3) }).Count | Should -Be 0
+    }
+}
+
+Describe 'Application et retour arrière (registre simulé)' {
+    BeforeAll {
+        $script:Store = @{}
+        $script:Audits = @{}
+        $script:RegGet = { param($Path, $Name) $k = "$Path|$Name"; if ($script:Store.ContainsKey($k)) { @{ Exists = $true; Value = $script:Store[$k].Value; Kind = $script:Store[$k].Kind } } else { @{ Exists = $false; Value = $null; Kind = '' } } }
+        $script:RegSet = { param($Path, $Name, $Value, $Kind) $script:Store["$Path|$Name"] = @{ Value = $Value; Kind = $Kind } }
+        $script:RegRemove = { param($Path, $Name) $script:Store.Remove("$Path|$Name") }
+        $script:AuditGet = { param($Guid) if ($script:Audits.ContainsKey($Guid)) { $script:Audits[$Guid] } else { 0 } }
+        $script:AuditSet = { param($Guid, $Setting) $script:Audits[$Guid] = $Setting }
+        $script:Plan = New-Plan 'PC-0042' 'Maximal'
+        $reg = @($Plan.Actions | Where-Object { $_.Type -eq 'Registry' })
+        # Une valeur existait déjà (type chaîne), les autres étaient absentes.
+        $script:Pre = $reg[0]
+        $Store["$($Pre.Path)|$($Pre.Name)"] = @{ Value = '7'; Kind = 'String' }
+        $script:Backup = Join-Path -Path $TestDrive -ChildPath 'backup.json'
+        $script:Journal = Join-Path -Path $TestDrive -ChildPath 'journal.jsonl'
+        $script:Res = Invoke-HSFHardenApply -Plan $Plan -BackupPath $Backup -JournalPath $Journal
+    }
+    It 'applique toutes les corrections' {
+        $Res.Failed | Should -Be 0
+        $Res.Applied | Should -Be @($Plan.Actions).Count
+        foreach ($a in @($Plan.Actions | Where-Object { $_.Type -eq 'Registry' })) { $Store["$($a.Path)|$($a.Name)"].Value | Should -Be $a.Value }
+    }
+    It 'écrit la sauvegarde avec l''état d''avant' {
+        $b = Get-Content -LiteralPath $Backup -Raw -Encoding UTF8 | ConvertFrom-Json
+        @($b.Entries).Count | Should -Be @($Plan.Actions).Count
+        $e = @($b.Entries | Where-Object { $_.Path -eq $Pre.Path -and $_.Name -eq $Pre.Name })[0]
+        $e.Exists | Should -BeTrue
+        $e.Value | Should -Be '7'
+    }
+    It 'journalise chaque action dans un journal chaîné' {
+        $lines = @(Get-Content -LiteralPath $Journal -Encoding UTF8 | Where-Object { $_ } | ForEach-Object { $_ | ConvertFrom-Json })
+        $lines.Count | Should -Be (@($Plan.Actions).Count + 1)
+        for ($i = 1; $i -lt $lines.Count; $i++) { $lines[$i].Previous | Should -Be $lines[$i - 1].Hash }
+    }
+    It 'restaure l''état d''avant : valeur remise, valeurs ajoutées supprimées' {
+        $b = Get-Content -LiteralPath $Backup -Raw -Encoding UTF8 | ConvertFrom-Json
+        $r = Invoke-HSFHardenRestore -Backup $b -JournalPath $Journal
+        $r.Failed | Should -Be 0
+        $Store.Count | Should -Be 1
+        $Store["$($Pre.Path)|$($Pre.Name)"].Value | Should -Be '7'
+        $Store["$($Pre.Path)|$($Pre.Name)"].Kind | Should -Be 'String'
+        @($Audits.Values | Where-Object { $_ -ne 0 }).Count | Should -Be 0
+    }
+}
+
+Describe 'Script de durcissement' {
+    It 'affiche et enregistre le plan sans rien modifier (aperçu par défaut)' {
+        $o = Join-Path -Path $TestDrive -ChildPath 'preview'
+        $null = & $Harden -ResultsPath $ResPath -Level Standard -HostName 'PC-0042' -OutputPath $o 6>$null
+        @(Get-ChildItem -LiteralPath $o -Filter 'harden-plan-*.json').Count | Should -Be 1
+        @(Get-ChildItem -LiteralPath $o -Filter 'harden-backup-*.json').Count | Should -Be 0
+    }
+    It 'lit le niveau et les familles d''un fichier de l''interface' {
+        $o = Join-Path -Path $TestDrive -ChildPath 'sel'
+        $sel = Join-Path -Path $TestDrive -ChildPath 'sel.psd1'
+        Set-Content -LiteralPath $sel -Value "@{ Level = 'Renforce'; Categories = @('SMB') }" -Encoding UTF8
+        $null = & $Harden -ResultsPath $ResPath -SelectionPath $sel -HostName 'PC-0042' -OutputPath $o 6>$null
+        $p = Get-Content -LiteralPath (Get-ChildItem -LiteralPath $o -Filter 'harden-plan-*.json')[0].FullName -Raw -Encoding UTF8 | ConvertFrom-Json
+        $p.Level | Should -Be 'Renforce'
+        @($p.Actions | Where-Object { $_.Category -ne 'SMB' }).Count | Should -Be 0
+    }
+    It '-All corrige au niveau Maximal' {
+        $o = Join-Path -Path $TestDrive -ChildPath 'all'
+        $null = & $Harden -ResultsPath $ResPath -All -HostName 'PC-0042' -OutputPath $o 6>$null
+        $p = Get-Content -LiteralPath (Get-ChildItem -LiteralPath $o -Filter 'harden-plan-*.json')[0].FullName -Raw -Encoding UTF8 | ConvertFrom-Json
+        $p.Level | Should -Be 'Maximal'
+    }
+    It 'refuse d''appliquer le plan d''une autre machine' {
+        { & $Harden -ResultsPath $ResPath -Level Standard -HostName 'PC-0042' -OutputPath (Join-Path -Path $TestDrive -ChildPath 'x') -Apply -Force 6>$null } | Should -Throw '*HSF.HARD.002*'
+    }
+}

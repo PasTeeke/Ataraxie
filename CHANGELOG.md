@@ -5,6 +5,10 @@
 - L'audit vérifie toujours tout, au niveau le plus exigeant (ANSSI Élevé, CIS niveau 2, ajouts compris).
   Chaque constat garde l'avis de chaque référentiel. L'option `--level` / `-Level` est retirée de l'audit :
   les niveaux serviront au durcissement automatique, en préparation.
+- Durcissement Windows (`Invoke-HSFWindowsHarden.ps1`) : corrige les écarts d'un audit, par niveau,
+  en totalité (`-All`) ou selon un fichier de l'interface. Aperçu par défaut, `-Apply` avec confirmation et
+  sauvegarde, `-Restore` pour revenir en arrière, journal chaîné. Corrige le registre et la stratégie
+  d'audit ; le reste est listé en correction manuelle.
 - Rapports HTML redessinés (bandeau « En bref », identité de l'interface) et constats rangés par famille.
 - Sans fiche de mission, le rapport indique « Audit libre, sans fiche de mission ».
 

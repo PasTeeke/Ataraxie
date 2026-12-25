@@ -74,8 +74,9 @@ L'audit vérifie toujours tout, au niveau le plus exigeant. Pour chaque point, l
 demande chaque référentiel et à quel niveau : vous voyez ainsi ce qui relève du minimum et ce qui relève
 d'un durcissement poussé.
 
-Les niveaux décrivent jusqu'où durcir une machine. Ils serviront au durcissement automatique, en
-préparation ; aujourd'hui, l'outil propose les corrections et vous les appliquez vous-même.
+Les niveaux décrivent jusqu'où durcir une machine : ils servent au durcissement (section 5). Sous Linux,
+le durcissement automatique est en préparation ; l'outil propose les corrections et vous les appliquez
+vous-même.
 
 | Niveau | Pour qui | Ce que couvre la correction |
 |---|---|---|
@@ -234,6 +235,42 @@ autre sélection, sans toucher à la machine :
 ./Linux/hsf-linux-audit.sh -s <dossier des résultats>/snapshot --category SSH
 ```
 
+### Durcir une machine Windows
+
+Après un audit, `Invoke-HSFWindowsHarden.ps1` corrige les écarts trouvés sur cette machine. Il part du
+`results.json` de l'audit et ne touche qu'aux règles en écart. Trois façons de choisir ce qu'il corrige :
+
+```powershell
+# Un niveau (Essentiel, Standard, Renforce, Eleve ou Maximal)
+.\Windows\Invoke-HSFWindowsHarden.ps1 -ResultsPath C:\Ataraxie-test\results.json -Level Standard
+
+# Tout ce qui peut l'être (niveau Maximal)
+.\Windows\Invoke-HSFWindowsHarden.ps1 -ResultsPath C:\Ataraxie-test\results.json -All
+
+# Un fichier préparé avec l'interface (niveau, familles, règles)
+.\Windows\Invoke-HSFWindowsHarden.ps1 -ResultsPath C:\Ataraxie-test\results.json -SelectionPath .\hsf-selection.psd1
+```
+
+Par défaut, rien n'est modifié : l'outil affiche les corrections prévues et les enregistre dans
+`harden-plan-*.json`. Pour les appliquer, ajoutez `-Apply`, dans une session PowerShell en administrateur ;
+l'outil demande de taper OUI. Avant chaque changement, il sauvegarde la valeur d'origine dans
+`harden-backup-*.json`. Pour tout remettre comme avant :
+
+```powershell
+.\Windows\Invoke-HSFWindowsHarden.ps1 -Restore C:\Ataraxie-test\harden-backup-20261226-101500.json
+```
+
+Relancez ensuite l'audit pour vérifier. Certains réglages ne prennent effet qu'après un redémarrage.
+
+Ce qui est corrigé automatiquement : les valeurs de registre et la stratégie d'audit. Le reste (droits
+utilisateur, LAPS, administrateurs locaux, BitLocker, pare-feu, Sysmon…) figure au plan comme correction
+manuelle, avec la marche à suivre. Quand les référentiels retenus demandent des valeurs différentes, l'outil
+pose celle qui les satisfait tous ; s'ils se contredisent, la règle passe en correction manuelle.
+
+Certains réglages peuvent couper un accès : refuser NTLM peut casser des partages anciens, durcir le Bureau
+à distance peut couper une session. Essayez toujours d'abord sur une machine de test, et gardez la
+sauvegarde. En domaine, une stratégie de groupe peut remettre ses propres valeurs : corrigez alors la GPO.
+
 ## 6. Lire les résultats
 
 Le dossier contient :
@@ -311,7 +348,8 @@ SHA-256. Pour vérifier qu'il n'a pas été modifié :
 
 ## 8. Ce que l'outil fait et ne fait pas
 
-Il ne modifie jamais la machine auditée. Sous Windows, il lit le registre et l'état du système ; il crée
+L'audit ne modifie jamais la machine. Seul le durcissement le fait, et seulement avec `-Apply`, après
+confirmation et sauvegarde. Sous Windows, l'audit lit le registre et l'état du système ; il crée
 seulement deux fichiers temporaires (exports de `secedit` et d'`auditpol`), prévus pour être supprimés
 aussitôt. Sous Linux, il lit des fichiers et lance des commandes de consultation ; il ne met même pas à jour
 la liste des paquets.
