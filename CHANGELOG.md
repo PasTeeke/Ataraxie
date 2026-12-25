@@ -9,6 +9,12 @@
   en totalité (`-All`) ou selon un fichier de l'interface. Aperçu par défaut, `-Apply` avec confirmation et
   sauvegarde, `-Restore` pour revenir en arrière, journal chaîné. Corrige le registre et la stratégie
   d'audit ; le reste est listé en correction manuelle.
+- Rapport HTML du durcissement (`harden-report-*.html`, Windows et Linux) : corrections prévues ou
+  appliquées par famille, commande de retour arrière, liste à cocher imprimable des corrections manuelles,
+  des plus graves aux moins graves.
+- Le rapport de l'audit s'intitule désormais « Rapport d'audit » (il s'appelait « Rapport de durcissement »).
+- Correction : sous Bash 5.2, le texte des rapports Linux contenant `<`, `>` ou `&` était mal échappé
+  (par exemple `passwd -l <compte>`).
 - Durcissement Windows, niveau Maximal : installation de Sysmon (téléchargé chez Microsoft ou fourni avec
   `-SysmonPath`, signature Microsoft vérifiée), désinstallé au retour arrière s'il était absent avant.
 - Durcissement Linux (`hsf-linux-harden.sh`) : refait un audit puis corrige, par niveau, en totalité ou

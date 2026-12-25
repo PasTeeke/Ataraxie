@@ -1788,7 +1788,7 @@ function Export-HSFHtml {
     $statusFr = @{ Compliant = 'Conforme'; NonCompliant = 'Non conforme'; Exception = 'Dérogation'; NotEvaluated = 'Non évalué'; NotApplicable = 'Non applicable' }
     [void]$sb.Append(@'
 <!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ataraxie - rapport de durcissement</title>
+<title>Ataraxie - rapport d'audit</title>
 <style>
 :root{--bg:#eef1f3;--surface:#fff;--ink:#17222b;--muted:#55636e;--line:#c9d1d7;--focus:#2f5da8;--ok:#1f6b45;--ko:#a3261e;--exc:#7a5200;--ne:#55636e;--na:#6d7882;--t-essentiel:#e3c56b;--t-standard:#b9824a;--t-renforce:#7a4a8c;--t-eleve:#2f5da8;--t-maximal:#22384f;--r-low:#1f6b45;--r-mid:#9a6200;--r-high:#a3261e;--font:"Segoe UI Variable Text","Segoe UI","SF Pro Text",-apple-system,Cantarell,"Noto Sans",Ubuntu,sans-serif;--font-display:"Segoe UI Variable Display","Segoe UI","SF Pro Display",-apple-system,Cantarell,"Noto Sans",sans-serif}
 *{box-sizing:border-box}body{margin:0;font:15px/1.5 var(--font);color:var(--ink);background:var(--bg)}a{color:var(--focus)}:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
@@ -1816,7 +1816,7 @@ section.warn{background:#fbf1dc;border-top-color:var(--r-mid);padding:16px 18px}
     $profileFr = @{ Standard = 'Standard'; Privileged = 'Privilégié' }[[string]$run.ExecutionProfile]
     if ($mis.MissionReference -eq 'SansMission') { $ctx = 'Audit libre, sans fiche de mission.' } else { $ctx = '{0}, mission {1}.' -f $mis.Client, $mis.MissionReference }
     $ctx += ' Réalisé le {0}, profil {1}.' -f $run.Started, $profileFr
-    [void]$sb.AppendFormat('<div class="temper" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div><header><p class="product">Ataraxie</p><h1>Rapport de durcissement Windows</h1><p class="ctx">{0}</p></header><main>', (& $e $ctx))
+    [void]$sb.AppendFormat('<div class="temper" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div><header><p class="product">Ataraxie</p><h1>Rapport d''audit Windows</h1><p class="ctx">{0}</p></header><main>', (& $e $ctx))
     $worst = [int]$Results.Summary.MaxScore
     if ($worst -eq 0) { $band = 'low'; $bandFr = 'aucun écart' } elseif ($worst -lt 15) { $band = 'low'; $bandFr = 'risque faible' } elseif ($worst -lt 40) { $band = 'mid'; $bandFr = 'risque modéré' } else { $band = 'high'; $bandFr = 'risque élevé' }
     $lvlKey = ([string]$mis.Level).ToLower()

@@ -118,6 +118,16 @@ Describe 'Application et retour arrière (registre simulé)' {
         $e.Exists | Should -BeTrue
         $e.Value | Should -Be '7'
     }
+    It 'rapport : statut de chaque correction et commande de retour arrière' {
+        $html = Join-Path -Path $TestDrive -ChildPath 'report.html'
+        Write-HSFHardenReport -Plan $Plan -Catalog $script:Cat -Path $html -BackupPath $Backup
+        $t = [System.Net.WebUtility]::HtmlDecode((Get-Content -LiteralPath $html -Raw -Encoding UTF8))
+        $t | Should -Match 'Corrections appliquées'
+        $t | Should -Not -Match 'Prévue'
+        ([regex]::Matches($t, '>Appliquée<')).Count | Should -Be @($Plan.Actions).Count
+        $t | Should -Match ([regex]::Escape('-Restore "' + $Backup + '"'))
+        $t | Should -Match 'class="todo"'
+    }
     It 'journalise chaque action dans un journal chaîné' {
         $lines = @(Get-Content -LiteralPath $Journal -Encoding UTF8 | Where-Object { $_ } | ForEach-Object { $_ | ConvertFrom-Json })
         $lines.Count | Should -Be (@($Plan.Actions).Count + 1)
@@ -177,6 +187,11 @@ Describe 'Script de durcissement' {
         $null = & $Harden -ResultsPath $ResPath -Level Standard -HostName 'PC-0042' -OutputPath $o 6>$null
         @(Get-ChildItem -LiteralPath $o -Filter 'harden-plan-*.json').Count | Should -Be 1
         @(Get-ChildItem -LiteralPath $o -Filter 'harden-backup-*.json').Count | Should -Be 0
+        $html = (Get-ChildItem -LiteralPath $o -Filter 'harden-report-*.html')[0].FullName
+        $t = [System.Net.WebUtility]::HtmlDecode((Get-Content -LiteralPath $html -Raw -Encoding UTF8))
+        $t | Should -Match 'Prévue'
+        $t | Should -Match 'À faire à la main'
+        $t | Should -Not -Match 'Revenir en arrière'
     }
     It 'lit le niveau et les familles d''un fichier de l''interface' {
         $o = Join-Path -Path $TestDrive -ChildPath 'sel'

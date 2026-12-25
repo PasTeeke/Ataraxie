@@ -351,9 +351,11 @@ function Invoke-HSFHardenApply {
                 & $script:AuditSet $a.Guid $a.Setting
                 Write-HSFHardenJournal $JournalPath 'Harden.Set' ('{0} : audit {1} = {2}' -f $a.RuleId, $a.Subcategory, $a.Setting) $null
             }
+            $a.Status = 'Applied'
             $done++
         } catch {
             $failed++
+            $a.Status = 'Failed'
             Write-HSFHardenJournal $JournalPath 'Harden.Error' ('{0} : {1}' -f $a.RuleId, $_.Exception.Message) $null
             Write-Warning ('{0} non appliquée : {1}' -f $a.RuleId, $_.Exception.Message)
         }
@@ -389,6 +391,89 @@ function Invoke-HSFHardenRestore {
     }
     return [ordered]@{ Restored = $done; Failed = $failed }
 }
+
+#endregion
+
+#region Rapport HTML --------------------------------------------------------------------------
+
+function Write-HSFHardenReport {
+    <#
+        Rapport du durcissement : corrections automatiques par famille (prévues ou appliquées), commande de
+        retour arrière, puis liste à cocher des corrections manuelles, des plus graves aux moins graves.
+    #>
+    param($Plan, $Catalog, [string] $Path, [string] $BackupPath)
+    $e = { param($t) [System.Net.WebUtility]::HtmlEncode([string]$t) }
+    $applied = -not [string]::IsNullOrEmpty($BackupPath)
+    $names = @{ Essentiel = 'Essentiel'; Standard = 'Standard'; Renforce = 'Renforcé'; Eleve = 'Élevé'; Maximal = 'Maximal' }
+    $roles = @{ Workstation = 'Poste'; MemberServer = 'Serveur membre'; DomainController = 'Contrôleur de domaine' }
+    $acts = @($Plan.Actions); $man = @($Plan.Manual)
+    $ok = @($acts | Where-Object { $_.Contains('Status') -and $_.Status -eq 'Applied' }).Count
+    $sb = New-Object System.Text.StringBuilder
+    [void]$sb.Append('<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">')
+    [void]$sb.AppendFormat('<title>Ataraxie - durcissement de {0}</title>', (& $e $Plan.Host)).Append($script:HardenCss)
+    [void]$sb.Append('</head><body><div class="temper" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>')
+    $role = $roles[[string]$Plan.Role]; if (-not $role) { $role = [string]$Plan.Role }
+    $when = 'Aperçu préparé'; if ($applied) { $when = 'Durcissement appliqué' }
+    [void]$sb.AppendFormat('<header><p class="product">Ataraxie</p><h1>Durcissement de {0}</h1><p class="ctx">{1}. {2} le {3}.</p></header><main>', (& $e $Plan.Host), (& $e $role), $when, (Get-Date -Format 'dd/MM/yyyy à HH:mm'))
+    [void]$sb.AppendFormat('<section aria-labelledby="b"><h2 id="b">En bref</h2><div class="brief-grid"><div><p class="k">Niveau</p><p class="v"><span class="chip" style="--c:var(--t-{0})"></span>{1}</p></div>', ([string]$Plan.Level).ToLower(), $names[[string]$Plan.Level])
+    if ($applied) { [void]$sb.AppendFormat('<div><p class="k">Corrections appliquées</p><p class="v"><b>{0}</b> sur {1}</p><p class="note">{2} non appliquée(s), détail au journal.</p></div>', $ok, $acts.Count, ($acts.Count - $ok)) }
+    else { [void]$sb.AppendFormat('<div><p class="k">Corrections automatiques prévues</p><p class="v"><b>{0}</b></p><p class="note">Rien n''a été modifié : relancez avec -Apply.</p></div>', $acts.Count) }
+    [void]$sb.AppendFormat('<div><p class="k">À faire à la main</p><p class="v"><b>{0}</b></p><p class="note">Liste à cocher en fin de rapport.</p></div></div></section>', $man.Count)
+    if ($applied) { [void]$sb.AppendFormat('<section class="undo"><h2>Revenir en arrière</h2><p>Chaque valeur modifiée a été sauvegardée. Pour tout remettre comme avant, dans PowerShell en administrateur :</p><pre>.\Windows\Invoke-HSFWindowsHarden.ps1 -Restore "{0}"</pre></section>', (& $e $BackupPath)) }
+    [void]$sb.Append('<section><h2>Ce que l''outil corrige</h2>')
+    if ($acts.Count -eq 0) { [void]$sb.Append('<p>Aucune correction automatique pour ce niveau et cette sélection.</p>') }
+    $audit = @{ 1 = 'succès'; 2 = 'échec'; 3 = 'succès et échec' }
+    foreach ($cat in $Catalog.CategoryOrder) {
+        $rows = @($acts | Where-Object { $_.Category -eq $cat })
+        if ($rows.Count -eq 0) { continue }
+        [void]$sb.AppendFormat('<h3>{0} <small>({1})</small></h3><table class="acts"><colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"></colgroup><tr><th>Règle</th><th>Gravité</th><th>Changement</th><th>Statut</th></tr>', (& $e $Catalog.Categories[$cat]), $rows.Count)
+        foreach ($a in $rows) {
+            switch ([string]$a.Type) {
+                'Registry' { $chg = 'Registre <code>{0}\{1}</code> = {2}' -f (& $e $a.Path), (& $e $a.Name), $a.Value }
+                'AuditPolicy' { $chg = 'Audit « {0} » : {1}' -f (& $e $a.Subcategory), $audit[[int]$a.Setting] }
+                default { $chg = 'Installation de {0}' -f (& $e $a.Software) }
+            }
+            $st = 'Prévue'; $cls = 'plan'
+            if ($applied) { if ($a.Contains('Status') -and $a.Status -eq 'Applied') { $st = 'Appliquée'; $cls = 'ok' } else { $st = 'Non appliquée'; $cls = 'ko' } }
+            [void]$sb.AppendFormat('<tr><td>{0}<br><small>{1}</small></td><td>{2}</td><td>{3}</td><td class="st {4}">{5}</td></tr>', (& $e $a.Title), ($a.RuleId -replace '^HSF-W-', ''), $a.Severity, $chg, $cls, $st)
+        }
+        [void]$sb.Append('</table>')
+    }
+    [void]$sb.Append('</section><section><h2>À faire à la main</h2><p class="lead">L''outil ne touche pas à ces points : ils dépendent trop de chaque machine ou risquent de couper un accès. Cochez-les au fur et à mesure, puis relancez l''audit.</p>')
+    if ($man.Count -eq 0) { [void]$sb.Append('<p>Rien à faire à la main.</p>') } else { [void]$sb.Append('<ol class="todo">') }
+    foreach ($sev in 'Critical', 'High', 'Medium', 'Low', 'Info') {
+        foreach ($m in @($man | Where-Object { $_.Severity -eq $sev })) {
+            $risk = ''; if ($m.Risks -and [string]$m.Risks -notmatch '^Aucun') { $risk = '<p><b>Attention :</b> {0}</p>' -f (& $e $m.Risks) }
+            $why = ''; if ([string]$m.Reason -notmatch '^Correction non automatisée') { $why = '<p class="why">Non automatisé : {0}.</p>' -f (& $e $m.Reason) }
+            [void]$sb.AppendFormat('<li><span class="box" aria-hidden="true"></span><div><p class="t">{0} <small>{1}, gravité {2}</small></p><p><b>Comment :</b> {3}</p>{4}{5}</div></li>', (& $e $m.Title), ($m.RuleId -replace '^HSF-W-', ''), $sev, (& $e $m.Remediation), $risk, $why)
+        }
+    }
+    if ($man.Count -gt 0) { [void]$sb.Append('</ol>') }
+    [void]$sb.Append('</section></main></body></html>')
+    [System.IO.File]::WriteAllText($Path, $sb.ToString(), (New-Object System.Text.UTF8Encoding $true))
+}
+
+$script:HardenCss = @'
+<style>
+:root{--bg:#eef1f3;--surface:#fff;--ink:#17222b;--muted:#55636e;--line:#c9d1d7;--focus:#2f5da8;--ok:#1f6b45;--ko:#a3261e;--t-essentiel:#e3c56b;--t-standard:#b9824a;--t-renforce:#7a4a8c;--t-eleve:#2f5da8;--t-maximal:#22384f;--font:"Segoe UI Variable Text","Segoe UI","SF Pro Text",-apple-system,Cantarell,"Noto Sans",Ubuntu,sans-serif;--font-display:"Segoe UI Variable Display","Segoe UI","SF Pro Display",-apple-system,Cantarell,"Noto Sans",sans-serif;--mono:ui-monospace,"Cascadia Mono",Consolas,"DejaVu Sans Mono",monospace}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 var(--font);color:var(--ink);background:var(--bg)}:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.temper{display:grid;grid-template-columns:repeat(5,1fr);height:8px}.temper span:nth-child(1){background:var(--t-essentiel)}.temper span:nth-child(2){background:var(--t-standard)}.temper span:nth-child(3){background:var(--t-renforce)}.temper span:nth-child(4){background:var(--t-eleve)}.temper span:nth-child(5){background:var(--t-maximal)}
+header{background:var(--ink);color:#fff;padding:22px 32px 24px}header .product{margin:0 0 2px;color:#c3ccd3;font-weight:600}header h1{margin:0 0 6px;font:650 1.75rem/1.2 var(--font-display)}header .ctx{margin:0;color:#dfe6eb;max-width:80ch}
+main{max-width:1180px;margin:0 auto;padding:8px 32px 48px}section{border-top:2px solid var(--ink);padding:18px 0 22px;margin-top:24px}
+h2{font:650 1.25rem/1.3 var(--font-display);margin:0 0 12px}h3{font:650 1.0625rem/1.3 var(--font-display);margin:18px 0 8px}small{color:var(--muted);font-weight:400}code,pre{font-family:var(--mono);font-size:.875em}
+.brief-grid{display:grid;grid-template-columns:repeat(3,1fr);background:var(--surface);border:1px solid var(--line)}.brief-grid>div{padding:16px 18px;border-left:1px solid var(--line)}.brief-grid>div:first-child{border-left:0}
+.k{margin:0;color:var(--muted);font-size:.875rem}.v{margin:4px 0 0;font-size:1.0625rem}.v b{font:650 1.75rem/1.1 var(--font-display)}.note{margin:6px 0 0;color:var(--muted);font-size:.8125rem}
+.chip{display:inline-block;width:14px;height:14px;background:var(--c);border:1px solid rgba(0,0,0,.25);vertical-align:-1px;margin-right:8px}
+table{border-collapse:collapse;width:100%;background:var(--surface)}th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:#dde3e7;font-weight:650}
+.acts{table-layout:fixed}.acts .c1{width:36%}.acts .c2{width:11%}.acts .c3{width:38%}.acts .c4{width:15%}td code{overflow-wrap:anywhere}
+.st{font-weight:650;white-space:nowrap}.st.ok{color:var(--ok)}.st.ko{color:var(--ko)}.st.plan{color:var(--muted)}
+section.undo{background:#e6edf6;border-top-color:var(--focus);padding:16px 18px}pre{background:var(--ink);color:#e9eef2;padding:12px 14px;overflow-x:auto;white-space:pre-wrap;word-break:break-all}
+.lead{max-width:80ch}.todo{list-style:none;margin:0;padding:0;counter-reset:t}.todo li{display:flex;gap:14px;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--ink);padding:14px 16px;margin-bottom:10px;break-inside:avoid}
+.todo li>div{min-width:0;overflow-wrap:anywhere}.todo .box{flex:0 0 20px;height:20px;border:2px solid var(--ink);margin-top:2px}.todo p{margin:0 0 6px;max-width:80ch}.todo .t{font-weight:650}.todo .why{color:var(--muted);font-size:.8125rem;margin:0}
+@media (max-width:820px){header{padding:18px 16px}main{padding:4px 16px 40px}.brief-grid{grid-template-columns:1fr}.brief-grid>div{border-left:0;border-top:1px solid var(--line)}.brief-grid>div:first-child{border-top:0}table{display:block;overflow-x:auto}}
+@media print{body{background:#fff}header{color:#000;background:#fff;border-bottom:2px solid #000}header .product,header .ctx{color:#333}pre{background:#fff;color:#000;border:1px solid #000}}
+</style>
+'@
 
 #endregion
 
@@ -453,7 +538,9 @@ foreach ($a in $plan.Actions) {
     else { Write-Host ('  {0}  audit « {1} » : {2}' -f $a.RuleId, $a.Subcategory, @{ 1 = 'succès'; 2 = 'échec'; 3 = 'succès et échec' }[[int]$a.Setting]) }
 }
 if (@($plan.Manual).Count -gt 0) { Write-Host 'À corriger à la main (détail dans le plan) :'; foreach ($m in $plan.Manual) { Write-Host ('  {0}  {1}' -f $m.RuleId, $m.Title) } }
-Write-Host ('Plan enregistré : {0}' -f $planPath)
+$reportPath = Join-Path -Path $OutputPath -ChildPath ('harden-report-{0}.html' -f $stamp)
+Write-HSFHardenReport -Plan $plan -Catalog $catalog -Path $reportPath
+Write-Host ('Plan enregistré : {0} (rapport : {1})' -f $planPath, $reportPath)
 
 if (-not $Apply) { Write-Host 'Aperçu seulement : rien n''a été modifié. Ajoutez -Apply pour appliquer.'; return }
 if (@($plan.Actions).Count -eq 0) { Write-Host 'Aucune correction automatique à appliquer.'; return }
@@ -465,6 +552,8 @@ if (-not (Confirm-HSF ('Appliquer {0} correction(s) sur {1} ?' -f @($plan.Action
 $journal = Join-Path -Path $OutputPath -ChildPath 'harden-journal.jsonl'
 $backupPath = Join-Path -Path $OutputPath -ChildPath ('harden-backup-{0}.json' -f $stamp)
 $res = Invoke-HSFHardenApply -Plan $plan -BackupPath $backupPath -JournalPath $journal -SysmonSource $SysmonPath
+Write-HSFHardenReport -Plan $plan -Catalog $catalog -Path $reportPath -BackupPath $res.Backup
 Write-Host ('{0} correction(s) appliquée(s), {1} en échec. Sauvegarde : {2}' -f $res.Applied, $res.Failed, $res.Backup)
+Write-Host ('Rapport : {0}' -f $reportPath)
 Write-Host ('Pour revenir en arrière : .\Windows\Invoke-HSFWindowsHarden.ps1 -Restore "{0}"' -f $res.Backup)
 Write-Host 'Relancez l''audit pour vérifier le résultat. Certains réglages demandent un redémarrage.'

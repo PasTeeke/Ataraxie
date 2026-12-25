@@ -263,6 +263,11 @@ l'outil demande de taper OUI. Avant chaque changement, il sauvegarde la valeur d
 
 Relancez ensuite l'audit pour vérifier. Certains réglages ne prennent effet qu'après un redémarrage.
 
+Chaque passage écrit aussi un rapport `harden-report-*.html` à ouvrir dans un navigateur : les corrections
+prévues ou appliquées, famille par famille, la commande de retour arrière, puis la liste à cocher de ce qui
+reste à faire à la main, des points les plus graves aux moins graves, avec la marche à suivre. Elle
+s'imprime telle quelle.
+
 Ce qui est corrigé automatiquement : les valeurs de registre, la stratégie d'audit et, au niveau Maximal,
 l'installation de Sysmon. Le reste (droits utilisateur, LAPS, administrateurs locaux, BitLocker,
 pare-feu…) figure au plan comme correction manuelle, avec la marche à suivre. Quand les référentiels retenus demandent des valeurs différentes, l'outil
@@ -315,7 +320,8 @@ Ce qui est corrigé automatiquement :
   branchés au moment du durcissement.
 
 Le reste (mots de passe et PAM, sudo, partitions, démarrage, comptes…) figure au plan comme correction
-manuelle. Sur Red Hat et dérivées, fail2ban et USBGuard viennent souvent du dépôt EPEL, à activer avant.
+manuelle. Comme sous Windows, le rapport `harden-report-*.html` reprend les corrections et la liste à cocher
+des corrections manuelles. Sur Red Hat et dérivées, fail2ban et USBGuard viennent souvent du dépôt EPEL, à activer avant.
 
 Gardez une session SSH ouverte pendant le durcissement d'une machine distante : si une option SSH coupe
 l'accès, cette session permet de lancer `--restore`. Avec USBGuard, un périphérique branché après coup est

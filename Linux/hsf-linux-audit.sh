@@ -433,7 +433,8 @@ json_esc() {
     s=${s//\\/\\\\}; s=${s//\"/\\\"}; s=${s//$'\n'/\\n}; s=${s//$'\r'/}; s=${s//$'\t'/\\t}
     printf '"%s"' "$s"
 }
-html_esc() { local s=$1; s=${s//&/&amp;}; s=${s//</&lt;}; s=${s//>/&gt;}; s=${s//\"/&quot;}; printf '%s' "$s"; }
+# Remplacements entre guillemets : sous Bash 5.2 (patsub_replacement), un & nu reprendrait le motif trouvé.
+html_esc() { local s=$1; s=${s//&/"&amp;"}; s=${s//</"&lt;"}; s=${s//>/"&gt;"}; s=${s//\"/"&quot;"}; printf '%s' "$s"; }
 csv_esc() { local s=$1; s=${s//\"/\"\"}; s=${s//$'\n'/ }; printf '"%s"' "$s"; }
 sha256_text() { printf '%s' "$1" | sha256sum | cut -d' ' -f1; }
 to_epoch() { date -u -d "$1" +%s 2>/dev/null; }
@@ -1986,7 +1987,7 @@ write_html() {
     {
         cat <<'EOF'
 <!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ataraxie - rapport de durcissement Linux</title>
+<title>Ataraxie - rapport d'audit Linux</title>
 <style>
 :root{--bg:#eef1f3;--surface:#fff;--ink:#17222b;--muted:#55636e;--line:#c9d1d7;--focus:#2f5da8;--ok:#1f6b45;--ko:#a3261e;--exc:#7a5200;--ne:#55636e;--na:#6d7882;--t-essentiel:#e3c56b;--t-standard:#b9824a;--t-renforce:#7a4a8c;--t-eleve:#2f5da8;--t-maximal:#22384f;--r-low:#1f6b45;--r-mid:#9a6200;--r-high:#a3261e;--font:"Segoe UI Variable Text","Segoe UI","SF Pro Text",-apple-system,Cantarell,"Noto Sans",Ubuntu,sans-serif;--font-display:"Segoe UI Variable Display","Segoe UI","SF Pro Display",-apple-system,Cantarell,"Noto Sans",sans-serif}
 *{box-sizing:border-box}body{margin:0;font:15px/1.5 var(--font);color:var(--ink);background:var(--bg)}a{color:var(--focus)}:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
@@ -2010,7 +2011,7 @@ EOF
         local ctx band bandfr lvlkey lvlname chip=''
         if [ "${M[LOADED]}" = 1 ]; then ctx="${M[CLIENT]}, mission ${M[MISSION_REFERENCE]}."; else ctx='Audit libre, sans fiche de mission.'; fi
         ctx+=" Réalisé le $started, profil $( [ "$PROFILE_LABEL" = privileged ] && echo Privilégié || echo Standard)."
-        printf '<div class="temper" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div><header><p class="product">Ataraxie</p><h1>Rapport de durcissement Linux</h1><p class="ctx">%s</p></header><main>' "$(html_esc "$ctx")"
+        printf '<div class="temper" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div><header><p class="product">Ataraxie</p><h1>Rapport d'"'"'audit Linux</h1><p class="ctx">%s</p></header><main>' "$(html_esc "$ctx")"
         if [ "$maxscore" -eq 0 ]; then band=low; bandfr='aucun écart'; elif [ "$maxscore" -lt 15 ]; then band=low; bandfr='risque faible'; elif [ "$maxscore" -lt 40 ]; then band=mid; bandfr='risque modéré'; else band=high; bandfr='risque élevé'; fi
         lvlkey=${M[LEVEL]:-}
         case "$lvlkey" in essentiel) lvlname=Essentiel ;; standard) lvlname=Standard ;; renforce) lvlname=Renforcé ;; eleve) lvlname=Élevé ;; maximal) lvlname=Maximal ;;

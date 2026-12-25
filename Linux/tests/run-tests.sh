@@ -275,6 +275,7 @@ done
 hrun() { PATH="$HB:$PATH" HSF_HARDEN_ROOT="$HROOT" "$HARDEN" "$@" < /dev/null 2>&1; }
 out=$(hrun --level standard --snapshot "$HERE/fixtures/rhel9-web01" -o "$WORK/h-prev")
 check "aperçu : plan enregistré" bash -c "ls '$WORK'/h-prev/harden-plan-*.tsv"
+check "aperçu : rapport HTML, corrections « prévues »" bash -c "grep -q 'Prévue' '$WORK'/h-prev/harden-report-*.html"
 check "aperçu : rien d'écrit" bash -c "[ ! -e '$HROOT/etc/ssh/sshd_config.d/00-ataraxie.conf' ] && ! grep -q 'kptr' '$HROOT/etc/sysctl.d/99-ataraxie.conf'"
 [[ $out != *installation* ]] && ok "standard : pas d'installation de logiciel" || ko "standard : pas d'installation de logiciel"
 out=$(hrun --level essentiel --snapshot "$HERE/fixtures/rhel9-web01" -o "$WORK/h-ess")
@@ -298,6 +299,10 @@ if [ "$(id -u)" = 0 ]; then
     check "restauration : fichiers ajoutés retirés" bash -c "[ ! -e '$HROOT/etc/ssh/sshd_config.d/00-ataraxie.conf' ] && [ ! -e '$HROOT/etc/modprobe.d/ataraxie.conf' ] && [ ! -e '$HROOT/etc/usbguard/rules.conf' ]"
     check "restauration : fichier existant remis à l'identique" bash -c "[ \"\$(cat '$HROOT/etc/sysctl.d/99-ataraxie.conf')\" = 'vm.swappiness = 10' ]"
     check "restauration : valeur sysctl et logiciels d'avant" bash -c "grep -q 'sysctl -w kernel.kptr_restrict=1' '$HLOG' && grep -q 'dnf remove -y fail2ban' '$HLOG'"
+    RPT=$(ls "$WORK"/h-app/harden-report-*.html | head -n1)
+    check "rapport : corrections appliquées et retour arrière" bash -c "grep -q 'Appliquée' '$RPT' && grep -q -- '--restore' '$RPT'"
+    check "rapport : liste à cocher des corrections manuelles" grep -q 'class="todo"' "$RPT"
+    check "rapport : texte échappé (&lt;compte&gt;, Bash 5.2)" bash -c "grep -q 'passwd -l &lt;' '$RPT' && ! grep -q '&lt;lt;' '$RPT'"
     FAKE_SSHD_RC=1 hrun --level standard --apply --yes --snapshot "$HERE/fixtures/rhel9-web01" -o "$WORK/h-bad" > "$WORK/h-bad.out"
     check "SSH refusé par sshd -t : option retirée aussitôt" bash -c "[ ! -e '$HROOT/etc/ssh/sshd_config.d/00-ataraxie.conf' ] && grep -q 'refusée par sshd -t' '$WORK/h-bad.out'"
 else
