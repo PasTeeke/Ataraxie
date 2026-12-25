@@ -2361,7 +2361,7 @@ if ($Interactive) {
     $AcknowledgeUntrustedHost = [bool]$wz['Acknowledge']
     $SaveSelectionPath = $wz['SaveSelectionPath']
     $refSel = $wz['Referentials']; $selCats = $wz['Categories']; $selRules = $wz['Rules']; $selExcl = $wz['Exclude']; $selSev = $wz['MinimumSeverity']
-    $Level = $wz['Level']
+    if ($wz['Level']) { $Level = $wz['Level'] }
     $ackVia = $wz['AcknowledgeVia']
     $saveOnly = [bool]$wz['SaveOnly']
     $wizardCommand = $wz['Command']

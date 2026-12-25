@@ -3,8 +3,9 @@
     Exceptions    = @(
         @{
             # Valide : l'écart RDP du DC passe en Exception.
+            # shortcut: dérogation valide jusqu'au 2027-10-31 (12 mois au plus), à décaler ensuite
             RuleId = 'HSF-W-RDP-004'; Scope = @('DC01'); Justification = 'Test'; Owner = 'Test'; ApprovedBy = 'Test'
-            Created = '2026-11-01'; Expires = '2099-12-31'
+            Created = '2026-11-01'; Expires = '2027-10-31'
         }
         @{
             # Durée supérieure à 12 mois mais créée récemment : rejetée au chargement.
