@@ -1867,17 +1867,16 @@ section.warn{background:#fbf1dc;border-top-color:var(--r-mid);padding:16px 18px}
     foreach ($h in $Results.Hosts) {
         [void]$sb.AppendFormat('<section id="h-{0}"><h2>{0} <span class="pill">{1}</span> <span class="pill">Tier {2}</span> <span class="pill">score {3}</span></h2>', (& $e $h.Host.Name), $h.Host.Role, $h.Host.Tier, $h.Scores.Host)
         [void]$sb.AppendFormat('<p><small>{0} · build {1} · domaine {2} · collecté le {3} par {4} (élevé : {5}) · tier : {6}</small></p>', (& $e $h.Host.Os), (& $e $h.Host.Build), (& $e $h.Host.Domain), (& $e $h.Host.CollectedAt), (& $e $h.Host.CollectedAs), $h.Host.Elevated, (& $e $h.Host.TierOrigin))
-        $groups = @(
-            @{ Title = 'Écarts et dérogations'; Status = @('NonCompliant', 'Exception'); Open = $true },
-            @{ Title = 'Non évalués'; Status = @('NotEvaluated'); Open = $true },
-            @{ Title = 'Conformes'; Status = @('Compliant'); Open = $false },
-            @{ Title = 'Non applicables'; Status = @('NotApplicable'); Open = $false }
-        )
-        foreach ($g in $groups) {
-            $list = @($h.Findings | Where-Object { $g.Status -contains $_.Status } | Sort-Object { $script:SeverityOrder[$_.Severity] }, RuleId)
+        # Une section par famille, ouverte si elle a des écarts ou des non-évalués ; les écarts d'abord.
+        $rank = @{ NonCompliant = 1; Exception = 1; NotEvaluated = 2; Compliant = 3; NotApplicable = 4 }
+        foreach ($catCode in $script:Catalog.CategoryOrder) {
+            $list = @($h.Findings | Where-Object { $_.Category -eq $catCode } | Sort-Object { $rank[[string]$_.Status] }, { $script:SeverityOrder[$_.Severity] }, RuleId)
             if ($list.Count -eq 0) { continue }
-            $open = ''; if ($g.Open) { $open = ' open' }
-            [void]$sb.AppendFormat('<details{0}><summary>{1} ({2})</summary><table><tr><th>Règle</th><th>Sévérité</th><th>Statut</th><th>Observé</th><th>Référentiels</th><th>Remédiation proposée</th></tr>', $open, $g.Title, $list.Count)
+            $n1 = @($list | Where-Object { $rank[[string]$_.Status] -eq 1 }).Count; $n2 = @($list | Where-Object { $_.Status -eq 'NotEvaluated' }).Count
+            $n3 = @($list | Where-Object { $_.Status -eq 'Compliant' }).Count; $n4 = @($list | Where-Object { $_.Status -eq 'NotApplicable' }).Count
+            $open = ''; if (($n1 + $n2) -gt 0) { $open = ' open' }
+            $sum = '{0} écart(s) ou dérogation(s), {1} non évalué(s), {2} conforme(s)' -f $n1, $n2, $n3; if ($n4 -gt 0) { $sum += ', {0} non applicable(s)' -f $n4 }
+            [void]$sb.AppendFormat('<details{0}><summary>{1} <small>({2} : {3})</small></summary><table><tr><th>Règle</th><th>Sévérité</th><th>Statut</th><th>Observé</th><th>Référentiels</th><th>Remédiation proposée</th></tr>', $open, (& $e $script:Catalog.Categories[$catCode]), $catCode, $sum)
             foreach ($f in $list) {
                 $refHtml = New-Object System.Text.StringBuilder
                 foreach ($r in $f.Referentials) {

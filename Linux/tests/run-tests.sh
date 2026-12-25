@@ -105,6 +105,7 @@ check "indices par référentiel distincts" python3 -c "import json; d=json.load
 check "CSV : 24 colonnes sur chaque ligne" python3 -c "import csv; r=list(csv.reader(open('$OUT/findings.csv',encoding='utf-8-sig'),delimiter=';')); assert len(r)>100 and {len(x) for x in r}=={24}"
 check "plan de remédiation jamais appliqué" python3 -c "import json; p=json.load(open('$OUT/remediation-plan.json')); assert p['Operations'] and all(o['Status']=='Proposée (non appliquée)' for o in p['Operations'])"
 check "rapport HTML produit" test -s "$OUT/report.html"
+check "rapport rangé par famille (section Accès SSH)" grep -q '<summary>Accès SSH <small>(SSH : ' "$OUT/report.html"
 if python3 -c "import jsonschema" 2>/dev/null; then
     check "results.json conforme au schéma commun" python3 -c "import json,jsonschema; jsonschema.Draft202012Validator(json.load(open('$ROOT/../Schemas/hsf-results.schema.json'))).validate(json.load(open('$R')))"
 else

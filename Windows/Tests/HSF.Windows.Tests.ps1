@@ -363,6 +363,13 @@ Describe 'Assistant interactif' {
     }
 }
 
+Describe 'Rapport HTML' {
+    It 'range les constats par famille' {
+        $html = [System.IO.File]::ReadAllText((Join-Path -Path $Out -ChildPath 'report.html'), [System.Text.Encoding]::UTF8)
+        [System.Net.WebUtility]::HtmlDecode($html) | Should -Match '<summary>Bureau à distance <small>\(RDP : '
+    }
+}
+
 Describe 'Niveaux de sécurité (-Level)' {
     BeforeAll {
         function Invoke-Level {

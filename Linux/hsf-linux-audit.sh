@@ -1176,7 +1176,8 @@ POINTS_Critical=40; POINTS_High=15; POINTS_Medium=5; POINTS_Low=1; POINTS_Info=0
 
 evaluate_host() {
     # Produit HOST_JSON, ajoute les lignes CSV et le fragment HTML de l'hôte.
-    local i ref_json findings='' csv_rows='' rows_nc='' rows_ne='' rows_c='' rows_na=''
+    local i ref_json findings='' csv_rows=''
+    local -A CROW=() CCNT=()  # lignes du rapport par famille et par rang de statut
     local -A CAT_SCORE
     local -A BY_C BY_NC
     local n_c=0 n_nc=0 n_exc=0 n_ne=0 n_na=0
@@ -1294,7 +1295,8 @@ evaluate_host() {
         obs_html="$(html_esc "$obs_txt")$( [ -n "$obs_or" ] && printf ' <small>(%s)</small>' "$(html_esc "$obs_or")")$( [ -n "$cause" ] && printf '<br><small>%s</small>' "$(html_esc "$cause")")$( [ -n "$xstate" ] && printf '<br><small>Dérogation %s</small>' "$(html_esc "$xstate")")"
         local rem=''; [ "$status" = NonCompliant ] && rem="$(html_esc "${R_REMED[i]}")<br><small>Risque : $(html_esc "${R_RISK[i]}")</small>"
         local row="<tr><td><b>$rid</b><br>$(html_esc "${R_TITLE[i]}")</td><td>${R_SEV[i]}</td><td class=\"st $status\">$(status_fr "$status")</td><td>$obs_html</td><td>$refs_html</td><td>$rem</td></tr>"
-        case "$status" in NonCompliant|Exception) rows_nc+=$row ;; NotEvaluated) rows_ne+=$row ;; Compliant) rows_c+=$row ;; *) rows_na+=$row ;; esac
+        local k=4; case "$status" in NonCompliant|Exception) k=1 ;; NotEvaluated) k=2 ;; Compliant) k=3 ;; esac
+        CROW["$cat|$k"]+=$row; CCNT["$cat|$k"]=$(( ${CCNT["$cat|$k"]:-0} + 1 ))
     done
     # Scores et indices
     local cats='' score=0 c v
@@ -1318,10 +1320,15 @@ evaluate_host() {
     SUMMARY_ROWS+="<tr><td><a href=\"#h-$(html_esc "$H_NAME")\">$(html_esc "$H_NAME")</a></td><td>$(html_esc "${F[os_pretty]:-}")</td><td>$H_ROLE</td><td class=\"num\">$score</td><td class=\"num\">$coverage %</td>$bhtml<td class=\"num\">$n_nc</td><td class=\"num\">$n_ne</td></tr>"
     local sect="<section id=\"h-$(html_esc "$H_NAME")\"><h2>$(html_esc "$H_NAME") <span class=\"pill\">$(html_esc "${F[os_pretty]:-}")</span> <span class=\"pill\">score $score</span></h2><p><small>Clé de distribution ${H_DISTRO:-aucune} · famille $H_FAMILY · noyau $(html_esc "${F[kernel]:-}") · collecté le $(html_esc "${F[collected_at]:-}") par $(html_esc "${F[user]:-}") (root : $H_ROOT)</small></p>"
     local th='<table><tr><th>Règle</th><th>Sévérité</th><th>Statut</th><th>Observé</th><th>Référentiels</th><th>Remédiation proposée</th></tr>'
-    [ -n "$rows_nc" ] && sect+="<details open><summary>Écarts et dérogations ($((n_nc + n_exc)))</summary>$th$rows_nc</table></details>"
-    [ -n "$rows_ne" ] && sect+="<details open><summary>Non évalués ($n_ne)</summary>$th$rows_ne</table></details>"
-    [ -n "$rows_c" ] && sect+="<details><summary>Conformes ($n_c)</summary>$th$rows_c</table></details>"
-    [ -n "$rows_na" ] && sect+="<details><summary>Non applicables ($n_na)</summary>$th$rows_na</table></details>"
+    # Une section par famille, ouverte si elle a des écarts ou des non-évalués ; les écarts d'abord.
+    local c2 n1 n2 n3 n4 open sum
+    for c2 in "${CAT_ORDER[@]}"; do
+        n1=${CCNT["$c2|1"]:-0}; n2=${CCNT["$c2|2"]:-0}; n3=${CCNT["$c2|3"]:-0}; n4=${CCNT["$c2|4"]:-0}
+        [ $((n1 + n2 + n3 + n4)) -eq 0 ] && continue
+        open=''; [ $((n1 + n2)) -gt 0 ] && open=' open'
+        sum="$n1 écart(s) ou dérogation(s), $n2 non évalué(s), $n3 conforme(s)"; [ "$n4" -gt 0 ] && sum+=", $n4 non applicable(s)"
+        sect+="<details$open><summary>$(html_esc "${CAT_LABEL[$c2]}") <small>($c2 : $sum)</small></summary>$th${CROW["$c2|1"]:-}${CROW["$c2|2"]:-}${CROW["$c2|3"]:-}${CROW["$c2|4"]:-}</table></details>"
+    done
     HOST_SECTIONS+="$sect</section>"
 }
 status_fr() { case "$1" in Compliant) echo Conforme ;; NonCompliant) echo 'Non conforme' ;; Exception) echo Dérogation ;; NotEvaluated) echo 'Non évalué' ;; NotApplicable) echo 'Non applicable' ;; *) echo "$1" ;; esac; }
