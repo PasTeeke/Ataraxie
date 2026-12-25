@@ -41,7 +41,7 @@ command -v python3 >/dev/null || { echo "python3 requis pour lire les résultats
 echo "== Syntaxe et catalogue"
 check "syntaxe du script" bash -n "$AUDIT"
 check "syntaxe du catalogue" bash -n "$ROOT/rules/hsf-linux-rules.sh"
-n=$(grep -c '^hsf_rule ' "$ROOT/rules/hsf-linux-rules.sh")
+NRULES=$(grep -c '^hsf_rule ' "$ROOT/rules/hsf-linux-rules.sh"); n=$NRULES
 [ "$n" -ge 80 ] && ok "catalogue : $n règles" || ko "catalogue : $n règles"
 dups=$(grep '^hsf_rule ' "$ROOT/rules/hsf-linux-rules.sh" | awk '{print $2}' | sort | uniq -d)
 [ -z "$dups" ] && ok "identifiants uniques" || ko "identifiants en double : $dups"
@@ -155,15 +155,15 @@ SEL="$WORK/sel"
 "$AUDIT" -s "$HERE/fixtures" -m "$HERE/mission.test.conf" --category ssh,acc --min-severity high --rule krn-002 --exclude-rule SSH-001 -r anssi --save-selection "$WORK/selection.conf" -o "$SEL" >/dev/null 2>&1
 SR="$SEL/results.json"
 expect "règles retenues (catégories, sévérité, ajout, exclusion)" "$(jq_py "$SR" "print(sorted(f['RuleId'] for f in d['Hosts'][0]['Findings']))")" "['HSF-L-ACC-001', 'HSF-L-ACC-002', 'HSF-L-KRN-002', 'HSF-L-SSH-002']"
-expect "sélection décrite dans les résultats" "$(jq_py "$SR" "s=d['Run']['Selection']; print(s['Partial'], s['SelectedRules'], s['CatalogRules'], s['MinimumSeverity'])")" "True 4 87 High"
+expect "sélection décrite dans les résultats" "$(jq_py "$SR" "s=d['Run']['Selection']; print(s['Partial'], s['SelectedRules'], s['CatalogRules'], s['MinimumSeverity'])")" "True 4 $NRULES High"
 expect "référentiel retenu par l'option" "$(jq_py "$SR" "print(d['Mission']['Referentials'])")" "['ANSSI']"
-expect "avertissement de sélection partielle" "$(jq_py "$SR" "print(len([w for w in d['Warnings'] if w.startswith('Sélection partielle : 4 règles sur 87')]))")" 1
+expect "avertissement de sélection partielle" "$(jq_py "$SR" "print(len([w for w in d['Warnings'] if w.startswith('Sélection partielle : 4 règles sur $NRULES')]))")" 1
 expect "couverture calculée sur la sélection" "$(jq_py "$SR" "h=d['Hosts'][0]; print(sum(h['Counts'].values()))")" 4
-check "sélection affichée dans le rapport HTML" grep -q 'Sélection partielle</b> : 4 règles sur 87' "$SEL/report.html"
+check "sélection affichée dans le rapport HTML" grep -q "Sélection partielle</b> : 4 règles sur $NRULES" "$SEL/report.html"
 check "sélection enregistrée" grep -q '^CATEGORIES="SSH,ACC"$' "$WORK/selection.conf"
 "$AUDIT" -s "$HERE/fixtures" --selection "$WORK/selection.conf" --min-severity critical -o "$WORK/sel2" --no-html >/dev/null 2>&1
 expect "sélection réutilisée et complétée par une option" "$(jq_py "$WORK/sel2/results.json" "print(sorted(f['RuleId'] for f in d['Hosts'][0]['Findings']), d['Run']['Selection']['Origin'])")" "['HSF-L-ACC-001', 'HSF-L-KRN-002'] Fichier de sélection selection.conf et options"
-expect "sans sélection : catalogue complet" "$(jq_py "$R" "s=d['Run']['Selection']; print(s['Partial'], s['SelectedRules'], s['Origin'])")" "False 87 Catalogue complet"
+expect "sans sélection : catalogue complet" "$(jq_py "$R" "s=d['Run']['Selection']; print(s['Partial'], s['SelectedRules'], s['Origin'])")" "False $NRULES Catalogue complet"
 for spec in "HSF.CONF.032|--category FOO" "HSF.CONF.033|--rule XYZ-999" "HSF.CONF.034|--min-severity urgent" "HSF.CONF.035|-r ANSSI,MS" "HSF.CONF.036|--category SSH --exclude-rule SSH-*"; do
     code=${spec%%|*}; read -r -a args <<< "${spec#*|}"
     out=$("$AUDIT" -s "$HERE/fixtures" -o "$WORK/bad" "${args[@]}" 2>&1)
@@ -209,6 +209,16 @@ if command -v script >/dev/null 2>&1; then
 else
     printf '  [IGNORÉ] question du rôle : commande script (util-linux) absente\n'
 fi
+
+echo "== Protection SSH contre les tentatives répétées (fail2ban, sshguard, CrowdSec)"
+expect "aucun outil actif : écart, jugé sur la cible HSF" "$(finding "$R" gw-edge01 HSF-L-SSH-017 Status) $(finding "$R" gw-edge01 HSF-L-SSH-017 Basis)" "NonCompliant Cible HSF"
+mkdir -p "$WORK/guard"; cp -r "$HERE/fixtures/gw-edge01" "$HERE/fixtures/deb12-db01" "$WORK/guard/"
+printf 'fail2ban\tenabled\tactive\n' >> "$WORK/guard/gw-edge01/services.tsv"
+printf 'absent\n' > "$WORK/guard/deb12-db01/sshd_state.txt"
+for h in gw-edge01 deb12-db01; do (cd "$WORK/guard/$h" && sha256sum $(awk '{print $2}' manifest.sha256) > m.new && mv m.new manifest.sha256); done
+"$AUDIT" -s "$WORK/guard" -o "$WORK/guard-run" >/dev/null 2>&1
+expect "fail2ban actif : conforme" "$(finding "$WORK/guard-run/results.json" gw-edge01 HSF-L-SSH-017 Status)" Compliant
+expect "sans serveur SSH : non applicable" "$(finding "$WORK/guard-run/results.json" deb12-db01 HSF-L-SSH-017 Status)" NotApplicable
 
 echo "== Niveaux de sécurité (--level)"
 "$AUDIT" -s "$HERE/fixtures" --level renforce -o "$WORK/lvl-r" >/dev/null 2>&1

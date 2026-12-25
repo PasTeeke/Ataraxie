@@ -192,6 +192,10 @@ RULES = [
       "Bonne pratique HSF : l'authentification par clé (ou certificat) évite les attaques par force brute et la réutilisation de mots de passe.",
       'sshd passwordauthentication', ('eq', 'no'), [], {},
       'PasswordAuthentication no, une fois les clés publiques déployées.', 'Les utilisateurs sans clé perdent l\'accès SSH.'),
+    R('HSF-L-SSH-017', 'SSH', 'Low', 'Protection contre les tentatives de connexion répétées',
+      'Bonne pratique HSF : un service bloque les adresses qui multiplient les échecs de connexion SSH (fail2ban, sshguard ou CrowdSec).',
+      'ssh_guard fail2ban,sshguard,crowdsec', ('ge', 1), [], {},
+      'Installer et activer fail2ban (jail sshd), sshguard ou CrowdSec.', "Un réglage trop strict peut bloquer des administrateurs légitimes : prévoir une liste d'adresses autorisées."),
 
     # ------------------------------------------------------------------ Comptes
     R('HSF-L-ACC-001', 'ACC', 'Critical', 'Seul root a l\'UID 0', 'Tout autre compte d\'UID 0 est un administrateur caché.',

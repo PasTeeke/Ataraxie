@@ -515,7 +515,7 @@ catalog_lists() {
             sysctl) sys="$sys,$(IFS=,; echo "${w[*]:1}")" ;;
             pkgs_present) pk="$pk,${w[1]}" ;;
             modules) md="$md,${w[1]}" ;;
-            svcs_active) sv="$sv,${w[1]}" ;;
+            svcs_active|ssh_guard) sv="$sv,${w[1]}" ;;
         esac
     done
     pk="$pk,audit,auditd,aide,chrony,rsyslog,firewalld,ufw,nftables,apparmor,selinux-policy"
@@ -1088,6 +1088,9 @@ observe() {
                 [ "$v" = 1 ] && inst+="${inst:+, }$p"
             done
             O_VALUE=$( [ -z "$inst" ] && echo 0 || echo "$inst" | tr ',' '\n' | wc -l); O_TEXT="Installés : ${inst:-aucun}"; O_ORIGIN='dpkg ou rpm' ;;
+        ssh_guard)
+            # Protection contre la force brute : sans serveur SSH, rien à protéger.
+            sshd_ready || return ;&
         svcs_active)
             svc_known || return
             local act='' s2

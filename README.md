@@ -110,7 +110,7 @@ Choisir les familles de contrôles :
 | SMB | | Partage de fichiers Windows (signature, ancien protocole SMBv1) |
 | LSA, NTLM, KRB, LDAP | | Protection des identifiants et des protocoles d'authentification |
 | VBS | | Protections matérielles de Windows (Credential Guard, HVCI) |
-| RDP, WINRM | SSH | Accès à distance |
+| RDP, WINRM | SSH | Accès à distance ; sous Linux, aussi la présence d'une protection contre les tentatives répétées (fail2ban, sshguard ou CrowdSec) |
 | NET | NET | Réseau et pare-feu |
 | UAC | | Contrôle des élévations de droits |
 | LOG, AUDIT | LOG | Journaux et traçabilité |
