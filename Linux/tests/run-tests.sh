@@ -296,6 +296,7 @@ exit 0
 EOS
     chmod +x "$HB/$c"
 done
+check "confirmation : o, oui, y, yes acceptés, le reste refusé" bash -c "HSF_HARDEN_LIBRARY=1 . '$HARDEN' 2>/dev/null; for r in o O oui Oui OUI ' oui ' y Y yes YES; do harden_yes \"\$r\" || exit 1; done; for r in '' non n ouii ok; do harden_yes \"\$r\" && exit 1; done; exit 0"
 hrun() { PATH="$HB:$PATH" HSF_HARDEN_ROOT="$HROOT" "$HARDEN" "$@" < /dev/null 2>&1; }
 out=$(hrun --level standard --snapshot "$HERE/fixtures/rhel9-web01" -o "$WORK/h-prev")
 check "aperçu : plan enregistré" bash -c "ls '$WORK'/h-prev/harden-plan-*.tsv"

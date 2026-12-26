@@ -291,7 +291,7 @@ Après un audit, `Invoke-HSFWindowsHarden.ps1` corrige les écarts trouvés sur 
 
 Par défaut, rien n'est modifié : l'outil affiche les corrections prévues et les enregistre dans
 `harden-plan-*.json`. Pour les appliquer, ajoutez `-Apply`, dans une session PowerShell en administrateur ;
-l'outil demande de taper OUI. Avant chaque changement, il sauvegarde la valeur d'origine dans
+l'outil demande une confirmation (o, oui, y ou yes). Avant chaque changement, il sauvegarde la valeur d'origine dans
 `harden-backup-*.json`. Pour tout remettre comme avant :
 
 ```powershell
@@ -348,7 +348,7 @@ sudo ./Linux/hsf-linux-harden.sh --selection hsf-durcissement.conf
 ```
 
 Par défaut, rien n'est modifié : l'outil affiche les corrections prévues et les enregistre dans
-`harden-plan-*.tsv`. Ajoutez `--apply` pour les appliquer ; l'outil demande de taper OUI. Avant chaque
+`harden-plan-*.tsv`. Ajoutez `--apply` pour les appliquer ; l'outil demande une confirmation (o, oui, y ou yes). Avant chaque
 changement, il sauvegarde les fichiers et les réglages touchés dans un dossier `harden-backup-*`. Pour tout
 remettre comme avant :
 

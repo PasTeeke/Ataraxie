@@ -234,6 +234,11 @@ Describe 'Application et retour arrière (registre simulé)' {
     }
 }
 
+Describe 'Confirmation' {
+    It 'accepte o, oui, y et yes, quelle que soit la casse' { foreach ($r in 'o', 'O', 'oui', 'Oui', 'OUI', ' oui ', 'y', 'Y', 'yes', 'YES') { Test-HSFYes $r | Should -BeTrue } }
+    It 'refuse le reste' { foreach ($r in '', 'non', 'n', 'ouii', 'yess', 'ok') { Test-HSFYes $r | Should -BeFalse } }
+}
+
 Describe 'Sysmon : source et signature' {
     It 'accepte une signature Microsoft valide' {
         $script:SigGet = { param($Path) [pscustomobject]@{ Status = 'Valid'; SignerCertificate = [pscustomobject]@{ Subject = 'CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond' } } }

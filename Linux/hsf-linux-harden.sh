@@ -505,6 +505,9 @@ harden_restore() {
     say "$n élément(s) restauré(s) depuis $dir. Relancez l'audit pour vérifier."
 }
 
+# Réponse de confirmation acceptée : o, oui, y ou yes, quelle que soit la casse (espaces ignorés).
+harden_yes() { local a; a=$(printf '%s' "$1" | tr -d '[:space:]'); [[ ${a,,} =~ ^(o|oui|y|yes)$ ]]; }
+
 # --- Programme principal ------------------------------------------------------------------------
 harden_main() {
     local lvl='' all=0 sel='' apply=0 yes=0 out='' restore='' snapshot='' role=''
@@ -526,7 +529,7 @@ harden_main() {
     [ "${BASH_VERSINFO[0]}" -ge 4 ] || die HSF.CORE.010 "Le durcissement exige Bash 4.3 ou ultérieur"
     if [ -n "$restore" ]; then
         [ "$(id -u)" = 0 ] || die HSF.HARD.001 "La restauration exige root."
-        if [ "$yes" != 1 ]; then printf 'Restaurer l'"'"'état sauvegardé dans %s ? Tapez OUI pour continuer : ' "$restore" >&2; local ans; read -r ans < /dev/tty || ans=''; [ "${ans^^}" = OUI ] || { say 'Restauration abandonnée : rien n'"'"'a été modifié.'; return 0; }; fi
+        if [ "$yes" != 1 ]; then printf 'Restaurer l'"'"'état sauvegardé dans %s ? Répondez oui pour continuer (o, oui, y, yes) : ' "$restore" >&2; local ans; read -r ans < /dev/tty || ans=''; harden_yes "$ans" || { say 'Restauration abandonnée : rien n'"'"'a été modifié.'; return 0; }; fi
         harden_restore "$restore"; return 0
     fi
     # Choix : --all, --level ou --selection (fichier de l'interface).
@@ -575,9 +578,9 @@ harden_main() {
     [ "$(id -u)" = 0 ] || die HSF.HARD.001 "L'application exige root."
     say "[Avertissement] Certains réglages peuvent couper un accès (SSH par clé seulement, USBGuard…). Testez d'abord sur une machine de test ; la sauvegarde permet de revenir en arrière."
     if [ "$yes" != 1 ]; then
-        printf 'Appliquer %s correction(s) sur %s ? Tapez OUI pour continuer : ' "${#PLAN_A[@]}" "$H_NAME" >&2
+        printf 'Appliquer %s correction(s) sur %s ? Répondez oui pour continuer (o, oui, y, yes) : ' "${#PLAN_A[@]}" "$H_NAME" >&2
         local ans; read -r ans < /dev/tty || ans=''
-        [ "${ans^^}" = OUI ] || { say 'Abandon : rien n'"'"'a été modifié.'; return 0; }
+        harden_yes "$ans" || { say 'Abandon : rien n'"'"'a été modifié.'; return 0; }
     fi
     B="$out/harden-backup-$stamp"; mkdir -p "$B"; printf 'meta\t%s\t%s\n' "$H_NAME" "$H_FAMILY" > "$B/manifest.tsv"
     journal_start "$out/harden-journal-$stamp.jsonl" "HARDEN-$stamp"

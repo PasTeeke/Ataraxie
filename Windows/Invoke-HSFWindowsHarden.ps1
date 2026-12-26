@@ -555,6 +555,9 @@ function Invoke-HSFHardenRestore {
 
 #endregion
 
+# Réponse de confirmation acceptée : o, oui, y ou yes, quelle que soit la casse.
+function Test-HSFYes { param([AllowNull()] [string] $Answer) return ([string]$Answer).Trim() -match '^(o|oui|y|yes)$' }
+
 #region Rapport HTML --------------------------------------------------------------------------
 
 function Write-HSFHardenReport {
@@ -653,7 +656,7 @@ function Test-HSFAdmin {
 function Confirm-HSF {
     param([string] $Question)
     if ($Force) { return $true }
-    return (([string](Read-Host ('{0} Tapez OUI pour continuer' -f $Question))).Trim() -eq 'OUI')
+    return (Test-HSFYes (Read-Host ('{0} Répondez oui pour continuer (o, oui, y, yes)' -f $Question)))
 }
 
 # --- Restauration
