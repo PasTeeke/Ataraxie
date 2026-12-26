@@ -526,7 +526,7 @@ harden_main() {
     [ "${BASH_VERSINFO[0]}" -ge 4 ] || die HSF.CORE.010 "Le durcissement exige Bash 4.3 ou ultérieur"
     if [ -n "$restore" ]; then
         [ "$(id -u)" = 0 ] || die HSF.HARD.001 "La restauration exige root."
-        if [ "$yes" != 1 ]; then printf 'Restaurer l'"'"'état sauvegardé dans %s ? Tapez OUI pour continuer : ' "$restore" >&2; local ans; read -r ans < /dev/tty || ans=''; [ "$ans" = OUI ] || { say 'Restauration abandonnée : rien n'"'"'a été modifié.'; return 0; }; fi
+        if [ "$yes" != 1 ]; then printf 'Restaurer l'"'"'état sauvegardé dans %s ? Tapez OUI pour continuer : ' "$restore" >&2; local ans; read -r ans < /dev/tty || ans=''; [ "${ans^^}" = OUI ] || { say 'Restauration abandonnée : rien n'"'"'a été modifié.'; return 0; }; fi
         harden_restore "$restore"; return 0
     fi
     # Choix : --all, --level ou --selection (fichier de l'interface).
@@ -577,7 +577,7 @@ harden_main() {
     if [ "$yes" != 1 ]; then
         printf 'Appliquer %s correction(s) sur %s ? Tapez OUI pour continuer : ' "${#PLAN_A[@]}" "$H_NAME" >&2
         local ans; read -r ans < /dev/tty || ans=''
-        [ "$ans" = OUI ] || { say 'Abandon : rien n'"'"'a été modifié.'; return 0; }
+        [ "${ans^^}" = OUI ] || { say 'Abandon : rien n'"'"'a été modifié.'; return 0; }
     fi
     B="$out/harden-backup-$stamp"; mkdir -p "$B"; printf 'meta\t%s\t%s\n' "$H_NAME" "$H_FAMILY" > "$B/manifest.tsv"
     journal_start "$out/harden-journal-$stamp.jsonl" "HARDEN-$stamp"

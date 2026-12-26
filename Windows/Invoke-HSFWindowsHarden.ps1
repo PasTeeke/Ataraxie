@@ -240,6 +240,10 @@ $script:SigGet = { param([string] $Path) Get-AuthenticodeSignature -LiteralPath 
 
 #region Logiciels ----------------------------------------------------------------------------
 
+# Valeurs de registre où Windows note un état (micrologiciel…) : les écrire ne changerait rien et fausserait
+# l'audit. Ces règles restent des corrections manuelles.
+$script:StateOnlyRules = @{ 'HSF-W-VBS-004' = 'Valeur d''état écrite par Windows : le Secure Boot s''active dans le micrologiciel (UEFI)' }
+
 # Règles corrigées par l'installation d'un logiciel plutôt que par une valeur de registre.
 $script:Installers = @{ 'HSF-W-LOG-007' = 'Sysmon' }
 
@@ -372,7 +376,9 @@ function New-HSFHardenPlan {
         if ($cons.Count -eq 0 -and $rule.ContainsKey('Target') -and $null -ne $rule.Target) { $cons = @(@{ Op = [string]$rule.Target.Op; Value = $rule.Target.Value }) }
         $base = [ordered]@{ RuleId = $rule.Id; Title = $rule.Title; Category = $rule.Category; Severity = $rule.Severity }
         $why = $null
-        if ($script:Installers.ContainsKey($rule.Id)) {
+        if ($script:StateOnlyRules.ContainsKey($rule.Id)) {
+            $why = $script:StateOnlyRules[$rule.Id]
+        } elseif ($script:Installers.ContainsKey($rule.Id)) {
             $a = Copy-HSFDict $base
             $a.Type = 'Install'; $a.Software = $script:Installers[$rule.Id]
             [void]$actions.Add($a)
@@ -395,7 +401,8 @@ function New-HSFHardenPlan {
             }
         } elseif ($rule.Check.Type -eq 'Custom' -and $script:Fixers.ContainsKey([string]$rule.Check.Function)) {
             $a = Copy-HSFDict $base
-            $a.Type = 'Fix'; $a.Function = [string]$rule.Check.Function; $a.Text = $script:Fixers[$a.Function].Text
+            # Clés toujours présentes : le script tourne en mode strict, qui refuse une clé absente.
+            $a.Type = 'Fix'; $a.Function = [string]$rule.Check.Function; $a.Text = $script:Fixers[$a.Function].Text; $a.Logs = $null; $a.MinKB = $null
             if ($a.Function -eq 'EventLogSizeKB') {
                 $a.Logs = @('Security'); if ($rule.Check['Log'] -eq 'ApplicationSystem') { $a.Logs = @('Application', 'System') }
                 $a.MinKB = Get-HSFHardenTarget $cons
@@ -646,7 +653,7 @@ function Test-HSFAdmin {
 function Confirm-HSF {
     param([string] $Question)
     if ($Force) { return $true }
-    return ((Read-Host ('{0} Tapez OUI pour continuer' -f $Question)) -ceq 'OUI')
+    return (([string](Read-Host ('{0} Tapez OUI pour continuer' -f $Question))).Trim() -eq 'OUI')
 }
 
 # --- Restauration

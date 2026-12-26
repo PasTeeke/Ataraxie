@@ -9,6 +9,8 @@ BeforeAll {
     # Chargé d'abord : le script définit ses paramètres dans cette portée.
     $hardenScript = Join-Path -Path (Split-Path -Path $PSScriptRoot -Parent) -ChildPath 'Invoke-HSFWindowsHarden.ps1'
     . $hardenScript
+    # Même mode strict que le script lancé pour de vrai : une clé absente lue par erreur fait échouer le test.
+    Set-StrictMode -Version 2.0
     $script:WinRoot = Split-Path -Path $PSScriptRoot -Parent
     $script:Audit = Join-Path -Path $WinRoot -ChildPath 'Invoke-HSFWindowsAudit.ps1'
     $script:Harden = Join-Path -Path $WinRoot -ChildPath 'Invoke-HSFWindowsHarden.ps1'
@@ -68,6 +70,11 @@ Describe 'Plan de durcissement' {
         @($Std.Actions | Where-Object { $_.RuleId -eq 'HSF-W-SYS-007' -and $_.Type -eq 'Registry' }).Count | Should -Be 2
         @((New-Plan 'DC01' 'Standard').Actions | Where-Object { $_.RuleId -eq 'HSF-W-SYS-003' -and $_.Function -eq 'SpoolerDisabled' }).Count | Should -Be 1
         @($Std.Manual | Where-Object { $_.RuleId -in 'HSF-W-LAPS-001', 'HSF-W-SYS-004', 'HSF-W-VBS-001' }).Count | Should -BeGreaterThan 0
+    }
+    It 'n''écrit jamais une valeur d''état (Secure Boot) : correction manuelle' {
+        $p = New-HSFHardenPlan -Catalog $script:Cat -HostResult ([pscustomobject]@{ Host = [pscustomobject]@{ Name = 'X'; Role = 'Workstation' }; Findings = @([pscustomobject]@{ RuleId = 'HSF-W-VBS-004'; Status = 'NonCompliant' }) }) -Level Standard -Categories @() -IncludeRules @() -ExcludeRules @()
+        @($p.Actions).Count | Should -Be 0
+        @($p.Manual)[0].Reason | Should -Match 'UEFI'
     }
     It 'corrige les droits utilisateur selon le rôle de la machine' {
         $deny = @($Std.Actions | Where-Object { $_.RuleId -eq 'HSF-W-ADM-006' })[0]
@@ -178,7 +185,7 @@ Describe 'Application et retour arrière (registre simulé)' {
     It 'écrit la sauvegarde avec l''état d''avant' {
         $b = Get-Content -LiteralPath $Backup -Raw -Encoding UTF8 | ConvertFrom-Json
         @($b.Entries).Count | Should -Be @($Plan.Actions).Count
-        $e = @($b.Entries | Where-Object { $_.Path -eq $Pre.Path -and $_.Name -eq $Pre.Name })[0]
+        $e = @($b.Entries | Where-Object { $_.Type -eq 'Registry' } | Where-Object { $_.Path -eq $Pre.Path -and $_.Name -eq $Pre.Name })[0]
         $e.Exists | Should -BeTrue
         $e.Value | Should -Be '7'
     }
