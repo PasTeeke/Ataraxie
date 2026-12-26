@@ -1,12 +1,18 @@
 # Ataraxie
 
-Ataraxie vérifie si un ordinateur Windows ou Linux est bien protégé. Il passe en revue des dizaines
-de réglages de sécurité (mots de passe, comptes administrateurs, partage de fichiers, accès à distance,
-journaux, mises à jour…) et les compare aux recommandations officielles. Il produit un rapport qui dit, point
-par point, ce qui est conforme, ce qui ne l'est pas, et comment le corriger.
+Ataraxie vérifie si un ordinateur Windows ou Linux est bien protégé, puis aide à le corriger. Il passe en
+revue des dizaines de réglages de sécurité (mots de passe, comptes administrateurs, partage de fichiers, accès
+à distance, journaux, mises à jour, Docker…) et les compare aux recommandations officielles.
 
-L'outil ne change rien sur la machine et n'y installe aucun logiciel (ni fail2ban, ni antivirus, ni agent).
-Il regarde, il note, il propose : c'est à vous de décider des corrections et de les appliquer.
+Il se compose de deux outils séparés :
+
+- l'audit, qui lit la machine sans rien y changer et produit un rapport : ce qui est conforme, ce qui ne
+  l'est pas, et comment le corriger ;
+- le durcissement, qui applique les corrections que vous choisissez (un niveau, tout, ou une sélection
+  préparée avec l'interface), après confirmation, en sauvegardant chaque réglage d'origine pour pouvoir
+  revenir en arrière.
+
+Rien n'est installé pour faire tourner Ataraxie : ce sont des scripts à lancer depuis leur dossier.
 
 Version 1.2.0. Licence MIT. Historique des versions : [CHANGELOG.md](CHANGELOG.md).
 
@@ -54,14 +60,17 @@ L'outil travaille en trois temps, toujours séparés :
 1. Il relève les réglages de la machine et les enregistre dans un instantané, sans rien modifier.
 2. Il compare cet instantané aux référentiels choisis et calcule les résultats. Cette étape peut être
    refaite plus tard, sans retoucher la machine, par exemple avec d'autres dérogations.
-3. Il produit un rapport et une liste de corrections proposées. Il ne les applique jamais.
+3. Il produit un rapport et une liste de corrections proposées.
+4. Sur votre demande seulement, le durcissement applique les corrections choisies, après une sauvegarde qui
+   permet de tout remettre comme avant.
 
-Il existe deux versions de l'outil, qui fonctionnent de la même façon :
+| Système | Audit | Durcissement | Machines prises en charge |
+|---|---|---|---|
+| Windows | `Windows/Invoke-HSFWindowsAudit.ps1` (PowerShell) | `Windows/Invoke-HSFWindowsHarden.ps1` | Postes de travail, serveurs, contrôleurs de domaine |
+| Linux | `Linux/hsf-linux-audit.sh` (Bash) | `Linux/hsf-linux-harden.sh` | Debian, Ubuntu, Red Hat et dérivées (Rocky, Alma, Oracle), SUSE |
 
-| Système | Outil | Machines prises en charge |
-|---|---|---|
-| Windows | `Windows/Invoke-HSFWindowsAudit.ps1` (PowerShell) | Postes de travail, serveurs, contrôleurs de domaine |
-| Linux | `Linux/hsf-linux-audit.sh` (Bash) | Debian, Ubuntu, Red Hat et dérivées (Rocky, Alma, Oracle), SUSE |
+L'interface `ui/index.html`, une page à ouvrir dans un navigateur, sert à choisir les corrections et
+prépare le fichier à donner au durcissement.
 
 L'outil tient compte du rôle de la machine : un poste de travail et un serveur ne se protègent pas de la
 même façon. Sous Windows, il lit le rôle dans le système. Sous Linux, il le demande quand il tourne dans un
@@ -166,16 +175,39 @@ Ces commandes affichent le plan sans rien modifier ; ajoutez `--apply` / `-Apply
 
 ## 5. Mode d'emploi
 
+### En bref
+
+1. Récupérez l'outil (ci-dessous).
+2. Lancez l'audit et ouvrez `report.html`.
+3. Choisissez quoi corriger : un niveau, ou une sélection préparée avec l'interface `ui/index.html`.
+4. Lancez le durcissement sans `-Apply` / `--apply` pour voir ce qu'il ferait, puis avec pour appliquer.
+5. Relancez l'audit pour vérifier. En cas de problème, `-Restore` / `--restore` remet tout comme avant.
+
 ### Récupérer l'outil
 
-Téléchargez le dépôt (bouton « Code » puis « Download ZIP » sur GitHub, ou `git clone`) et décompressez-le.
-Aucune installation n'est nécessaire.
+Téléchargez le dépôt (bouton « Code » puis « Download ZIP » sur GitHub, ou la page « Releases ») et
+décompressez-le, ou utilisez `git clone`. Il n'y a rien à installer.
+
+| Pour | Il faut |
+|---|---|
+| L'audit Windows | Windows PowerShell 5.1 (présent sur tous les Windows récents) ou PowerShell 7.2 et plus |
+| L'audit Linux | Bash 4.3 ou plus, présent sur toutes les distributions récentes |
+| Un audit complet | Les droits d'administrateur (Windows) ou root (Linux, avec `sudo`) ; sans eux, certains points sont « non évalués » |
+| Le durcissement | Les droits d'administrateur ou root, toujours |
+| Le niveau Maximal | Un accès à Internet pour télécharger Sysmon (Windows) ou installer fail2ban, USBGuard et les mises à jour automatiques (Linux) |
+| Durcir Docker | `jq`, si `/etc/docker/daemon.json` existe déjà |
 
 ### Sous Windows
 
-Il faut Windows PowerShell 5.1 (présent sur tous les Windows récents) ou PowerShell 7.2 et plus.
+Ouvrez PowerShell dans le dossier de l'outil. Un fichier téléchargé sur Internet est bloqué par Windows :
+débloquez-le une fois, puis autorisez les scripts pour la fenêtre en cours seulement :
 
-Ouvrez PowerShell dans le dossier de l'outil, puis :
+```powershell
+Get-ChildItem -Recurse | Unblock-File
+Set-ExecutionPolicy -Scope Process Bypass
+```
+
+Puis :
 
 ```powershell
 # Le plus simple : l'assistant pose les questions une à une
@@ -188,16 +220,14 @@ Ouvrez PowerShell dans le dossier de l'outil, puis :
 .\Windows\Invoke-HSFWindowsAudit.ps1 -Category RDP,WINRM
 ```
 
-Si Windows refuse d'exécuter le script, autorisez-le pour la session en cours seulement :
-`Set-ExecutionPolicy -Scope Process Bypass`.
-
 Sans droits d'administrateur, l'outil fonctionne mais certains points ne peuvent pas être lus : ils
 apparaissent comme « non évalués », avec la raison. L'aide complète s'affiche avec
 `Get-Help .\Windows\Invoke-HSFWindowsAudit.ps1 -Full`.
 
 ### Sous Linux
 
-Il faut Bash 4.3 ou plus, présent sur toutes les distributions récentes.
+Ouvrez un terminal dans le dossier de l'outil. Si les scripts ne sont pas exécutables après le
+téléchargement, rendez-les exécutables une fois : `chmod +x Linux/*.sh`.
 
 ```bash
 # Le plus simple : l'assistant pose les questions une à une
@@ -236,6 +266,12 @@ autre sélection, sans toucher à la machine :
 ```bash
 ./Linux/hsf-linux-audit.sh -s <dossier des résultats>/snapshot --category SSH
 ```
+
+### Désinstaller
+
+Il n'y a rien à désinstaller : supprimez le dossier de l'outil et, si vous n'en avez plus besoin, le dossier
+des résultats. Si vous avez appliqué un durcissement et voulez revenir en arrière, lancez la restauration
+avant de supprimer ses sauvegardes.
 
 ### Durcir une machine Windows
 
@@ -434,8 +470,8 @@ SHA-256. Pour vérifier qu'il n'a pas été modifié :
 
 ## 8. Ce que l'outil fait et ne fait pas
 
-L'audit ne modifie jamais la machine. Seul le durcissement le fait, et seulement avec `-Apply`, après
-confirmation et sauvegarde. Sous Windows, l'audit lit le registre et l'état du système ; il crée
+L'audit ne modifie jamais la machine. Seul le durcissement le fait, et seulement avec `-Apply` / `--apply`,
+après confirmation et sauvegarde. Sous Windows, l'audit lit le registre et l'état du système ; il crée
 seulement deux fichiers temporaires (exports de `secedit` et d'`auditpol`), prévus pour être supprimés
 aussitôt. Sous Linux, il lit des fichiers et lance des commandes de consultation ; il ne met même pas à jour
 la liste des paquets.
@@ -455,8 +491,8 @@ Deux points demandent de la prudence en usage professionnel :
 
 Par rapport à d'autres outils : HardeningKitty compare une machine Windows à une seule liste à la fois et
 sait aussi appliquer des réglages ; OpenSCAP évalue un profil par exécution et doit être installé sur chaque
-machine. Ataraxie réutilise leurs données, montre tous les référentiels côte à côte, n'installe rien
-sur les machines et ne modifie jamais rien.
+machine. Ataraxie réutilise leurs données, montre tous les référentiels côte à côte, ne s'installe pas
+sur les machines, et ne modifie une machine que lorsque vous lancez le durcissement.
 
 ## 9. Limites connues
 
