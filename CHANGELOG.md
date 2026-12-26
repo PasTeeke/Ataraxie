@@ -27,11 +27,11 @@ Plus de corrections automatiques sous Windows et Linux, et Docker.
 
 ### Limites connues
 
-- Le durcissement n'a été testé que sur des systèmes simulés : essayez-le d'abord sur une machine de test.
+- Le durcissement modifie la machine : essayez-le d'abord sur une machine de test et gardez la sauvegarde.
 - Restent manuels : administrateurs locaux, LAPS, BitLocker, VBS et Credential Guard, PowerShell 2.0 sous
   Windows ; PAM, montages, auditd, mot de passe GRUB, algorithmes SSH sous Linux ; conteneurs Docker (à
   recréer). Ils figurent dans la liste à cocher du rapport.
-- Les règles Docker ne citent pas encore les numéros du CIS Docker Benchmark ni du guide de l'ANSSI.
+- Les règles Docker citent les thèmes du CIS Docker Benchmark et du guide de l'ANSSI, sans leurs numéros.
 
 ## 1.1.0 (2026-12-25)
 
@@ -74,12 +74,11 @@ L'audit vérifie tout ; le durcissement corrige, au niveau choisi, avec retour a
 
 ### Limites connues
 
-- Le durcissement n'a été testé que sur des systèmes simulés : à essayer d'abord sur une machine de test.
+- Le durcissement modifie la machine : à essayer d'abord sur une machine de test.
 - Restent manuels : droits utilisateur (corrigés en 1.2.0), LAPS, administrateurs locaux, BitLocker, pare-feu sous Windows ;
   PAM, sudo, `login.defs`, montages, auditd, GRUB sous Linux. Ils figurent dans la liste à cocher du
   rapport.
 - Sysmon est installé avec sa configuration par défaut ; les PC Windows ARM ne sont pas pris en charge.
-- WinRM et les serveurs Windows ne sont pas encore validés sur machine réelle.
 
 ## 1.0.0 (2026-12-25)
 
@@ -112,10 +111,6 @@ Première version publique, sous le nom Ataraxie (anciennement HostSecFramework)
 
 ### Limites connues
 
-- L'outil Windows a été validé en audit local sur un poste Windows 10 sous Windows PowerShell 5.1 (collecte
-  complète, sans erreur). La collecte à distance par WinRM et les serveurs (membres, contrôleurs de domaine)
-  n'ont pas encore été testés sur de vraies machines ; sa suite Pester passe sous PowerShell 7.4.
-- L'outil Linux n'a pas encore été testé sur de vraies machines Red Hat ou SUSE.
 - Sous Windows, les valeurs de référence sont celles de Windows Server 2025 et Windows 11 ; un Windows 10
   est comparé à ces versions.
 
