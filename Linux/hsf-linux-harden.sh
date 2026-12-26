@@ -6,9 +6,10 @@
 # modifié : le plan est affiché et enregistré. Avec --apply, chaque fichier et chaque réglage touché est
 # sauvegardé avant d'être changé ; --restore remet l'état d'avant.
 #
-# Corrigé automatiquement : paramètres noyau (sysctl), options SSH, modules noyau, services inutiles et, au
-# niveau Maximal, les logiciels de durcissement (fail2ban, mises à jour automatiques, USBGuard). Le reste figure
-# au plan comme correction manuelle.
+# Corrigé automatiquement : paramètres noyau (sysctl), options SSH (dont le délai d'inactivité), modules noyau,
+# services inutiles, login.defs, sudo, délai d'inactivité du shell, core dumps, Ctrl+Alt+Suppr et, au niveau
+# Maximal, les logiciels de durcissement (fail2ban, mises à jour automatiques, USBGuard). Le reste figure au plan
+# comme correction manuelle.
 
 HARDEN_SELF="$(readlink -f "${BASH_SOURCE[0]}")"
 HSF_AS_LIBRARY=1
@@ -24,6 +25,11 @@ MOD_F="$HR/etc/modprobe.d/ataraxie.conf"
 F2B_F="$HR/etc/fail2ban/jail.d/ataraxie.conf"
 APT_AUTO_F="$HR/etc/apt/apt.conf.d/20auto-upgrades"
 USBG_F="$HR/etc/usbguard/rules.conf"
+LOGINDEFS_F="$HR/etc/login.defs"
+SUDO_F="$HR/etc/sudoers.d/ataraxie"   # sans point : sudo ignore les noms qui en contiennent
+SUDOERS_MAIN="$HR/etc/sudoers"
+TMOUT_F="$HR/etc/profile.d/ataraxie-tmout.sh"
+LIMITS_F="$HR/etc/security/limits.d/ataraxie.conf"
 
 harden_usage() {
     cat <<'EOF'
@@ -68,32 +74,30 @@ harden_target() {
         [ "$n" -gt 0 ] && return 2
         cons=("${R_TOP[i]}|$(resolve_expected "${R_TVAL[i]}")")
     fi
-    local c op v cand best='' allnum=1 hasge=0 hasle=0
+    # Candidats : les valeurs citées par les contraintes ; on garde ceux qui les satisfont toutes (op_one de
+    # l'audit). Nombre : le plus grand (le moins gênant qui reste conforme) ; umask : le moins restrictif ;
+    # texte : le premier.
+    local c op v cand best='' kind=num x
+    local -a cands=()
     for c in "${cons[@]}"; do
         op=${c%%|*}; v=${c#*|}
-        [[ $op =~ ^(eq|ge|le)$ ]] || { echo manual; return 0; }
-        is_int "$v" || allnum=0
-        [ "$op" = ge ] && hasge=1; [ "$op" = le ] && hasle=1
+        case "$op" in
+            eq|ge|le) cands+=("$v"); is_int "$v" || kind=text ;;
+            between) cands+=("${v%%:*}" "${v##*:}") ;;
+            in) kind=text; local IFS=','; for x in $v; do cands+=("$x"); done; unset IFS ;;
+            umask) kind=umask; cands+=("$v") ;;
+            *) echo manual; return 0 ;;
+        esac
     done
-    if [ "$allnum" = 0 ]; then
-        # Valeurs texte : seulement si toutes les contraintes demandent la même valeur.
-        v=${cons[0]#*|}
-        for c in "${cons[@]}"; do [ "${c%%|*}" = eq ] && [ "${c#*|}" = "$v" ] || { echo manual; return 0; }; done
-        echo "eq|$v"; return 0
-    fi
-    for c in "${cons[@]}"; do
-        cand=${c#*|}; local good=1 d
-        for d in "${cons[@]}"; do
-            op=${d%%|*}; v=${d#*|}
-            case "$op" in eq) [ "$cand" -eq "$v" ] || good=0 ;; ge) [ "$cand" -ge "$v" ] || good=0 ;; le) [ "$cand" -le "$v" ] || good=0 ;; esac
-        done
+    for cand in "${cands[@]}"; do
+        local good=1 d
+        for d in "${cons[@]}"; do op_one "$cand" "${d%%|*}" "${d#*|}" || { good=0; break; }; done
         [ "$good" = 1 ] || continue
         if [ -z "$best" ]; then best=$cand
-        elif [ "$hasge" = 1 ] && [ "$cand" -gt "$best" ]; then best=$cand
-        elif [ "$hasge" = 0 ] && [ "$cand" -lt "$best" ]; then best=$cand; fi
+        elif [ "$kind" = num ] && [ "$cand" -gt "$best" ]; then best=$cand
+        elif [ "$kind" = umask ] && [ $((8#$cand)) -lt $((8#$best)) ]; then best=$cand; fi
     done
     [ -n "$best" ] && echo "eq|$best" || echo manual
-    : "$hasle"
 }
 
 # --- Plan -----------------------------------------------------------------------------------
@@ -119,6 +123,19 @@ harden_plan() {
                 if [[ $t == eq\|* ]]; then PLAN_A+=("sysctl|$arg|${t#eq|}|$rid"); else PLAN_M+=("$rid|Valeur attendue contradictoire entre référentiels"); fi ;;
             sshd)
                 if [[ $t == eq\|* ]]; then PLAN_A+=("sshd|$arg|${t#eq|}|$rid"); else PLAN_M+=("$rid|Valeur attendue contradictoire entre référentiels"); fi ;;
+            sshd_idle)
+                # Délai total = intervalle × nombre de relances : une seule relance, l'intervalle porte tout le délai.
+                if [[ $t == eq\|* ]]; then PLAN_A+=("sshd|clientaliveinterval|${t#eq|}|$rid" "sshd|clientalivecountmax|1|$rid"); else PLAN_M+=("$rid|Valeur attendue contradictoire entre référentiels"); fi ;;
+            logindefs)
+                if [[ $t == eq\|* ]]; then PLAN_A+=("logindefs|$arg|${t#eq|}|$rid"); else PLAN_M+=("$rid|Valeur attendue contradictoire entre référentiels"); fi ;;
+            sudo_default)
+                case "$arg" in use_pty) PLAN_A+=("sudo|use_pty|Defaults use_pty|$rid") ;; logfile) PLAN_A+=("sudo|logfile|Defaults logfile=\"/var/log/sudo.log\"|$rid") ;; *) PLAN_M+=("$rid|Correction non automatisée pour ce type de contrôle") ;; esac ;;
+            sudo_timeout)
+                if [[ $t == eq\|* ]]; then PLAN_A+=("sudo|timestamp_timeout|Defaults timestamp_timeout=${t#eq|}|$rid"); else PLAN_M+=("$rid|Valeur attendue contradictoire entre référentiels"); fi ;;
+            tmout)
+                if [[ $t == eq\|* ]]; then PLAN_A+=("tmout|TMOUT|${t#eq|}|$rid"); else PLAN_M+=("$rid|Valeur attendue contradictoire entre référentiels"); fi ;;
+            coredump) PLAN_A+=("coredump|core|0|$rid") ;;
+            ctrlaltdel) PLAN_A+=("mask|ctrl-alt-del.target||$rid") ;;
             modules)
                 for s in ${arg//,/ }; do PLAN_A+=("module|$s||$rid"); done ;;
             svcs_active)
@@ -141,6 +158,9 @@ harden_print() {
             sysctl) say "  $rid  sysctl $tgt = $val" ;; sshd) say "  $rid  SSH : $tgt $val" ;;
             module) say "  $rid  module $tgt interdit" ;; svc_off) say "  $rid  service $tgt arrêté et désactivé" ;;
             install) say "  $rid  installation : $tgt" ;;
+            logindefs) say "  $rid  login.defs : $tgt $val" ;; sudo) say "  $rid  sudo : $val" ;;
+            tmout) say "  $rid  shell : TMOUT=$val (déconnexion après inactivité)" ;; coredump) say "  $rid  core dumps interdits" ;;
+            mask) say "  $rid  $tgt masqué" ;;
         esac
     done
     [ ${#PLAN_M[@]} -gt 0 ] && say 'À corriger à la main (détail dans le plan) :'
@@ -176,6 +196,11 @@ harden_html() {
             sshd) chg="Option SSH <code>$(html_esc "$tgt") $(html_esc "$val")</code>" ;;
             module) chg="Module <code>$(html_esc "$tgt")</code> interdit" ;;
             svc_off) chg="Service <code>$(html_esc "$tgt")</code> arrêté et désactivé" ;;
+            logindefs) chg="<code>/etc/login.defs</code> : <code>$(html_esc "$tgt $val")</code>" ;;
+            sudo) chg="sudo : <code>$(html_esc "$val")</code>" ;;
+            tmout) chg="Déconnexion du shell après $(html_esc "$val") s d'inactivité" ;;
+            coredump) chg='Core dumps interdits (<code>* hard core 0</code>)' ;;
+            mask) chg="<code>$(html_esc "$tgt")</code> masqué" ;;
             install) case "$tgt" in fail2ban) chg='Installation de fail2ban (protection SSH)' ;; autoupdates) chg='Installation des mises à jour de sécurité automatiques' ;; usbguard) chg='Installation d’USBGuard' ;; *) chg="Installation : $(html_esc "$tgt")" ;; esac ;;
         esac
         case "$mode:${ACT_ST[$i]:-}" in apercu:*) st='Prévue'; cls=plan ;; *:ok) st='Appliquée'; cls=ok; n_ok=$((n_ok + 1)) ;; *) st='Non appliquée'; cls=ko; n_ko=$((n_ko + 1)) ;; esac
@@ -271,7 +296,7 @@ set_kv_line() {
     # set_kv_line fichier clé ligne : remplace la ligne qui commence par « clé » ou l'ajoute.
     local f=$1 key=$2 line=$3
     mkdir -p "$(dirname "$f")"; touch "$f"
-    grep -v -i -E "^[[:space:]]*${key}([[:space:]]|=)" "$f" > "$f.hsf" 2>/dev/null; printf '%s\n' "$line" >> "$f.hsf"
+    grep -v -i -E "^[[:space:]]*${key}([[:space:]]|=|$)" "$f" > "$f.hsf" 2>/dev/null; printf '%s\n' "$line" >> "$f.hsf"
     mv "$f.hsf" "$f"; chmod 644 "$f"
 }
 
@@ -299,8 +324,9 @@ install_pkg() {
 }
 
 harden_apply() {
-    local a ai typ tgt val rid ok=0 ko=0 sshd_touched=0 sshd_include=1
+    local a ai typ tgt val rid ok=0 ko=0 sshd_touched=0 sshd_include=1 sudo_touched=0 sudo_include=1
     grep -qiE '^[[:space:]]*Include[[:space:]]+.*sshd_config\.d' "$SSHD_MAIN" 2>/dev/null || sshd_include=0
+    grep -qE '^[[:space:]]*[#@]includedir[[:space:]]+/etc/sudoers\.d' "$SUDOERS_MAIN" 2>/dev/null || sudo_include=0
     for ai in "${!PLAN_A[@]}"; do
         a=${PLAN_A[ai]}; IFS='|' read -r typ tgt val rid <<< "$a"
         local res=0
@@ -314,6 +340,22 @@ harden_apply() {
                     journal Warning Harden.Skipped "$H_NAME" "$rid" "$rid : sshd_config n'inclut pas sshd_config.d, option SSH à poser à la main" null; ko=$((ko + 1)); ACT_ST[$ai]=ko; continue
                 fi
                 backup_file "$SSHD_F"; set_kv_line "$SSHD_F" "$tgt" "$tgt $val"; sshd_touched=1 ;;
+            logindefs)
+                # Ne vaut que pour les comptes créés et les mots de passe changés ensuite.
+                backup_file "$LOGINDEFS_F"; set_kv_line "$LOGINDEFS_F" "$tgt" "$tgt $val" ;;
+            sudo)
+                if [ "$sudo_include" = 0 ]; then
+                    journal Warning Harden.Skipped "$H_NAME" "$rid" "$rid : /etc/sudoers n'inclut pas /etc/sudoers.d, directive sudo à poser à la main" null; ko=$((ko + 1)); ACT_ST[$ai]=ko; continue
+                fi
+                backup_file "$SUDO_F"; set_kv_line "$SUDO_F" "Defaults[[:space:]]+$tgt" "$val"; chmod 440 "$SUDO_F"; sudo_touched=1 ;;
+            tmout)
+                backup_file "$TMOUT_F"; mkdir -p "$(dirname "$TMOUT_F")"
+                printf 'TMOUT=%s\nreadonly TMOUT\nexport TMOUT\n' "$val" > "$TMOUT_F"; chmod 644 "$TMOUT_F" ;;
+            coredump)
+                backup_file "$LIMITS_F"; set_kv_line "$LIMITS_F" '\*[[:space:]]+hard[[:space:]]+core' '* hard core 0' ;;
+            mask)
+                printf 'mask\t%s\t%s\n' "$tgt" "$(systemctl is-enabled "$tgt" 2>/dev/null | head -n1)" >> "$B/manifest.tsv"
+                systemctl mask "$tgt" >/dev/null 2>&1 || res=1 ;;
             module)
                 backup_file "$MOD_F"; set_kv_line "$MOD_F" "install $tgt" "install $tgt /bin/false"
                 set_kv_line "$MOD_F" "blacklist $tgt" "blacklist $tgt" ;;
@@ -357,6 +399,12 @@ harden_apply() {
             journal Error Harden.Error "$H_NAME" '' "Configuration SSH refusée par sshd -t : options SSH retirées" null
         fi
     fi
+    if [ "$sudo_touched" = 1 ] && ! visudo -cf "$SUDO_F" >/dev/null 2>&1; then
+        # Un fichier sudoers refusé par visudo est retiré aussitôt : sudo reste utilisable.
+        harden_restore_files_only "$SUDO_F"
+        for ai in "${!PLAN_A[@]}"; do [[ ${PLAN_A[ai]} == sudo\|* ]] && [ "${ACT_ST[$ai]}" = ok ] && { ACT_ST[$ai]=ko; ok=$((ok - 1)); ko=$((ko + 1)); }; done
+        journal Error Harden.Error "$H_NAME" '' "Directives sudo refusées par visudo : retirées" null
+    fi
     H_OK=$ok; H_KO=$ko
 }
 
@@ -383,6 +431,7 @@ harden_restore() {
                 if [ "$b" = enabled ]; then systemctl enable "$a" >/dev/null 2>&1; else systemctl disable "$a" >/dev/null 2>&1; fi
                 if [ "$c" = active ]; then systemctl start "$a" >/dev/null 2>&1; else systemctl stop "$a" >/dev/null 2>&1; fi ;;
             pkg) [ "$b" = 0 ] && pkg_remove "$a" ;;
+            mask) [ "$b" != masked ] && systemctl unmask "$a" >/dev/null 2>&1 ;;
             *) continue ;;
         esac
         n=$((n + 1))

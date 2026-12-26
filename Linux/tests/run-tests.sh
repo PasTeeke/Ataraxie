@@ -267,13 +267,15 @@ HARDEN="$ROOT/hsf-linux-harden.sh"
 HB="$WORK/hbin"; HROOT="$WORK/hroot"; HLOG="$WORK/hcalls.log"; mkdir -p "$HB" "$HROOT/etc/ssh" "$HROOT/etc/sysctl.d"; : > "$HLOG"
 printf 'Include /etc/ssh/sshd_config.d/*.conf\n' > "$HROOT/etc/ssh/sshd_config"
 printf 'vm.swappiness = 10\n' > "$HROOT/etc/sysctl.d/99-ataraxie.conf"
-for c in sysctl systemctl sshd dnf apt-get zypper dpkg-query rpm usbguard; do
+printf 'PASS_MAX_DAYS\t99999\nUID_MIN 1000\n' > "$HROOT/etc/login.defs"
+printf 'root ALL=(ALL) ALL\n@includedir /etc/sudoers.d\n' > "$HROOT/etc/sudoers"
+for c in sysctl systemctl sshd dnf apt-get zypper dpkg-query rpm usbguard visudo; do
     cat > "$HB/$c" <<EOS
 #!/bin/sh
 echo "$c \$*" >> "$HLOG"
 case "$c \$1" in
     "sysctl -n") echo 1 ;; "systemctl is-enabled") echo disabled ;; "systemctl is-active") echo inactive ;;
-    "sshd -t") exit \${FAKE_SSHD_RC:-0} ;; "dpkg-query -W"|"rpm -q") exit 1 ;;
+    "sshd -t") exit \${FAKE_SSHD_RC:-0} ;; "visudo -cf") exit \${FAKE_VISUDO_RC:-0} ;; "dpkg-query -W"|"rpm -q") exit 1 ;;
     "usbguard generate-policy") echo 'allow id 1d6b:0002' ;;
 esac
 exit 0
@@ -311,6 +313,18 @@ if [ "$(id -u)" = 0 ]; then
     check "rapport : corrections appliquées et retour arrière" bash -c "grep -q 'Appliquée' '$RPT' && grep -q -- '--restore' '$RPT'"
     check "rapport : liste à cocher des corrections manuelles" grep -q 'class="todo"' "$RPT"
     check "rapport : texte échappé (&lt;compte&gt;, Bash 5.2)" bash -c "grep -q 'passwd -l &lt;' '$RPT' && ! grep -q '&lt;lt;' '$RPT'"
+    : > "$HLOG"; hrun --level standard --apply --yes --snapshot "$HERE/fixtures/deb12-db01" -o "$WORK/h-deb" > "$WORK/h-deb.out"
+    check "login.defs : valeur remplacée, le reste gardé" bash -c "grep -qx 'PASS_MAX_DAYS 365' '$HROOT/etc/login.defs' && grep -qx 'UMASK 027' '$HROOT/etc/login.defs' && grep -q 'UID_MIN 1000' '$HROOT/etc/login.defs' && ! grep -q 99999 '$HROOT/etc/login.defs'"
+    check "délai d'inactivité : shell et SSH" bash -c "grep -qx 'TMOUT=600' '$HROOT/etc/profile.d/ataraxie-tmout.sh' && grep -qx 'clientaliveinterval 900' '$HROOT/etc/ssh/sshd_config.d/00-ataraxie.conf' && grep -qx 'clientalivecountmax 1' '$HROOT/etc/ssh/sshd_config.d/00-ataraxie.conf'"
+    check "core dumps interdits, Ctrl+Alt+Suppr masqué" bash -c "grep -qx '\* hard core 0' '$HROOT/etc/security/limits.d/ataraxie.conf' && grep -q 'systemctl mask ctrl-alt-del.target' '$HLOG'"
+    : > "$HLOG"; PATH="$HB:$PATH" HSF_HARDEN_ROOT="$HROOT" "$HARDEN" --restore "$(ls -d "$WORK"/h-deb/harden-backup-* | head -n1)" --yes < /dev/null > /dev/null 2>&1
+    check "restauration : login.defs d'origine, fichiers ajoutés retirés, démasqué" bash -c "[ \"\$(cat '$HROOT/etc/login.defs')\" = \"\$(printf 'PASS_MAX_DAYS\t99999\nUID_MIN 1000')\" ] && [ ! -e '$HROOT/etc/profile.d/ataraxie-tmout.sh' ] && [ ! -e '$HROOT/etc/security/limits.d/ataraxie.conf' ] && grep -q 'systemctl unmask ctrl-alt-del.target' '$HLOG'"
+    hrun --level standard --apply --yes --snapshot "$HERE/fixtures/rhel9-web01" -o "$WORK/h-sudo" > /dev/null
+    check "sudo : directives dans sudoers.d, droits 440" bash -c "grep -qx 'Defaults logfile=\"/var/log/sudo.log\"' '$HROOT/etc/sudoers.d/ataraxie' && [ \"\$(stat -c %a '$HROOT/etc/sudoers.d/ataraxie')\" = 440 ]"
+    PATH="$HB:$PATH" HSF_HARDEN_ROOT="$HROOT" "$HARDEN" --restore "$(ls -d "$WORK"/h-sudo/harden-backup-* | head -n1)" --yes < /dev/null > /dev/null 2>&1
+    FAKE_VISUDO_RC=1 hrun --level standard --apply --yes --snapshot "$HERE/fixtures/rhel9-web01" -o "$WORK/h-badsudo" > "$WORK/h-badsudo.out"
+    check "sudo refusé par visudo : fichier retiré aussitôt" bash -c "[ ! -e '$HROOT/etc/sudoers.d/ataraxie' ] && grep -q 'refusées par visudo' '$WORK/h-badsudo.out'"
+    PATH="$HB:$PATH" HSF_HARDEN_ROOT="$HROOT" "$HARDEN" --restore "$(ls -d "$WORK"/h-badsudo/harden-backup-* | head -n1)" --yes < /dev/null > /dev/null 2>&1
     FAKE_SSHD_RC=1 hrun --level standard --apply --yes --snapshot "$HERE/fixtures/rhel9-web01" -o "$WORK/h-bad" > "$WORK/h-bad.out"
     check "SSH refusé par sshd -t : option retirée aussitôt" bash -c "[ ! -e '$HROOT/etc/ssh/sshd_config.d/00-ataraxie.conf' ] && grep -q 'refusée par sshd -t' '$WORK/h-bad.out'"
 else

@@ -319,12 +319,18 @@ Ce qui est corrigé automatiquement :
   `sshd -t` avant le rechargement, et retirée aussitôt si elle est refusée ;
 - les modules du noyau inutiles, interdits dans `/etc/modprobe.d/ataraxie.conf` ;
 - les services inutiles (avahi, cups, rpcbind), arrêtés et désactivés ;
+- `/etc/login.defs` (durée de vie des mots de passe, méthode de chiffrement, UMASK), pour les comptes créés
+  et les mots de passe changés ensuite ;
+- sudo (`use_pty`, journal `/var/log/sudo.log`, délai de réauthentification), dans `/etc/sudoers.d/ataraxie` :
+  le fichier est vérifié par `visudo` et retiré aussitôt s'il est refusé ;
+- la déconnexion après inactivité, du shell (`TMOUT`) et des sessions SSH ;
+- les core dumps interdits et la combinaison Ctrl+Alt+Suppr désactivée ;
 - au niveau Maximal, l'installation de fail2ban (protection SSH activée), des mises à jour de sécurité
   automatiques (unattended-upgrades ou dnf-automatic) et d'USBGuard, avec la liste des périphériques
   branchés au moment du durcissement.
 
-Le reste (mots de passe et PAM, sudo, partitions, démarrage, comptes…) figure au plan comme correction
-manuelle. Comme sous Windows, le rapport `harden-report-*.html` reprend les corrections et la liste à cocher
+Le reste (PAM, règles sudo existantes, partitions et options de montage, démarrage, auditd, algorithmes SSH,
+comptes…) figure au plan comme correction manuelle. Comme sous Windows, le rapport `harden-report-*.html` reprend les corrections et la liste à cocher
 des corrections manuelles. Sur Red Hat et dérivées, fail2ban et USBGuard viennent souvent du dépôt EPEL, à activer avant.
 
 Gardez une session SSH ouverte pendant le durcissement d'une machine distante : si une option SSH coupe
