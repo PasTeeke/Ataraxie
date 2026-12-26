@@ -32,6 +32,7 @@ hsf_category 'BOOT' 'Chargeur de démarrage'
 hsf_category 'UPD' 'Mises à jour et dépôts'
 hsf_category 'INT' 'Intégrité des fichiers'
 hsf_category 'CRY' 'Politique cryptographique'
+hsf_category 'DOCKER' 'Docker'
 
 hsf_lifecycle 'ubuntu' '20.04' '2025-05-31' 'Ubuntu 20.04 LTS (support standard)'
 hsf_lifecycle 'ubuntu' '22.04' '2027-05-31' 'Ubuntu 22.04 LTS (support standard)'
@@ -1003,3 +1004,26 @@ hsf_ref 'STIG' 'STIG-sle15' 'sle15' 'SLES-15-010419' 'The SUSE operating system 
 
 hsf_rule 'HSF-L-CRY-001' 'CRY' 'Medium' '1' 'Politique cryptographique système hors LEGACY' 'update-crypto-policies --show différent de LEGACY (familles Red Hat récentes).' 'rhel' 'crypto_policy' 'ne' 'LEGACY' 'update-crypto-policies --set DEFAULT (ou FUTURE, FIPS).' 'Les clients et serveurs anciens (TLS 1.0, SHA-1) échoueront.'
 
+hsf_rule 'HSF-L-DCK-001' 'DOCKER' 'Medium' '1' 'Communication libre entre conteneurs désactivée' 'Bonne pratique Ataraxie (thème traité par le CIS Docker Benchmark) : icc false dans daemon.json ; les conteneurs du réseau par défaut ne se parlent que par des liens déclarés.' 'all' 'docker_daemon icc' 'eq' 'false' '"icc": false dans /etc/docker/daemon.json, puis redémarrer Docker.' 'Des conteneurs du réseau bridge par défaut qui se parlaient directement devront passer par un réseau dédié.'
+
+hsf_rule 'HSF-L-DCK-002' 'DOCKER' 'Medium' '1' 'Élévation de privilèges bloquée dans les conteneurs' 'Bonne pratique Ataraxie (thème traité par le CIS Docker Benchmark et l'\''ANSSI) : no-new-privileges true ; un processus d'\''un conteneur ne peut pas gagner de privilèges (setuid).' 'all' 'docker_daemon no-new-privileges' 'eq' 'true' '"no-new-privileges": true dans /etc/docker/daemon.json, puis redémarrer Docker.' 'Les images qui reposent sur sudo ou un binaire setuid à l'\''intérieur du conteneur échoueront.'
+
+hsf_rule 'HSF-L-DCK-003' 'DOCKER' 'Low' '1' 'Conteneurs maintenus pendant un redémarrage de Docker' 'Bonne pratique Ataraxie (thème traité par le CIS Docker Benchmark) : live-restore true ; les conteneurs continuent de tourner quand le démon redémarre ou est mis à jour.' 'all' 'docker_daemon live-restore' 'eq' 'true' '"live-restore": true dans /etc/docker/daemon.json, puis recharger Docker (systemctl reload docker).' 'Incompatible avec le mode Swarm.'
+
+hsf_rule 'HSF-L-DCK-004' 'DOCKER' 'Low' '1' 'Proxy réseau en espace utilisateur désactivé' 'Bonne pratique Ataraxie (thème traité par le CIS Docker Benchmark) : userland-proxy false ; la redirection des ports publiés passe par le noyau, sans processus docker-proxy.' 'all' 'docker_daemon userland-proxy' 'eq' 'false' '"userland-proxy": false dans /etc/docker/daemon.json, puis redémarrer Docker.' 'Les anciens noyaux sans prise en charge du hairpin NAT peuvent perdre l'\''accès local aux ports publiés.'
+
+hsf_rule 'HSF-L-DCK-005' 'DOCKER' 'Medium' '1' 'Espaces de noms utilisateur activés (userns-remap)' 'Bonne pratique Ataraxie (thème traité par le CIS Docker Benchmark et l'\''ANSSI) : root dans un conteneur correspond à un utilisateur sans privilège de l'\''hôte.' 'all' 'docker_userns' 'eq' '1' '"userns-remap": "default" dans /etc/docker/daemon.json, puis redémarrer Docker et recréer les conteneurs.' 'Les volumes existants deviennent illisibles pour les conteneurs : prévoir une migration des droits.'
+
+hsf_rule 'HSF-L-DCK-006' 'DOCKER' 'Critical' '0' 'API Docker non exposée sur le réseau sans TLS' 'Bonne pratique Ataraxie (thème traité par le CIS Docker Benchmark et l'\''ANSSI) : une API Docker sur TCP sans vérification TLS des clients donne la main sur l'\''hôte à quiconque la joint.' 'all' 'docker_tcp' 'eq' '0' 'Retirer tcp:// des hosts (daemon.json ou -H de docker.service), ou exiger tlsverify avec des certificats clients.' 'Les outils qui pilotent Docker à distance devront passer par SSH (DOCKER_HOST=ssh://) ou TLS.'
+
+hsf_rule 'HSF-L-DCK-007' 'DOCKER' 'Medium' '1' 'Socket Docker réservé à root et au groupe docker' 'Bonne pratique Ataraxie (thème traité par le CIS Docker Benchmark) : /var/run/docker.sock appartient à root, sans droit pour les autres utilisateurs.' 'all' 'docker_sock' 'eq' '0' 'chown root:docker /var/run/docker.sock ; chmod 660 (réglage de docker.socket, SocketMode=0660).' 'Aucun.'
+
+hsf_rule 'HSF-L-DCK-008' 'DOCKER' 'Low' '1' 'Groupe docker sans membre' 'Bonne pratique Ataraxie (thème traité par l'\''ANSSI) : appartenir au groupe docker revient à être root sur l'\''hôte ; l'\''administration passe par sudo.' 'all' 'docker_group' 'eq' '0' 'Retirer les comptes du groupe docker (gpasswd -d compte docker) et passer par sudo docker, ou Docker en mode rootless.' 'Les utilisateurs retirés devront utiliser sudo pour Docker.'
+
+hsf_rule 'HSF-L-DCK-009' 'DOCKER' 'High' '1' 'Aucun conteneur privilégié' 'Bonne pratique Ataraxie (thème traité par le CIS Docker Benchmark et l'\''ANSSI) : un conteneur --privileged a accès à tous les périphériques et peut prendre le contrôle de l'\''hôte.' 'all' 'docker_ctr privileged' 'eq' '0' 'Recréer les conteneurs sans --privileged, avec seulement les capacités nécessaires (--cap-add).' 'Un conteneur qui pilote du matériel peut demander des droits ciblés (--device).'
+
+hsf_rule 'HSF-L-DCK-010' 'DOCKER' 'High' '1' 'Socket Docker non monté dans un conteneur' 'Bonne pratique Ataraxie (thème traité par le CIS Docker Benchmark et l'\''ANSSI) : monter docker.sock dans un conteneur lui donne la main sur tout Docker, donc sur l'\''hôte.' 'all' 'docker_ctr sock' 'eq' '0' 'Retirer le montage de /var/run/docker.sock, ou passer par un proxy de socket en lecture seule limité aux appels nécessaires.' 'Les outils de supervision ou de déploiement qui en dépendent doivent être revus.'
+
+hsf_rule 'HSF-L-DCK-011' 'DOCKER' 'Medium' '1' 'Aucun conteneur sur le réseau de l'\''hôte' 'Bonne pratique Ataraxie (thème traité par le CIS Docker Benchmark) : --network host retire l'\''isolation réseau du conteneur.' 'all' 'docker_ctr hostnet' 'eq' '0' 'Recréer les conteneurs sur un réseau bridge dédié et publier seulement les ports nécessaires.' 'Certains services (découverte réseau, multicast) demandent une configuration réseau dédiée.'
+
+hsf_rule 'HSF-L-DCK-012' 'DOCKER' 'Low' '1' 'Conteneurs lancés avec un utilisateur non root' 'Bonne pratique Ataraxie (thème traité par le CIS Docker Benchmark et l'\''ANSSI) : un processus root dans un conteneur aggrave toute évasion.' 'all' 'docker_ctr root' 'eq' '0' 'Définir USER dans l'\''image ou lancer avec --user ; à défaut, activer userns-remap.' 'Les images qui écrivent dans des dossiers appartenant à root doivent être adaptées.'

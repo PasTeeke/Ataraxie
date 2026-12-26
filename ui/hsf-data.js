@@ -3320,6 +3320,11 @@ window.HSF_DATA = {
     "code": "CRY",
     "label": "Chiffrement",
     "tech": "Politique cryptographique"
+   },
+   {
+    "code": "DOCKER",
+    "label": "Conteneurs Docker",
+    "tech": "Docker"
    }
   ],
   "referentials": [
@@ -4583,6 +4588,138 @@ window.HSF_DATA = {
     "sev": "Medium",
     "title": "Politique cryptographique système hors LEGACY",
     "desc": "update-crypto-policies --show différent de LEGACY (familles Red Hat récentes).",
+    "extra": false,
+    "roles": [],
+    "refs": [],
+    "lvl": "standard"
+   },
+   {
+    "id": "HSF-L-DCK-001",
+    "cat": "DOCKER",
+    "sev": "Medium",
+    "title": "Communication libre entre conteneurs désactivée",
+    "desc": "Bonne pratique Ataraxie (thème traité par le CIS Docker Benchmark) : icc false dans daemon.json ; les conteneurs du réseau par défaut ne se parlent que par des liens déclarés.",
+    "extra": false,
+    "roles": [],
+    "refs": [],
+    "lvl": "standard"
+   },
+   {
+    "id": "HSF-L-DCK-002",
+    "cat": "DOCKER",
+    "sev": "Medium",
+    "title": "Élévation de privilèges bloquée dans les conteneurs",
+    "desc": "Bonne pratique Ataraxie (thème traité par le CIS Docker Benchmark et l'ANSSI) : no-new-privileges true ; un processus d'un conteneur ne peut pas gagner de privilèges (setuid).",
+    "extra": false,
+    "roles": [],
+    "refs": [],
+    "lvl": "standard"
+   },
+   {
+    "id": "HSF-L-DCK-003",
+    "cat": "DOCKER",
+    "sev": "Low",
+    "title": "Conteneurs maintenus pendant un redémarrage de Docker",
+    "desc": "Bonne pratique Ataraxie (thème traité par le CIS Docker Benchmark) : live-restore true ; les conteneurs continuent de tourner quand le démon redémarre ou est mis à jour.",
+    "extra": false,
+    "roles": [],
+    "refs": [],
+    "lvl": "standard"
+   },
+   {
+    "id": "HSF-L-DCK-004",
+    "cat": "DOCKER",
+    "sev": "Low",
+    "title": "Proxy réseau en espace utilisateur désactivé",
+    "desc": "Bonne pratique Ataraxie (thème traité par le CIS Docker Benchmark) : userland-proxy false ; la redirection des ports publiés passe par le noyau, sans processus docker-proxy.",
+    "extra": false,
+    "roles": [],
+    "refs": [],
+    "lvl": "standard"
+   },
+   {
+    "id": "HSF-L-DCK-005",
+    "cat": "DOCKER",
+    "sev": "Medium",
+    "title": "Espaces de noms utilisateur activés (userns-remap)",
+    "desc": "Bonne pratique Ataraxie (thème traité par le CIS Docker Benchmark et l'ANSSI) : root dans un conteneur correspond à un utilisateur sans privilège de l'hôte.",
+    "extra": false,
+    "roles": [],
+    "refs": [],
+    "lvl": "standard"
+   },
+   {
+    "id": "HSF-L-DCK-006",
+    "cat": "DOCKER",
+    "sev": "Critical",
+    "title": "API Docker non exposée sur le réseau sans TLS",
+    "desc": "Bonne pratique Ataraxie (thème traité par le CIS Docker Benchmark et l'ANSSI) : une API Docker sur TCP sans vérification TLS des clients donne la main sur l'hôte à quiconque la joint.",
+    "extra": false,
+    "roles": [],
+    "refs": [],
+    "lvl": "standard"
+   },
+   {
+    "id": "HSF-L-DCK-007",
+    "cat": "DOCKER",
+    "sev": "Medium",
+    "title": "Socket Docker réservé à root et au groupe docker",
+    "desc": "Bonne pratique Ataraxie (thème traité par le CIS Docker Benchmark) : /var/run/docker.sock appartient à root, sans droit pour les autres utilisateurs.",
+    "extra": false,
+    "roles": [],
+    "refs": [],
+    "lvl": "standard"
+   },
+   {
+    "id": "HSF-L-DCK-008",
+    "cat": "DOCKER",
+    "sev": "Low",
+    "title": "Groupe docker sans membre",
+    "desc": "Bonne pratique Ataraxie (thème traité par l'ANSSI) : appartenir au groupe docker revient à être root sur l'hôte ; l'administration passe par sudo.",
+    "extra": false,
+    "roles": [],
+    "refs": [],
+    "lvl": "standard"
+   },
+   {
+    "id": "HSF-L-DCK-009",
+    "cat": "DOCKER",
+    "sev": "High",
+    "title": "Aucun conteneur privilégié",
+    "desc": "Bonne pratique Ataraxie (thème traité par le CIS Docker Benchmark et l'ANSSI) : un conteneur --privileged a accès à tous les périphériques et peut prendre le contrôle de l'hôte.",
+    "extra": false,
+    "roles": [],
+    "refs": [],
+    "lvl": "standard"
+   },
+   {
+    "id": "HSF-L-DCK-010",
+    "cat": "DOCKER",
+    "sev": "High",
+    "title": "Socket Docker non monté dans un conteneur",
+    "desc": "Bonne pratique Ataraxie (thème traité par le CIS Docker Benchmark et l'ANSSI) : monter docker.sock dans un conteneur lui donne la main sur tout Docker, donc sur l'hôte.",
+    "extra": false,
+    "roles": [],
+    "refs": [],
+    "lvl": "standard"
+   },
+   {
+    "id": "HSF-L-DCK-011",
+    "cat": "DOCKER",
+    "sev": "Medium",
+    "title": "Aucun conteneur sur le réseau de l'hôte",
+    "desc": "Bonne pratique Ataraxie (thème traité par le CIS Docker Benchmark) : --network host retire l'isolation réseau du conteneur.",
+    "extra": false,
+    "roles": [],
+    "refs": [],
+    "lvl": "standard"
+   },
+   {
+    "id": "HSF-L-DCK-012",
+    "cat": "DOCKER",
+    "sev": "Low",
+    "title": "Conteneurs lancés avec un utilisateur non root",
+    "desc": "Bonne pratique Ataraxie (thème traité par le CIS Docker Benchmark et l'ANSSI) : un processus root dans un conteneur aggrave toute évasion.",
     "extra": false,
     "roles": [],
     "refs": [],

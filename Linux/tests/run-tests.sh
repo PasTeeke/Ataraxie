@@ -262,6 +262,19 @@ mkdir -p "$WORK/ww"; cp -r "$HERE/fixtures/gw-edge01" "$WORK/ww/"
 "$AUDIT" -s "$WORK/ww" -o "$WORK/ww-run" >/dev/null 2>&1
 expect "recherche coupée sans résultat : non évalué" "$(finding "$WORK/ww-run/results.json" gw-edge01 HSF-L-FS-005 Status)" NotEvaluated
 
+echo "== Docker (instantané dérivé)"
+DSNAP="$WORK/dsnap/deb-dock"; mkdir -p "$WORK/dsnap"; cp -r "$HERE/fixtures/deb12-db01" "$DSNAP"
+printf 'present\t1\ngroup_members\talice\nsock_mode\t660\nsock_uid\t0\nunit_exec\tExecStart=/usr/bin/dockerd -H fd:// -H tcp://0.0.0.0:2375\naccess\t1\nswarm\tinactive\n' > "$DSNAP/docker.tsv"
+printf '{ "log-driver": "json-file", "icc": false }' > "$DSNAP/docker_daemon.txt"
+printf '/web|false||bridge|/srv/www,\n/agent|true|root|host|/var/run/docker.sock,\n/app|false|1000:1000|bridge|\n' > "$DSNAP/docker_containers.tsv"
+(cd "$DSNAP" && sha256sum -- *.tsv *.txt > manifest.new && mv manifest.new manifest.sha256)
+"$AUDIT" -s "$WORK/dsnap" -o "$WORK/dock" --no-html >/dev/null 2>&1; DR="$WORK/dock/results.json"
+got=""; for r in 001 002 003 004 005 006 007 008 009 010 011 012; do got+="$(finding "$DR" deb12-db01 "HSF-L-DCK-$r" Status | cut -c1-3) "; done
+expect "Docker : verdict des 12 règles" "$got" "Com Non Non Non Non Non Com Non Non Non Non Non "
+expect "Docker : conteneurs root repérés (sans USER, ou root)" "$(finding "$DR" deb12-db01 HSF-L-DCK-012 Observed)" "Conteneurs concernés : web, agent"
+expect "Docker : API TCP sans TLS, Critical" "$(finding "$DR" deb12-db01 HSF-L-DCK-006 Points)" 40
+expect "sans Docker : non applicable" "$(finding "$R" deb12-db01 HSF-L-DCK-001 Status)" NotApplicable
+
 echo "== Durcissement (faux système, aucune modification réelle)"
 HARDEN="$ROOT/hsf-linux-harden.sh"
 HB="$WORK/hbin"; HROOT="$WORK/hroot"; HLOG="$WORK/hcalls.log"; mkdir -p "$HB" "$HROOT/etc/ssh" "$HROOT/etc/sysctl.d"; : > "$HLOG"
@@ -269,13 +282,14 @@ printf 'Include /etc/ssh/sshd_config.d/*.conf\n' > "$HROOT/etc/ssh/sshd_config"
 printf 'vm.swappiness = 10\n' > "$HROOT/etc/sysctl.d/99-ataraxie.conf"
 printf 'PASS_MAX_DAYS\t99999\nUID_MIN 1000\n' > "$HROOT/etc/login.defs"
 printf 'root ALL=(ALL) ALL\n@includedir /etc/sudoers.d\n' > "$HROOT/etc/sudoers"
-for c in sysctl systemctl sshd dnf apt-get zypper dpkg-query rpm usbguard visudo; do
+for c in sysctl systemctl sshd dnf apt-get zypper dpkg-query rpm usbguard visudo dockerd; do
     cat > "$HB/$c" <<EOS
 #!/bin/sh
 echo "$c \$*" >> "$HLOG"
 case "$c \$1" in
     "sysctl -n") echo 1 ;; "systemctl is-enabled") echo disabled ;; "systemctl is-active") echo inactive ;;
-    "sshd -t") exit \${FAKE_SSHD_RC:-0} ;; "visudo -cf") exit \${FAKE_VISUDO_RC:-0} ;; "dpkg-query -W"|"rpm -q") exit 1 ;;
+    "sshd -t") exit \${FAKE_SSHD_RC:-0} ;; "visudo -cf") exit \${FAKE_VISUDO_RC:-0} ;;
+    "dockerd --help") echo '  --validate' ;; "dockerd --validate") exit \${FAKE_DOCKERD_RC:-0} ;; "dpkg-query -W"|"rpm -q") exit 1 ;;
     "usbguard generate-policy") echo 'allow id 1d6b:0002' ;;
 esac
 exit 0
@@ -334,6 +348,15 @@ if [ "$(id -u)" = 0 ]; then
     FAKE_VISUDO_RC=1 hrun --level standard --apply --yes --snapshot "$HERE/fixtures/rhel9-web01" -o "$WORK/h-badsudo" > "$WORK/h-badsudo.out"
     check "sudo refusé par visudo : fichier retiré aussitôt" bash -c "[ ! -e '$HROOT/etc/sudoers.d/ataraxie' ] && grep -q 'refusées par visudo' '$WORK/h-badsudo.out'"
     PATH="$HB:$PATH" HSF_HARDEN_ROOT="$HROOT" "$HARDEN" --restore "$(ls -d "$WORK"/h-badsudo/harden-backup-* | head -n1)" --yes < /dev/null > /dev/null 2>&1
+    mkdir -p "$HROOT/etc/docker"; printf '{ "log-driver": "json-file", "icc": false }\n' > "$HROOT/etc/docker/daemon.json"
+    : > "$HLOG"; hrun --level standard --apply --yes --snapshot "$DSNAP" -o "$WORK/h-dock" > "$WORK/h-dock.out"
+    check "Docker : clés ajoutées à daemon.json, existant gardé" bash -c "jq -e '.\"live-restore\" == true and .\"no-new-privileges\" == true and .\"userland-proxy\" == false and .icc == false and .\"log-driver\" == \"json-file\"' '$HROOT/etc/docker/daemon.json' >/dev/null"
+    check "Docker : rechargé (live-restore) puis redémarré" bash -c "grep -n 'systemctl reload docker' '$HLOG' | head -1 | cut -d: -f1 > '$WORK/l1'; grep -n 'systemctl restart docker' '$HLOG' | head -1 | cut -d: -f1 > '$WORK/l2'; [ -s '$WORK/l1' ] && [ \$(cat '$WORK/l1') -lt \$(cat '$WORK/l2') ]"
+    PATH="$HB:$PATH" HSF_HARDEN_ROOT="$HROOT" "$HARDEN" --restore "$(ls -d "$WORK"/h-dock/harden-backup-* | head -n1)" --yes < /dev/null > /dev/null 2>&1
+    check "Docker : retour arrière, daemon.json d'origine" grep -qx '{ "log-driver": "json-file", "icc": false }' "$HROOT/etc/docker/daemon.json"
+    FAKE_DOCKERD_RC=1 hrun --level standard --apply --yes --snapshot "$DSNAP" -o "$WORK/h-dockbad" > /dev/null
+    check "Docker : configuration refusée, daemon.json d'origine remis" bash -c "grep -qx '{ \"log-driver\": \"json-file\", \"icc\": false }' '$HROOT/etc/docker/daemon.json' && grep -q 'Non appliquée' '$WORK'/h-dockbad/harden-report-*.html"
+    PATH="$HB:$PATH" HSF_HARDEN_ROOT="$HROOT" "$HARDEN" --restore "$(ls -d "$WORK"/h-dockbad/harden-backup-* | head -n1)" --yes < /dev/null > /dev/null 2>&1
     FAKE_SSHD_RC=1 hrun --level standard --apply --yes --snapshot "$HERE/fixtures/rhel9-web01" -o "$WORK/h-bad" > "$WORK/h-bad.out"
     check "SSH refusé par sshd -t : option retirée aussitôt" bash -c "[ ! -e '$HROOT/etc/ssh/sshd_config.d/00-ataraxie.conf' ] && grep -q 'refusée par sshd -t' '$WORK/h-bad.out'"
 else

@@ -7,7 +7,7 @@
 # sauvegardé avant d'être changé ; --restore remet l'état d'avant.
 #
 # Corrigé automatiquement : paramètres noyau (sysctl), options SSH (dont le délai d'inactivité), modules noyau,
-# services inutiles, login.defs, sudo, délai d'inactivité du shell, core dumps, Ctrl+Alt+Suppr et, au niveau
+# services inutiles, Docker (daemon.json), login.defs, sudo, délai d'inactivité du shell, core dumps, Ctrl+Alt+Suppr et, au niveau
 # Maximal, les logiciels de durcissement (fail2ban, mises à jour automatiques, USBGuard). Le reste figure au plan
 # comme correction manuelle.
 
@@ -31,6 +31,7 @@ SUDOERS_MAIN="$HR/etc/sudoers"
 TMOUT_F="$HR/etc/profile.d/ataraxie-tmout.sh"
 LIMITS_F="$HR/etc/security/limits.d/ataraxie.conf"
 JOURNALD_F="$HR/etc/systemd/journald.conf.d/ataraxie.conf"
+DOCKER_F="$HR/etc/docker/daemon.json"
 
 harden_usage() {
     cat <<'EOF'
@@ -138,6 +139,8 @@ harden_plan() {
             coredump) PLAN_A+=("coredump|core|0|$rid") ;;
             ctrlaltdel) PLAN_A+=("mask|ctrl-alt-del.target||$rid") ;;
             logs_persistent) PLAN_A+=("journald|Storage|persistent|$rid") ;;
+            docker_daemon)
+                if [[ $t == eq\|* ]]; then PLAN_A+=("docker|$arg|${t#eq|}|$rid"); else PLAN_M+=("$rid|Valeur attendue contradictoire entre référentiels"); fi ;;
             grub_perm)
                 for s in "${!PERM_MODE[@]}"; do
                     case "$s" in */grub.cfg|*/user.cfg) { [ "${PERM_UID[$s]}" != 0 ] || [ $((8#${PERM_MODE[$s]} & 8#077)) -ne 0 ]; } && PLAN_A+=("perm|$s|600|$rid") ;; esac
@@ -167,7 +170,7 @@ harden_print() {
             logindefs) say "  $rid  login.defs : $tgt $val" ;; sudo) say "  $rid  sudo : $val" ;;
             tmout) say "  $rid  shell : TMOUT=$val (déconnexion après inactivité)" ;; coredump) say "  $rid  core dumps interdits" ;;
             mask) say "  $rid  $tgt masqué" ;;
-            journald) say "  $rid  journald : Storage=persistent" ;; perm) say "  $rid  $tgt : root, droits $val" ;;
+            journald) say "  $rid  journald : Storage=persistent" ;; docker) say "  $rid  Docker : \"$tgt\": $val (daemon.json, Docker redémarré)" ;; perm) say "  $rid  $tgt : root, droits $val" ;;
         esac
     done
     [ ${#PLAN_M[@]} -gt 0 ] && say 'À corriger à la main (détail dans le plan) :'
@@ -209,6 +212,7 @@ harden_html() {
             coredump) chg='Core dumps interdits (<code>* hard core 0</code>)' ;;
             mask) chg="<code>$(html_esc "$tgt")</code> masqué" ;;
             journald) chg='Journaux conservés sur disque (journald <code>Storage=persistent</code>)' ;;
+            docker) chg="Docker : <code>\"$(html_esc "$tgt")\": $(html_esc "$val")</code> dans daemon.json" ;;
             perm) chg="<code>$(html_esc "$tgt")</code> : propriétaire root, droits $val" ;;
             install) case "$tgt" in fail2ban) chg='Installation de fail2ban (protection SSH)' ;; autoupdates) chg='Installation des mises à jour de sécurité automatiques' ;; usbguard) chg='Installation d’USBGuard' ;; *) chg="Installation : $(html_esc "$tgt")" ;; esac ;;
         esac
@@ -334,6 +338,7 @@ install_pkg() {
 
 harden_apply() {
     local a ai typ tgt val rid ok=0 ko=0 sshd_touched=0 sshd_include=1 sudo_touched=0 sudo_include=1
+    local -a DK_IDX=()
     grep -qiE '^[[:space:]]*Include[[:space:]]+.*sshd_config\.d' "$SSHD_MAIN" 2>/dev/null || sshd_include=0
     grep -qE '^[[:space:]]*[#@]includedir[[:space:]]+/etc/sudoers\.d' "$SUDOERS_MAIN" 2>/dev/null || sudo_include=0
     for ai in "${!PLAN_A[@]}"; do
@@ -362,6 +367,7 @@ harden_apply() {
                 printf 'TMOUT=%s\nreadonly TMOUT\nexport TMOUT\n' "$val" > "$TMOUT_F"; chmod 644 "$TMOUT_F" ;;
             coredump)
                 backup_file "$LIMITS_F"; set_kv_line "$LIMITS_F" '\*[[:space:]]+hard[[:space:]]+core' '* hard core 0' ;;
+            docker) DK_IDX+=("$ai"); continue ;;   # appliqué en une fois après la boucle (un seul redémarrage)
             journald)
                 backup_file "$JOURNALD_F"; mkdir -p "$(dirname "$JOURNALD_F")"
                 printf '[Journal]\nStorage=persistent\n' > "$JOURNALD_F"; chmod 644 "$JOURNALD_F"
@@ -417,6 +423,15 @@ harden_apply() {
             journal Error Harden.Error "$H_NAME" '' "Configuration SSH refusée par sshd -t : options SSH retirées" null
         fi
     fi
+    if [ ${#DK_IDX[@]} -gt 0 ]; then
+        local why=''
+        if harden_docker; then
+            for ai in "${DK_IDX[@]}"; do ACT_ST[$ai]=ok; ok=$((ok + 1)); IFS='|' read -r typ tgt val rid <<< "${PLAN_A[ai]}"; journal Audit Harden.Set "$H_NAME" "$rid" "$rid : Docker $tgt = $val" null; done
+        else
+            for ai in "${DK_IDX[@]}"; do ACT_ST[$ai]=ko; ko=$((ko + 1)); done
+            journal Error Harden.Error "$H_NAME" '' "Docker non durci : $why" null
+        fi
+    fi
     if [ "$sudo_touched" = 1 ] && ! visudo -cf "$SUDO_F" >/dev/null 2>&1; then
         # Un fichier sudoers refusé par visudo est retiré aussitôt : sudo reste utilisable.
         harden_restore_files_only "$SUDO_F"
@@ -424,6 +439,35 @@ harden_apply() {
         journal Error Harden.Error "$H_NAME" '' "Directives sudo refusées par visudo : retirées" null
     fi
     H_OK=$ok; H_KO=$ko
+}
+
+harden_docker() {
+    # Écrit les clés dans daemon.json (live-restore compris), recharge Docker pour que live-restore protège les
+    # conteneurs, puis redémarre. Docker qui ne repart pas : fichier d'origine remis et redémarrage. Renvoie 1
+    # en cas d'échec, la raison dans $why.
+    local ai typ tgt val rid kv='"live-restore": true' jq_expr='."live-restore" = true'
+    [ "${DK[swarm]:-}" = active ] && { why='nœud Swarm (live-restore incompatible) : à corriger à la main'; return 1; }
+    for ai in "${DK_IDX[@]}"; do
+        IFS='|' read -r typ tgt val rid <<< "${PLAN_A[ai]}"
+        [ "$tgt" = live-restore ] && continue
+        kv+=", \"$tgt\": $val"; jq_expr+=" | .\"$tgt\" = $val"
+    done
+    if [ -s "$DOCKER_F" ]; then
+        c_have jq || { why='daemon.json existe et jq est absent : fusion impossible sans risque'; return 1; }
+        jq "$jq_expr" "$DOCKER_F" > "$DOCKER_F.hsf" 2>/dev/null || { rm -f "$DOCKER_F.hsf"; why='daemon.json illisible (JSON invalide)'; return 1; }
+        backup_file "$DOCKER_F"; cat "$DOCKER_F.hsf" > "$DOCKER_F"; rm -f "$DOCKER_F.hsf"
+    else
+        backup_file "$DOCKER_F"; mkdir -p "$(dirname "$DOCKER_F")"; printf '{ %s }\n' "$kv" > "$DOCKER_F"; chmod 644 "$DOCKER_F"
+    fi
+    if c_have dockerd && dockerd --help 2>/dev/null | grep -q -- '--validate' && ! dockerd --validate --config-file "$DOCKER_F" >/dev/null 2>&1; then
+        harden_restore_files_only "$DOCKER_F"; why='configuration refusée par dockerd --validate'; return 1
+    fi
+    systemctl reload docker >/dev/null 2>&1
+    if ! systemctl restart docker >/dev/null 2>&1 || ! systemctl is-active --quiet docker; then
+        harden_restore_files_only "$DOCKER_F"; systemctl restart docker >/dev/null 2>&1
+        why="Docker n'a pas redémarré : daemon.json d'origine remis"; return 1
+    fi
+    return 0
 }
 
 harden_restore_files_only() {
@@ -436,14 +480,14 @@ harden_restore_files_only() {
 
 harden_restore() {
     # Rejoue la sauvegarde à l'envers : fichiers, valeurs sysctl, services, paquets.
-    local dir=$1 typ a b c sshd_touched=0 journald_touched=0 n=0
+    local dir=$1 typ a b c sshd_touched=0 journald_touched=0 docker_touched=0 n=0
     [ -r "$dir/manifest.tsv" ] || die HSF.HARD.010 "Sauvegarde introuvable : $dir/manifest.tsv"
     local mhost; IFS=$'\t' read -r typ mhost H_FAMILY < "$dir/manifest.tsv"
     [ "$typ" = meta ] || die HSF.HARD.010 "Sauvegarde illisible : $dir/manifest.tsv"
     [ -z "$HR" ] && [ "$mhost" != "$(hostname)" ] && die HSF.HARD.002 "Sauvegarde de $mhost, machine actuelle $(hostname) : restauration refusée."
     while IFS=$'\t' read -r typ a b c; do
         case "$typ" in
-            file) if [ -n "$b" ]; then cp -p "$b" "$a"; else rm -f "$a"; fi; [ "$a" = "$SSHD_F" ] && sshd_touched=1; [ "$a" = "$JOURNALD_F" ] && journald_touched=1 ;;
+            file) if [ -n "$b" ]; then cp -p "$b" "$a"; else rm -f "$a"; fi; [ "$a" = "$SSHD_F" ] && sshd_touched=1; [ "$a" = "$JOURNALD_F" ] && journald_touched=1; [ "$a" = "$DOCKER_F" ] && docker_touched=1 ;;
             sysctl) [ -n "$b" ] && sysctl -w "$a=$b" >/dev/null 2>&1 ;;
             svc)
                 if [ "$b" = enabled ]; then systemctl enable "$a" >/dev/null 2>&1; else systemctl disable "$a" >/dev/null 2>&1; fi
@@ -456,6 +500,7 @@ harden_restore() {
         n=$((n + 1))
     done < <(tac "$dir/manifest.tsv")
     [ "$journald_touched" = 1 ] && systemctl restart systemd-journald >/dev/null 2>&1
+    [ "$docker_touched" = 1 ] && { systemctl reload docker >/dev/null 2>&1; systemctl restart docker >/dev/null 2>&1; }
     [ "$sshd_touched" = 1 ] && { systemctl reload ssh >/dev/null 2>&1 || systemctl reload sshd >/dev/null 2>&1; }
     say "$n élément(s) restauré(s) depuis $dir. Relancez l'audit pour vérifier."
 }

@@ -401,6 +401,32 @@ hsf_collect() {
     done
     printf '%s\n' "$( (update-crypto-policies --show 2>/dev/null || true) | head -n1 | c_clean)" > "$C_DIR/crypto.txt"
 
+    # --- Docker (lecture seule) : démon, socket, groupe ; conteneurs seulement si le socket est accessible.
+    if c_have docker || [ -d /etc/docker ] || [ -S /var/run/docker.sock ]; then
+        local dk_t=''; c_have timeout && dk_t='timeout 20'
+        {
+            printf 'present\t1\n'
+            printf 'group_members\t%s\n' "$(getent group docker 2>/dev/null | cut -d: -f4 | c_clean)"
+            if [ -S /var/run/docker.sock ]; then
+                printf 'sock_mode\t%s\nsock_uid\t%s\n' "$(stat -Lc %a /var/run/docker.sock 2>/dev/null)" "$(stat -Lc %u /var/run/docker.sock 2>/dev/null)"
+            fi
+            c_have systemctl && printf 'unit_exec\t%s\n' "$(systemctl cat docker.service 2>/dev/null | grep -E '^ExecStart=.' | tail -n1 | c_clean)"
+            if c_have docker && $dk_t docker info >/dev/null 2>&1; then
+                printf 'access\t1\nswarm\t%s\n' "$($dk_t docker info --format '{{.Swarm.LocalNodeState}}' 2>/dev/null | c_clean)"
+            else
+                printf 'access\t0\n'
+            fi
+        } > "$C_DIR/docker.tsv"
+        # daemon.json ne contient pas de secret (les identifiants des registres sont dans ~/.docker) : copié sur une ligne.
+        [ -r /etc/docker/daemon.json ] && tr -d '\n\r\t' < /etc/docker/daemon.json > "$C_DIR/docker_daemon.txt"
+        if grep -q '^access	1' "$C_DIR/docker.tsv"; then
+            # nom|privilégié|utilisateur|réseau|sources montées
+            $dk_t docker ps -q 2>/dev/null | while read -r id; do
+                $dk_t docker inspect --format '{{.Name}}|{{.HostConfig.Privileged}}|{{.Config.User}}|{{.HostConfig.NetworkMode}}|{{range .Mounts}}{{.Source}},{{end}}' "$id" 2>/dev/null
+            done > "$C_DIR/docker_containers.tsv"
+        fi
+    fi
+
     # --- Manifeste : empreinte de chaque fichier de l'instantané
     ( cd "$C_DIR" && sha256sum -- *.tsv *.txt 2>/dev/null > manifest.sha256 )
     return 0
@@ -750,7 +776,7 @@ selection_save() {
 # =============================================================================================
 # Chargement d'un instantané
 # =============================================================================================
-declare -A F S SSHD LD PKG SVCE SVCA MODL MODD FW TIM LOGS MAC GRUB UPD PERM_MODE PERM_UID ERR
+declare -A F S SSHD LD PKG SVCE SVCA MODL MODD FW TIM LOGS MAC GRUB UPD PERM_MODE PERM_UID ERR DK
 load_kv() {
     # load_kv fichier nom_tableau : clé<TAB>valeur
     local file=$1 k v
@@ -766,6 +792,7 @@ snapshot_load() {
     load_kv "$SNAP/logindefs.tsv" LD; load_kv "$SNAP/packages.tsv" PKG; load_kv "$SNAP/firewall.tsv" FW
     load_kv "$SNAP/time.tsv" TIM; load_kv "$SNAP/logs.tsv" LOGS; load_kv "$SNAP/mac.tsv" MAC
     load_kv "$SNAP/grub.tsv" GRUB; load_kv "$SNAP/updates.tsv" UPD; load_kv "$SNAP/errors.tsv" ERR
+    load_kv "$SNAP/docker.tsv" DK
     SVCE=(); SVCA=(); MODL=(); MODD=(); PERM_MODE=(); PERM_UID=()
     local a b c d
     if [ -r "$SNAP/services.tsv" ]; then while IFS=$'\t' read -r a b c; do [ -n "$a" ] && { SVCE[$a]=$b; SVCA[$a]=$c; }; done < "$SNAP/services.tsv"; fi
@@ -802,6 +829,8 @@ snapshot_load() {
 # Observations : chaque contrôle positionne O_STATE (ok, ne, na), O_VALUE, O_TEXT, O_ORIGIN, O_CAUSE
 # et éventuellement O_VALUES (plusieurs valeurs qui doivent toutes satisfaire l'attendu).
 # =============================================================================================
+# Valeur d'une clé de premier niveau de daemon.json (true, false, nombre ou "texte"), vide si absente.
+dk_json() { printf '%s' "$1" | sed -nE "s/.*\"$2\"[[:space:]]*:[[:space:]]*(true|false|-?[0-9]+|\"[^\"]*\").*/\1/p" | head -n1; }
 obs_reset() { O_STATE=ok; O_VALUE=''; O_TEXT=''; O_ORIGIN=''; O_CAUSE=''; O_VALUES=(); }
 ne() { O_STATE=ne; O_CAUSE=$1; }
 na() { O_STATE=na; O_CAUSE=$1; }
@@ -1100,6 +1129,50 @@ observe() {
                 { [ "${SVCA[$s2]:-}" = active ] || [ "${SVCE[$s2]:-}" = enabled ]; } && act+="${act:+, }$s2 (${SVCE[$s2]}/${SVCA[$s2]})"
             done
             O_VALUE=$( [ -z "$act" ] && echo 0 || echo "$act" | tr ',' '\n' | wc -l); O_TEXT="Actifs ou activés : ${act:-aucun}"; O_ORIGIN='systemctl' ;;
+        docker_daemon|docker_userns|docker_tcp|docker_sock|docker_group|docker_ctr)
+            [ "${DK[present]:-0}" = 1 ] || { na "Docker absent de la machine"; return; }
+            local dj='' exec=${DK[unit_exec]:-}
+            [ -r "$SNAP/docker_daemon.txt" ] && dj=$(cat "$SNAP/docker_daemon.txt")
+            case "$t" in
+                docker_daemon)
+                    v=$(dk_json "$dj" "${w[1]}"); O_ORIGIN='/etc/docker/daemon.json'
+                    if [ -z "$v" ]; then case "${w[1]}" in icc|userland-proxy) v=true ;; *) v=false ;; esac; O_ORIGIN='défaut de Docker (non défini)'; fi
+                    O_VALUE=$v; O_TEXT="${w[1]} = $v" ;;
+                docker_userns)
+                    v=$(dk_json "$dj" userns-remap); v=${v//\"/}
+                    O_VALUE=0; [ -n "$v" ] && O_VALUE=1; O_TEXT="userns-remap = ${v:-non défini}"; O_ORIGIN='/etc/docker/daemon.json' ;;
+                docker_tcp)
+                    local tcp=0 tls=0
+                    { [[ $dj =~ \"hosts\"[^]]*tcp:// ]] || [[ $exec =~ (-H|--host)[=[:space:]]*tcp:// ]]; } && tcp=1
+                    { [ "$(dk_json "$dj" tlsverify)" = true ] || [[ $exec == *--tlsverify* ]]; } && tls=1
+                    O_VALUE=0; [ "$tcp" = 1 ] && [ "$tls" = 0 ] && O_VALUE=1
+                    O_TEXT="API sur TCP : $( [ "$tcp" = 1 ] && echo oui || echo non) ; vérification TLS des clients : $( [ "$tls" = 1 ] && echo oui || echo non)"; O_ORIGIN='daemon.json, unité docker.service' ;;
+                docker_sock)
+                    [ -n "${DK[sock_mode]:-}" ] || { na "Socket /var/run/docker.sock absent"; return; }
+                    O_VALUE=0; { [ "${DK[sock_uid]}" != 0 ] || [ $((8#${DK[sock_mode]} & 8#007)) -ne 0 ]; } && O_VALUE=1
+                    O_TEXT="/var/run/docker.sock : propriétaire $([ "${DK[sock_uid]}" = 0 ] && echo root || echo "UID ${DK[sock_uid]}"), droits ${DK[sock_mode]}"; O_ORIGIN='stat' ;;
+                docker_group)
+                    v=${DK[group_members]:-}
+                    O_VALUE=0; [ -n "$v" ] && O_VALUE=$(printf '%s\n' "${v//,/$'\n'}" | grep -c .)
+                    O_TEXT="Membres du groupe docker : ${v:-aucun}"; O_ORIGIN='/etc/group' ;;
+                docker_ctr)
+                    if [ "${DK[access]:-0}" != 1 ]; then
+                        if [ "$H_ROOT" = 1 ]; then ne "Conteneurs non lisibles : démon Docker injoignable (arrêté ?)"; else ne "Conteneurs non lisibles : accès au socket Docker requis (root ou groupe docker)"; fi
+                        return
+                    fi
+                    local name pr usr net mnt bad=''
+                    while IFS='|' read -r name pr usr net mnt; do
+                        [ -n "$name" ] || continue
+                        case "${w[1]}" in
+                            privileged) [ "$pr" = true ] ;;
+                            hostnet) [ "$net" = host ] ;;
+                            sock) [[ ,$mnt == *,/var/run/docker.sock,* || ,$mnt == *,/run/docker.sock,* ]] ;;
+                            root) [[ -z $usr || $usr == root || $usr == 0 || $usr == root:* || $usr == 0:* ]] ;;
+                        esac && bad+="${bad:+, }${name#/}"
+                    done < "$SNAP/docker_containers.tsv"
+                    O_VALUE=0; [ -n "$bad" ] && O_VALUE=$(printf '%s\n' "${bad//, /$'\n'}" | grep -c .)
+                    O_TEXT="Conteneurs concernés : ${bad:-aucun}"; O_ORIGIN='docker inspect' ;;
+            esac ;;
         updates_pending)
             v=${UPD[pending_security]:-}
             [ -z "${UPD[method]:-}" ] && { ne "Gestionnaire de paquets non reconnu"; return; }

@@ -118,6 +118,7 @@ Choisir les familles de contrôles :
 | DEF | MAC | Antivirus et règles de protection (Windows), SELinux et AppArmor (Linux) |
 | | KRN, FS, BOOT | Noyau, systèmes de fichiers, démarrage |
 | SYS | SVC, UPD, INT, CRY | Système à jour et supporté, services, intégrité, chiffrement |
+| | DOCKER | Docker, s'il est installé : réglages du démon, API réseau, socket, groupe docker, conteneurs en cours (privilégiés, en root, réseau de l'hôte, socket monté) |
 
 ```powershell
 .\Windows\Invoke-HSFWindowsAudit.ps1 -Category LAPS,ADMIN,SMB
@@ -326,11 +327,16 @@ Ce qui est corrigé automatiquement :
 - la déconnexion après inactivité, du shell (`TMOUT`) et des sessions SSH ;
 - les core dumps interdits et la combinaison Ctrl+Alt+Suppr désactivée ;
 - les journaux conservés sur disque (journald) et la configuration de GRUB réservée à root ;
+- Docker, s'il est installé : `/etc/docker/daemon.json` reçoit `icc`, `no-new-privileges`, `userland-proxy` et
+  `live-restore` (les clés existantes sont gardées ; `jq` est nécessaire si le fichier existe déjà). Docker est
+  d'abord rechargé pour activer `live-restore`, qui garde les conteneurs en marche, puis redémarré. S'il ne
+  repart pas, le fichier d'origine est remis aussitôt. Un nœud Swarm n'est pas modifié ;
 - au niveau Maximal, l'installation de fail2ban (protection SSH activée), des mises à jour de sécurité
   automatiques (unattended-upgrades ou dnf-automatic) et d'USBGuard, avec la liste des périphériques
   branchés au moment du durcissement.
 
-Le reste (PAM, règles sudo existantes, partitions et options de montage, mot de passe GRUB, auditd, algorithmes SSH,
+Les conteneurs eux-mêmes (privilégiés, en root, socket monté…) ne sont jamais modifiés : il faut les recréer,
+ce qui figure dans la liste à cocher. Le reste (PAM, règles sudo existantes, partitions et options de montage, mot de passe GRUB, auditd, algorithmes SSH,
 comptes…) figure au plan comme correction manuelle. Comme sous Windows, le rapport `harden-report-*.html` reprend les corrections et la liste à cocher
 des corrections manuelles. Sur Red Hat et dérivées, fail2ban et USBGuard viennent souvent du dépôt EPEL, à activer avant.
 

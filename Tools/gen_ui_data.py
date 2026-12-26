@@ -26,6 +26,7 @@ PLAIN = {
         'UPD': 'Mises à jour et sources de logiciels',
         'INT': 'Intégrité des fichiers système',
         'CRY': 'Chiffrement',
+        'DOCKER': 'Conteneurs Docker',
     },
     'windows': {
         'LAPS': "Mot de passe de l'administrateur local",

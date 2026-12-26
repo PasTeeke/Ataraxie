@@ -8,8 +8,13 @@
 - Durcissement Linux : nouvelles corrections automatiques, avec sauvegarde et retour arrière :
   `/etc/login.defs` (PASS_MAX_DAYS, ENCRYPT_METHOD, UMASK), sudo (`use_pty`, journal, délai de
   réauthentification, vérifié par `visudo`), déconnexion après inactivité du shell et de SSH, core dumps
-  interdits, Ctrl+Alt+Suppr masqué, journaux persistants (journald), droits de `grub.cfg`. Quand plusieurs référentiels fixent une plage ou une liste, la valeur posée
-  est la moins gênante qui les satisfait tous.
+  interdits, Ctrl+Alt+Suppr masqué, journaux persistants (journald), droits de `grub.cfg`. Quand plusieurs
+  référentiels fixent une plage ou une liste, la valeur posée est la moins gênante qui les satisfait tous.
+- Docker (Linux) : nouvelle famille DOCKER, 12 règles « cible Ataraxie » (thèmes du CIS Docker Benchmark et du
+  guide de l'ANSSI, sans numéro) : réglages du démon, userns-remap, API sur TCP sans TLS (Critical), socket,
+  groupe docker, conteneurs privilégiés, en root, sur le réseau de l'hôte ou avec le socket monté. La collecte
+  reste en lecture seule ; sans Docker, les règles sont non applicables. Le durcissement règle `daemon.json`
+  (live-restore activé par rechargement avant le redémarrage, retour arrière si Docker ne repart pas).
 
 ## 1.1.0 (2026-12-25)
 
