@@ -30,6 +30,7 @@ SUDO_F="$HR/etc/sudoers.d/ataraxie"   # sans point : sudo ignore les noms qui en
 SUDOERS_MAIN="$HR/etc/sudoers"
 TMOUT_F="$HR/etc/profile.d/ataraxie-tmout.sh"
 LIMITS_F="$HR/etc/security/limits.d/ataraxie.conf"
+JOURNALD_F="$HR/etc/systemd/journald.conf.d/ataraxie.conf"
 
 harden_usage() {
     cat <<'EOF'
@@ -136,6 +137,11 @@ harden_plan() {
                 if [[ $t == eq\|* ]]; then PLAN_A+=("tmout|TMOUT|${t#eq|}|$rid"); else PLAN_M+=("$rid|Valeur attendue contradictoire entre référentiels"); fi ;;
             coredump) PLAN_A+=("coredump|core|0|$rid") ;;
             ctrlaltdel) PLAN_A+=("mask|ctrl-alt-del.target||$rid") ;;
+            logs_persistent) PLAN_A+=("journald|Storage|persistent|$rid") ;;
+            grub_perm)
+                for s in "${!PERM_MODE[@]}"; do
+                    case "$s" in */grub.cfg|*/user.cfg) { [ "${PERM_UID[$s]}" != 0 ] || [ $((8#${PERM_MODE[$s]} & 8#077)) -ne 0 ]; } && PLAN_A+=("perm|$s|600|$rid") ;; esac
+                done ;;
             modules)
                 for s in ${arg//,/ }; do PLAN_A+=("module|$s||$rid"); done ;;
             svcs_active)
@@ -161,6 +167,7 @@ harden_print() {
             logindefs) say "  $rid  login.defs : $tgt $val" ;; sudo) say "  $rid  sudo : $val" ;;
             tmout) say "  $rid  shell : TMOUT=$val (déconnexion après inactivité)" ;; coredump) say "  $rid  core dumps interdits" ;;
             mask) say "  $rid  $tgt masqué" ;;
+            journald) say "  $rid  journald : Storage=persistent" ;; perm) say "  $rid  $tgt : root, droits $val" ;;
         esac
     done
     [ ${#PLAN_M[@]} -gt 0 ] && say 'À corriger à la main (détail dans le plan) :'
@@ -201,6 +208,8 @@ harden_html() {
             tmout) chg="Déconnexion du shell après $(html_esc "$val") s d'inactivité" ;;
             coredump) chg='Core dumps interdits (<code>* hard core 0</code>)' ;;
             mask) chg="<code>$(html_esc "$tgt")</code> masqué" ;;
+            journald) chg='Journaux conservés sur disque (journald <code>Storage=persistent</code>)' ;;
+            perm) chg="<code>$(html_esc "$tgt")</code> : propriétaire root, droits $val" ;;
             install) case "$tgt" in fail2ban) chg='Installation de fail2ban (protection SSH)' ;; autoupdates) chg='Installation des mises à jour de sécurité automatiques' ;; usbguard) chg='Installation d’USBGuard' ;; *) chg="Installation : $(html_esc "$tgt")" ;; esac ;;
         esac
         case "$mode:${ACT_ST[$i]:-}" in apercu:*) st='Prévue'; cls=plan ;; *:ok) st='Appliquée'; cls=ok; n_ok=$((n_ok + 1)) ;; *) st='Non appliquée'; cls=ko; n_ko=$((n_ko + 1)) ;; esac
@@ -353,6 +362,15 @@ harden_apply() {
                 printf 'TMOUT=%s\nreadonly TMOUT\nexport TMOUT\n' "$val" > "$TMOUT_F"; chmod 644 "$TMOUT_F" ;;
             coredump)
                 backup_file "$LIMITS_F"; set_kv_line "$LIMITS_F" '\*[[:space:]]+hard[[:space:]]+core' '* hard core 0' ;;
+            journald)
+                backup_file "$JOURNALD_F"; mkdir -p "$(dirname "$JOURNALD_F")"
+                printf '[Journal]\nStorage=persistent\n' > "$JOURNALD_F"; chmod 644 "$JOURNALD_F"
+                systemctl restart systemd-journald >/dev/null 2>&1 || res=1 ;;
+            perm)
+                if [ -e "$HR$tgt" ]; then
+                    printf 'perm\t%s\t%s\t%s\n' "$HR$tgt" "$(stat -c %a "$HR$tgt")" "$(stat -c %u:%g "$HR$tgt")" >> "$B/manifest.tsv"
+                    { chown root:root "$HR$tgt" 2>/dev/null || [ -n "$HR" ]; } && chmod "$val" "$HR$tgt" || res=1
+                else res=1; fi ;;
             mask)
                 printf 'mask\t%s\t%s\n' "$tgt" "$(systemctl is-enabled "$tgt" 2>/dev/null | head -n1)" >> "$B/manifest.tsv"
                 systemctl mask "$tgt" >/dev/null 2>&1 || res=1 ;;
@@ -418,24 +436,26 @@ harden_restore_files_only() {
 
 harden_restore() {
     # Rejoue la sauvegarde à l'envers : fichiers, valeurs sysctl, services, paquets.
-    local dir=$1 typ a b c sshd_touched=0 n=0
+    local dir=$1 typ a b c sshd_touched=0 journald_touched=0 n=0
     [ -r "$dir/manifest.tsv" ] || die HSF.HARD.010 "Sauvegarde introuvable : $dir/manifest.tsv"
     local mhost; IFS=$'\t' read -r typ mhost H_FAMILY < "$dir/manifest.tsv"
     [ "$typ" = meta ] || die HSF.HARD.010 "Sauvegarde illisible : $dir/manifest.tsv"
     [ -z "$HR" ] && [ "$mhost" != "$(hostname)" ] && die HSF.HARD.002 "Sauvegarde de $mhost, machine actuelle $(hostname) : restauration refusée."
     while IFS=$'\t' read -r typ a b c; do
         case "$typ" in
-            file) if [ -n "$b" ]; then cp -p "$b" "$a"; else rm -f "$a"; fi; [ "$a" = "$SSHD_F" ] && sshd_touched=1 ;;
+            file) if [ -n "$b" ]; then cp -p "$b" "$a"; else rm -f "$a"; fi; [ "$a" = "$SSHD_F" ] && sshd_touched=1; [ "$a" = "$JOURNALD_F" ] && journald_touched=1 ;;
             sysctl) [ -n "$b" ] && sysctl -w "$a=$b" >/dev/null 2>&1 ;;
             svc)
                 if [ "$b" = enabled ]; then systemctl enable "$a" >/dev/null 2>&1; else systemctl disable "$a" >/dev/null 2>&1; fi
                 if [ "$c" = active ]; then systemctl start "$a" >/dev/null 2>&1; else systemctl stop "$a" >/dev/null 2>&1; fi ;;
             pkg) [ "$b" = 0 ] && pkg_remove "$a" ;;
             mask) [ "$b" != masked ] && systemctl unmask "$a" >/dev/null 2>&1 ;;
+            perm) chmod "$b" "$a"; chown "$c" "$a" 2>/dev/null ;;
             *) continue ;;
         esac
         n=$((n + 1))
     done < <(tac "$dir/manifest.tsv")
+    [ "$journald_touched" = 1 ] && systemctl restart systemd-journald >/dev/null 2>&1
     [ "$sshd_touched" = 1 ] && { systemctl reload ssh >/dev/null 2>&1 || systemctl reload sshd >/dev/null 2>&1; }
     say "$n élément(s) restauré(s) depuis $dir. Relancez l'audit pour vérifier."
 }

@@ -8,7 +8,7 @@
 - Durcissement Linux : nouvelles corrections automatiques, avec sauvegarde et retour arrière :
   `/etc/login.defs` (PASS_MAX_DAYS, ENCRYPT_METHOD, UMASK), sudo (`use_pty`, journal, délai de
   réauthentification, vérifié par `visudo`), déconnexion après inactivité du shell et de SSH, core dumps
-  interdits, Ctrl+Alt+Suppr masqué. Quand plusieurs référentiels fixent une plage ou une liste, la valeur posée
+  interdits, Ctrl+Alt+Suppr masqué, journaux persistants (journald), droits de `grub.cfg`. Quand plusieurs référentiels fixent une plage ou une liste, la valeur posée
   est la moins gênante qui les satisfait tous.
 
 ## 1.1.0 (2026-12-25)

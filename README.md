@@ -325,11 +325,12 @@ Ce qui est corrigé automatiquement :
   le fichier est vérifié par `visudo` et retiré aussitôt s'il est refusé ;
 - la déconnexion après inactivité, du shell (`TMOUT`) et des sessions SSH ;
 - les core dumps interdits et la combinaison Ctrl+Alt+Suppr désactivée ;
+- les journaux conservés sur disque (journald) et la configuration de GRUB réservée à root ;
 - au niveau Maximal, l'installation de fail2ban (protection SSH activée), des mises à jour de sécurité
   automatiques (unattended-upgrades ou dnf-automatic) et d'USBGuard, avec la liste des périphériques
   branchés au moment du durcissement.
 
-Le reste (PAM, règles sudo existantes, partitions et options de montage, démarrage, auditd, algorithmes SSH,
+Le reste (PAM, règles sudo existantes, partitions et options de montage, mot de passe GRUB, auditd, algorithmes SSH,
 comptes…) figure au plan comme correction manuelle. Comme sous Windows, le rapport `harden-report-*.html` reprend les corrections et la liste à cocher
 des corrections manuelles. Sur Red Hat et dérivées, fail2ban et USBGuard viennent souvent du dépôt EPEL, à activer avant.
 

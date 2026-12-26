@@ -313,12 +313,21 @@ if [ "$(id -u)" = 0 ]; then
     check "rapport : corrections appliquées et retour arrière" bash -c "grep -q 'Appliquée' '$RPT' && grep -q -- '--restore' '$RPT'"
     check "rapport : liste à cocher des corrections manuelles" grep -q 'class="todo"' "$RPT"
     check "rapport : texte échappé (&lt;compte&gt;, Bash 5.2)" bash -c "grep -q 'passwd -l &lt;' '$RPT' && ! grep -q '&lt;lt;' '$RPT'"
+    mkdir -p "$HROOT/boot/grub"; : > "$HROOT/boot/grub/grub.cfg"; chmod 444 "$HROOT/boot/grub/grub.cfg"
     : > "$HLOG"; hrun --level standard --apply --yes --snapshot "$HERE/fixtures/deb12-db01" -o "$WORK/h-deb" > "$WORK/h-deb.out"
+    check "grub.cfg : droits 600" bash -c "[ \"\$(stat -c %a '$HROOT/boot/grub/grub.cfg')\" = 600 ]"
     check "login.defs : valeur remplacée, le reste gardé" bash -c "grep -qx 'PASS_MAX_DAYS 365' '$HROOT/etc/login.defs' && grep -qx 'UMASK 027' '$HROOT/etc/login.defs' && grep -q 'UID_MIN 1000' '$HROOT/etc/login.defs' && ! grep -q 99999 '$HROOT/etc/login.defs'"
     check "délai d'inactivité : shell et SSH" bash -c "grep -qx 'TMOUT=600' '$HROOT/etc/profile.d/ataraxie-tmout.sh' && grep -qx 'clientaliveinterval 900' '$HROOT/etc/ssh/sshd_config.d/00-ataraxie.conf' && grep -qx 'clientalivecountmax 1' '$HROOT/etc/ssh/sshd_config.d/00-ataraxie.conf'"
     check "core dumps interdits, Ctrl+Alt+Suppr masqué" bash -c "grep -qx '\* hard core 0' '$HROOT/etc/security/limits.d/ataraxie.conf' && grep -q 'systemctl mask ctrl-alt-del.target' '$HLOG'"
     : > "$HLOG"; PATH="$HB:$PATH" HSF_HARDEN_ROOT="$HROOT" "$HARDEN" --restore "$(ls -d "$WORK"/h-deb/harden-backup-* | head -n1)" --yes < /dev/null > /dev/null 2>&1
-    check "restauration : login.defs d'origine, fichiers ajoutés retirés, démasqué" bash -c "[ \"\$(cat '$HROOT/etc/login.defs')\" = \"\$(printf 'PASS_MAX_DAYS\t99999\nUID_MIN 1000')\" ] && [ ! -e '$HROOT/etc/profile.d/ataraxie-tmout.sh' ] && [ ! -e '$HROOT/etc/security/limits.d/ataraxie.conf' ] && grep -q 'systemctl unmask ctrl-alt-del.target' '$HLOG'"
+    check "restauration : login.defs d'origine, fichiers ajoutés retirés, démasqué" bash -c "[ \"\$(cat '$HROOT/etc/login.defs')\" = \"\$(printf 'PASS_MAX_DAYS\t99999\nUID_MIN 1000')\" ] && [ ! -e '$HROOT/etc/profile.d/ataraxie-tmout.sh' ] && [ ! -e '$HROOT/etc/security/limits.d/ataraxie.conf' ] && grep -q 'systemctl unmask ctrl-alt-del.target' '$HLOG' && [ \"\$(stat -c %a '$HROOT/boot/grub/grub.cfg')\" = 444 ]"
+    # Instantané dérivé (journald volatil, sans rsyslog), manifeste recalculé : journaux rendus persistants.
+    cp -r "$HERE/fixtures/deb12-db01" "$WORK/deb-vol"; printf 'journald_storage\tvolatile\nvar_log_journal\t0\nremote_forward\t0\n' > "$WORK/deb-vol/logs.tsv"; sed -i '/^rsyslog\t/d' "$WORK/deb-vol/services.tsv"
+    (cd "$WORK/deb-vol" && sha256sum $(awk '{print $2}' manifest.sha256) > manifest.new && mv manifest.new manifest.sha256)
+    : > "$HLOG"; hrun --level standard --apply --yes --snapshot "$WORK/deb-vol" -o "$WORK/h-vol" > /dev/null
+    check "journaux persistants : journald Storage=persistent, service relancé" bash -c "grep -qx 'Storage=persistent' '$HROOT/etc/systemd/journald.conf.d/ataraxie.conf' && grep -q 'systemctl restart systemd-journald' '$HLOG'"
+    PATH="$HB:$PATH" HSF_HARDEN_ROOT="$HROOT" "$HARDEN" --restore "$(ls -d "$WORK"/h-vol/harden-backup-* | head -n1)" --yes < /dev/null > /dev/null 2>&1
+    check "journaux persistants : retour arrière" test ! -e "$HROOT/etc/systemd/journald.conf.d/ataraxie.conf"
     hrun --level standard --apply --yes --snapshot "$HERE/fixtures/rhel9-web01" -o "$WORK/h-sudo" > /dev/null
     check "sudo : directives dans sudoers.d, droits 440" bash -c "grep -qx 'Defaults logfile=\"/var/log/sudo.log\"' '$HROOT/etc/sudoers.d/ataraxie' && [ \"\$(stat -c %a '$HROOT/etc/sudoers.d/ataraxie')\" = 440 ]"
     PATH="$HB:$PATH" HSF_HARDEN_ROOT="$HROOT" "$HARDEN" --restore "$(ls -d "$WORK"/h-sudo/harden-backup-* | head -n1)" --yes < /dev/null > /dev/null 2>&1
