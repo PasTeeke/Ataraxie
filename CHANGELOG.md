@@ -1,6 +1,10 @@
 # Historique des versions
 
-## En cours
+## 1.2.0 (2026-12-26)
+
+Plus de corrections automatiques sous Windows et Linux, et Docker.
+
+### Nouveautés
 
 - Durcissement Windows : les droits utilisateur sont corrigés automatiquement (secedit), avec sauvegarde et
   retour arrière. Un droit qui doit contenir des comptes les reçoit sans perdre les autres ; un droit
@@ -20,6 +24,14 @@
   groupe docker, conteneurs privilégiés, en root, sur le réseau de l'hôte ou avec le socket monté. La collecte
   reste en lecture seule ; sans Docker, les règles sont non applicables. Le durcissement règle `daemon.json`
   (live-restore activé par rechargement avant le redémarrage, retour arrière si Docker ne repart pas).
+
+### Limites connues
+
+- Le durcissement n'a été testé que sur des systèmes simulés : essayez-le d'abord sur une machine de test.
+- Restent manuels : administrateurs locaux, LAPS, BitLocker, VBS et Credential Guard, PowerShell 2.0 sous
+  Windows ; PAM, montages, auditd, mot de passe GRUB, algorithmes SSH sous Linux ; conteneurs Docker (à
+  recréer). Ils figurent dans la liste à cocher du rapport.
+- Les règles Docker ne citent pas encore les numéros du CIS Docker Benchmark ni du guide de l'ANSSI.
 
 ## 1.1.0 (2026-12-25)
 
@@ -63,7 +75,7 @@ L'audit vérifie tout ; le durcissement corrige, au niveau choisi, avec retour a
 ### Limites connues
 
 - Le durcissement n'a été testé que sur des systèmes simulés : à essayer d'abord sur une machine de test.
-- Restent manuels : droits utilisateur (corrigés depuis, voir « En cours »), LAPS, administrateurs locaux, BitLocker, pare-feu sous Windows ;
+- Restent manuels : droits utilisateur (corrigés en 1.2.0), LAPS, administrateurs locaux, BitLocker, pare-feu sous Windows ;
   PAM, sudo, `login.defs`, montages, auditd, GRUB sous Linux. Ils figurent dans la liste à cocher du
   rapport.
 - Sysmon est installé avec sa configuration par défaut ; les PC Windows ARM ne sont pas pris en charge.

@@ -24,7 +24,7 @@ umask 077
 HSF_LOCALE_ORIG=${LC_ALL:-${LC_CTYPE:-${LANG:-}}}
 export LC_ALL=C
 
-HSF_VERSION='1.1.0'
+HSF_VERSION='1.2.0'
 HSF_SCHEMA='1.0'
 HSF_SELF="${BASH_SOURCE[0]:-$0}"
 HSF_ROOT="$(cd "$(dirname "$HSF_SELF")" 2>/dev/null && pwd)"

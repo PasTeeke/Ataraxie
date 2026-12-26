@@ -88,7 +88,7 @@ param(
     [string] $CatalogPath
 )
 
-$script:HSFVersion = '1.1.0'
+$script:HSFVersion = '1.2.0'
 $script:LevelRank = @{ Essentiel = 1; Standard = 2; Renforce = 3; Eleve = 4; Maximal = 5 }
 
 #region Accès au système (remplaçables par les tests) -----------------------------------------
