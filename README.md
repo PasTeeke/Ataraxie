@@ -271,10 +271,15 @@ s'imprime telle quelle.
 
 Ce qui est corrigé automatiquement : les valeurs de registre, la stratégie d'audit, les droits utilisateur
 (par exemple « Interdire l'accès à cet ordinateur à partir du réseau » pour les comptes locaux, ou
-« Déboguer des programmes » réservé aux Administrateurs) et, au niveau Maximal, l'installation de Sysmon.
+« Déboguer des programmes » réservé aux Administrateurs), le compte Invité désactivé, la taille des journaux
+d'événements (seulement agrandie), Microsoft Defender (protection en temps réel, règle ASR contre le vol
+d'identifiants dans LSASS), le pare-feu actif et bloquant les connexions entrantes par défaut sur les trois
+profils, le spouleur d'impression sur les contrôleurs de domaine, l'exécution automatique et, au niveau
+Maximal, l'installation de Sysmon.
 Pour un droit, l'outil ajoute les comptes exigés sans retirer ceux déjà présents, ou retire seulement ceux
-qu'aucun référentiel n'admet. Le reste (LAPS, administrateurs locaux, BitLocker, pare-feu…) figure au plan
-comme correction manuelle, avec la marche à suivre. Quand les référentiels retenus demandent des valeurs différentes, l'outil
+qu'aucun référentiel n'admet. Le reste (LAPS, administrateurs locaux, BitLocker, VBS et
+Credential Guard, version de Windows, correctifs…) figure au plan comme correction manuelle, avec la marche à
+suivre. Quand les référentiels retenus demandent des valeurs différentes, l'outil
 pose celle qui les satisfait tous ; s'ils se contredisent, la règle passe en correction manuelle.
 
 Sysmon est téléchargé chez Microsoft (download.sysinternals.com), sa signature Microsoft est vérifiée,
@@ -284,7 +289,9 @@ arrière désinstalle Sysmon s'il n'était pas là avant ; un Sysmon déjà inst
 
 Certains réglages peuvent couper un accès : refuser NTLM peut casser des partages anciens, durcir le Bureau
 à distance peut couper une session, et interdire aux comptes locaux l'accès réseau ou le Bureau à distance
-bloque l'administration à distance par un compte local (prévoyez un compte du domaine). Essayez toujours d'abord sur une machine de test, et gardez la
+bloque l'administration à distance par un compte local (prévoyez un compte du domaine). Activer le pare-feu
+ou bloquer les connexions entrantes coupe les services qui n'ont pas de règle d'autorisation : vérifiez celles
+du Bureau à distance et de vos applications avant. Essayez toujours d'abord sur une machine de test, et gardez la
 sauvegarde. En domaine, une stratégie de groupe peut remettre ses propres valeurs : corrigez alors la GPO.
 
 ### Durcir une machine Linux

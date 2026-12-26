@@ -9,8 +9,10 @@
     -Restore remet ces valeurs.
 
     Corrigé automatiquement : valeurs de registre numériques, stratégie d'audit avancée, droits utilisateur
-    (secedit) et, au niveau Maximal, l'installation de Sysmon. Le reste (LAPS, administrateurs locaux,
-    BitLocker, pare-feu…) figure au plan comme correction manuelle, avec la marche à suivre.
+    (secedit), compte Invité, taille des journaux, Microsoft Defender (temps réel, règle ASR LSASS), pare-feu,
+    spouleur sur les contrôleurs de domaine, exécution automatique et, au niveau Maximal, l'installation de
+    Sysmon. Le reste (LAPS, administrateurs locaux, BitLocker, VBS…) figure au plan comme correction manuelle,
+    avec la marche à suivre.
 
 .PARAMETER ResultsPath
     results.json produit par l'audit de cette machine.
@@ -158,6 +160,60 @@ $script:RightSet = {
         if ($LASTEXITCODE -ne 0) { throw ('secedit a refusé le droit {0} (code {1})' -f $Right, $LASTEXITCODE) }
     } finally { Remove-Item -LiteralPath $inf, $db, $log, ($tmp + '.jfm') -Force -ErrorAction SilentlyContinue }
 }
+# Corrections propres à un contrôle « Custom » : Get lit l'état (sauvegardé tel quel), Put le pose (valeur
+# voulue, ou état sauvegardé au retour arrière), Want donne l'état voulu à partir de l'état lu. Les états
+# multiples sont des listes de paires N (nom) / V (valeur), qui survivent au passage par JSON.
+$script:AsrLsassId = '9e6c4e1f-7d60-472f-ba1a-a39ef669e4b2'
+$script:Fixers = @{
+    GuestEnabled = @{
+        Text = 'Compte Invité désactivé'
+        Get  = { param($A) [bool](@(Get-LocalUser | Where-Object { $_.SID.Value -like 'S-1-5-21-*-501' })[0].Enabled) }
+        Want = { param($A, $Cur) $false }
+        Put  = { param($A, $State) $u = @(Get-LocalUser | Where-Object { $_.SID.Value -like 'S-1-5-21-*-501' })[0]; if ($State) { Enable-LocalUser -SID $u.SID } else { Disable-LocalUser -SID $u.SID } }
+    }
+    EventLogSizeKB = @{
+        Text = 'Taille maximale des journaux'
+        Get  = { param($A) @($A.Logs | ForEach-Object { [ordered]@{ N = $_; V = [int64](& $script:RegGet ('HKLM:\SYSTEM\CurrentControlSet\Services\EventLog\{0}' -f $_) 'MaxSize').Value } }) }
+        # On n'agrandit que les journaux trop petits.
+        Want = { param($A, $Cur) @($Cur | ForEach-Object { [ordered]@{ N = $_.N; V = [Math]::Max([int64]$_.V, [int64]$A.MinKB * 1024) } }) }
+        Put  = { param($A, $State) foreach ($p in @($State)) { $null = & wevtutil.exe sl $p.N ('/ms:{0}' -f $p.V); if ($LASTEXITCODE -ne 0) { throw ('wevtutil a refusé {0}' -f $p.N) } } }
+    }
+    DefenderRealtime = @{
+        Text = 'Protection en temps réel de Microsoft Defender activée'
+        Get  = { param($A) [bool](Get-MpPreference).DisableRealtimeMonitoring }
+        Want = { param($A, $Cur) $false }
+        Put  = { param($A, $State) Set-MpPreference -DisableRealtimeMonitoring ([bool]$State) }
+    }
+    AsrLsass = @{
+        Text = 'Règle ASR « vol d''identifiants depuis LSASS » en mode blocage'
+        Get  = { param($A) $p = Get-MpPreference; $i = [array]::IndexOf(@($p.AttackSurfaceReductionRules_Ids), $script:AsrLsassId); if ($i -ge 0) { [int]@($p.AttackSurfaceReductionRules_Actions)[$i] } else { $null } }
+        Want = { param($A, $Cur) 1 }
+        Put  = { param($A, $State) if ($null -eq $State) { Remove-MpPreference -AttackSurfaceReductionRules_Ids $script:AsrLsassId } else { Add-MpPreference -AttackSurfaceReductionRules_Ids $script:AsrLsassId -AttackSurfaceReductionRules_Actions ([int]$State) } }
+    }
+    SpoolerDisabled = @{
+        Text = 'Spouleur d''impression arrêté et désactivé'
+        Get  = { param($A) $sv = Get-Service -Name Spooler; @([ordered]@{ N = 'StartType'; V = [string]$sv.StartType }, [ordered]@{ N = 'Status'; V = [string]$sv.Status }) }
+        Want = { param($A, $Cur) @([ordered]@{ N = 'StartType'; V = 'Disabled' }, [ordered]@{ N = 'Status'; V = 'Stopped' }) }
+        Put  = { param($A, $State)
+            $st = @{}; foreach ($p in @($State)) { $st[$p.N] = $p.V }
+            if ($st.Status -eq 'Stopped') { Stop-Service -Name Spooler -Force }
+            Set-Service -Name Spooler -StartupType $st.StartType
+            if ($st.Status -eq 'Running') { Start-Service -Name Spooler } }
+    }
+    FirewallEnabled = @{
+        Text = 'Pare-feu actif sur les profils domaine, privé et public'
+        Get  = { param($A) @(Get-NetFirewallProfile | ForEach-Object { [ordered]@{ N = [string]$_.Name; V = [string]$_.Enabled } }) }
+        Want = { param($A, $Cur) @($Cur | ForEach-Object { [ordered]@{ N = $_.N; V = 'True' } }) }
+        Put  = { param($A, $State) foreach ($p in @($State)) { Set-NetFirewallProfile -Name $p.N -Enabled $p.V } }
+    }
+    FirewallInboundBlock = @{
+        Text = 'Pare-feu : connexions entrantes bloquées par défaut'
+        Get  = { param($A) @(Get-NetFirewallProfile | ForEach-Object { [ordered]@{ N = [string]$_.Name; V = [string]$_.DefaultInboundAction } }) }
+        Want = { param($A, $Cur) @($Cur | ForEach-Object { [ordered]@{ N = $_.N; V = 'Block' } }) }
+        Put  = { param($A, $State) foreach ($p in @($State)) { Set-NetFirewallProfile -Name $p.N -DefaultInboundAction $p.V } }
+    }
+}
+
 # Noms lisibles des SID les plus courants dans les droits utilisateur.
 $script:SidNames = @{ 'S-1-5-113' = 'Compte local'; 'S-1-5-114' = 'Compte local administrateur'; 'S-1-5-32-544' = 'Administrateurs'; 'S-1-5-32-546' = 'Invités'; 'S-1-5-32-545' = 'Utilisateurs'; 'S-1-1-0' = 'Tout le monde'; 'S-1-5-11' = 'Utilisateurs authentifiés' }
 function Get-HSFSidList { param([string[]] $Sids) (@($Sids) | ForEach-Object { $n = $script:SidNames[$_]; if ($n) { $n } else { $_ } }) -join ', ' }
@@ -330,6 +386,23 @@ function New-HSFHardenPlan {
                     [void]$actions.Add($a)
                 }
             }
+        } elseif ($rule.Check.Type -eq 'Custom' -and $rule.Check.Function -eq 'AutorunDisabled') {
+            # Deux valeurs de registre, voulues ensemble.
+            foreach ($nv in @(@('NoAutorun', 1), @('NoDriveTypeAutoRun', 255))) {
+                $a = Copy-HSFDict $base
+                $a.Type = 'Registry'; $a.Path = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer'; $a.Name = $nv[0]; $a.Value = $nv[1]
+                [void]$actions.Add($a)
+            }
+        } elseif ($rule.Check.Type -eq 'Custom' -and $script:Fixers.ContainsKey([string]$rule.Check.Function)) {
+            $a = Copy-HSFDict $base
+            $a.Type = 'Fix'; $a.Function = [string]$rule.Check.Function; $a.Text = $script:Fixers[$a.Function].Text
+            if ($a.Function -eq 'EventLogSizeKB') {
+                $a.Logs = @('Security'); if ($rule.Check['Log'] -eq 'ApplicationSystem') { $a.Logs = @('Application', 'System') }
+                $a.MinKB = Get-HSFHardenTarget $cons
+                $a.Text = '{0} ({1}) : {2} Ko au moins' -f $a.Text, ($a.Logs -join ', '), $a.MinKB
+                if ($null -eq $a.MinKB) { $why = 'Taille attendue contradictoire entre référentiels' }
+            }
+            if (-not $why) { [void]$actions.Add($a) }
         } elseif ($rule.Check.Type -eq 'UserRight') {
             $t = Get-HSFRightTarget $cons
             if ($null -eq $t) { $why = 'Exigences contradictoires entre référentiels pour ce droit' }
@@ -386,6 +459,8 @@ function Invoke-HSFHardenApply {
         if ($a.Type -eq 'Registry') {
             $cur = & $script:RegGet $a.Path $a.Name
             [void]$saved.Add([ordered]@{ Type = 'Registry'; RuleId = $a.RuleId; Path = $a.Path; Name = $a.Name; Exists = $cur.Exists; Value = $cur.Value; Kind = $cur.Kind })
+        } elseif ($a.Type -eq 'Fix') {
+            [void]$saved.Add([ordered]@{ Type = 'Fix'; RuleId = $a.RuleId; Function = $a.Function; Logs = $a.Logs; State = (& $script:Fixers[$a.Function].Get $a) })
         } elseif ($a.Type -eq 'UserRight') {
             [void]$saved.Add([ordered]@{ Type = 'UserRight'; RuleId = $a.RuleId; Right = $a.Right; Sids = @(& $script:RightGet $a.Right) })
         } elseif ($a.Type -eq 'Install') {
@@ -405,6 +480,10 @@ function Invoke-HSFHardenApply {
                 $kind = 'DWord'
                 & $script:RegSet $a.Path $a.Name $a.Value $kind
                 Write-HSFHardenJournal $JournalPath 'Harden.Set' ('{0} : {1}\{2} = {3}' -f $a.RuleId, $a.Path, $a.Name, $a.Value) $null
+            } elseif ($a.Type -eq 'Fix') {
+                $fx = $script:Fixers[$a.Function]
+                & $fx.Put $a (& $fx.Want $a (& $fx.Get $a))
+                Write-HSFHardenJournal $JournalPath 'Harden.Set' ('{0} : {1}' -f $a.RuleId, $a.Text) $null
             } elseif ($a.Type -eq 'UserRight') {
                 $cur = @(& $script:RightGet $a.Right)
                 if ($a.Mode -eq 'Add') { $new = @(@($cur) + @($a.Sids) | Where-Object { $_ } | Select-Object -Unique) }
@@ -444,6 +523,9 @@ function Invoke-HSFHardenRestore {
                     & $script:RegSet $e.Path $e.Name $e.Value $kind
                 } else { & $script:RegRemove $e.Path $e.Name }
                 Write-HSFHardenJournal $JournalPath 'Harden.Restore' ('{0} : {1}\{2} restaurée' -f $e.RuleId, $e.Path, $e.Name) $null
+            } elseif ($e.Type -eq 'Fix') {
+                & $script:Fixers[[string]$e.Function].Put $e $e.State
+                Write-HSFHardenJournal $JournalPath 'Harden.Restore' ('{0} : état d''origine remis ({1})' -f $e.RuleId, $e.Function) $null
             } elseif ($e.Type -eq 'UserRight') {
                 & $script:RightSet $e.Right @($e.Sids)
                 Write-HSFHardenJournal $JournalPath 'Harden.Restore' ('{0} : droit {1} restauré' -f $e.RuleId, $e.Right) $null
@@ -503,6 +585,7 @@ function Write-HSFHardenReport {
             switch ([string]$a.Type) {
                 'Registry' { $chg = 'Registre <code>{0}\{1}</code> = {2}' -f (& $e $a.Path), (& $e $a.Name), $a.Value }
                 'AuditPolicy' { $chg = 'Audit « {0} » : {1}' -f (& $e $a.Subcategory), $audit[[int]$a.Setting] }
+                'Fix' { $chg = & $e $a.Text }
                 'UserRight' { if ($a.Mode -eq 'Add') { $chg = 'Droit <code>{0}</code> : ajouter {1}' -f $a.Right, (& $e (Get-HSFSidList $a.Sids)) } else { $chg = 'Droit <code>{0}</code> réservé à : {1}' -f $a.Right, (& $e (Get-HSFSidList $a.Sids)) } }
                 default { $chg = 'Installation de {0}' -f (& $e $a.Software) }
             }
@@ -608,6 +691,7 @@ Write-Host ('Durcissement de {0} ({1}), niveau {2} : {3} correction(s) automatiq
 foreach ($a in $plan.Actions) {
     if ($a.Type -eq 'Registry') { Write-Host ('  {0}  {1}\{2} = {3}' -f $a.RuleId, $a.Path, $a.Name, $a.Value) }
     elseif ($a.Type -eq 'Install') { Write-Host ('  {0}  installation : {1}' -f $a.RuleId, $a.Software) }
+    elseif ($a.Type -eq 'Fix') { Write-Host ('  {0}  {1}' -f $a.RuleId, $a.Text) }
     elseif ($a.Type -eq 'UserRight') { $verb = 'ajouter'; if ($a.Mode -ne 'Add') { $verb = 'réservé à' }; Write-Host ('  {0}  droit {1} : {2} {3}' -f $a.RuleId, $a.Right, $verb, (Get-HSFSidList $a.Sids)) }
     else { Write-Host ('  {0}  audit « {1} » : {2}' -f $a.RuleId, $a.Subcategory, @{ 1 = 'succès'; 2 = 'échec'; 3 = 'succès et échec' }[[int]$a.Setting]) }
 }
@@ -621,7 +705,7 @@ if (@($plan.Actions).Count -eq 0) { Write-Host 'Aucune correction automatique à
 if ($plan.Host -ne $env:COMPUTERNAME) { throw ('[HSF.HARD.002] Le plan concerne {0}, la machine actuelle est {1} : application refusée.' -f $plan.Host, $env:COMPUTERNAME) }
 if (-not (Test-HSFAdmin)) { throw '[HSF.HARD.001] L''application exige une session PowerShell en administrateur.' }
 if ([Environment]::Is64BitOperatingSystem -and -not [Environment]::Is64BitProcess) { throw '[HSF.HARD.005] Lancez PowerShell 64 bits : une session 32 bits écrirait dans la mauvaise vue du registre.' }
-Write-Warning 'Certains réglages peuvent couper un accès (NTLM, Bureau à distance…). Testez d''abord sur une machine de test ; la sauvegarde permet de revenir en arrière.'
+Write-Warning 'Certains réglages peuvent couper un accès (NTLM, Bureau à distance, pare-feu…). Testez d''abord sur une machine de test ; la sauvegarde permet de revenir en arrière.'
 if (-not (Confirm-HSF ('Appliquer {0} correction(s) sur {1} ?' -f @($plan.Actions).Count, $plan.Host))) { Write-Host 'Abandon : rien n''a été modifié.'; return }
 $journal = Join-Path -Path $OutputPath -ChildPath 'harden-journal.jsonl'
 $backupPath = Join-Path -Path $OutputPath -ChildPath ('harden-backup-{0}.json' -f $stamp)

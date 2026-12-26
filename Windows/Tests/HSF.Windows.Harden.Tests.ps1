@@ -56,8 +56,18 @@ Describe 'Plan de durcissement' {
         @($Std.Actions).Count | Should -BeGreaterThan 0
         @($Std.Manual).Count | Should -BeGreaterThan 0
     }
-    It 'ne corrige automatiquement que le registre, la stratégie d''audit, les droits et Sysmon' {
-        @($Max.Actions | Where-Object { $_.Type -notin 'Registry', 'AuditPolicy', 'UserRight', 'Install' }).Count | Should -Be 0
+    It 'ne corrige automatiquement que les types connus' {
+        @($Max.Actions | Where-Object { $_.Type -notin 'Registry', 'AuditPolicy', 'UserRight', 'Fix', 'Install' }).Count | Should -Be 0
+    }
+    It 'corrige les contrôles « Custom » pris en charge' {
+        $fix = @($Std.Actions | Where-Object { $_.Type -eq 'Fix' } | ForEach-Object { $_.RuleId -replace '^HSF-W-', '' } | Sort-Object)
+        $fix | Should -Be @('ADM-008', 'DEF-001', 'DEF-002', 'LOG-003', 'LOG-004', 'SYS-005', 'SYS-006')
+        $sec = @($Std.Actions | Where-Object { $_.RuleId -eq 'HSF-W-LOG-003' })[0]
+        @($sec.Logs) | Should -Be @('Security')
+        $sec.MinKB | Should -BeGreaterOrEqual 196608
+        @($Std.Actions | Where-Object { $_.RuleId -eq 'HSF-W-SYS-007' -and $_.Type -eq 'Registry' }).Count | Should -Be 2
+        @((New-Plan 'DC01' 'Standard').Actions | Where-Object { $_.RuleId -eq 'HSF-W-SYS-003' -and $_.Function -eq 'SpoolerDisabled' }).Count | Should -Be 1
+        @($Std.Manual | Where-Object { $_.RuleId -in 'HSF-W-LAPS-001', 'HSF-W-SYS-004', 'HSF-W-VBS-001' }).Count | Should -BeGreaterThan 0
     }
     It 'corrige les droits utilisateur selon le rôle de la machine' {
         $deny = @($Std.Actions | Where-Object { $_.RuleId -eq 'HSF-W-ADM-006' })[0]
@@ -119,6 +129,18 @@ Describe 'Application et retour arrière (registre simulé)' {
         $script:Rights = @{ SeDebugPrivilege = @('S-1-5-32-544', 'S-1-5-21-4000-5000-6000-1001') }
         $script:RightGet = { param($Right) if ($script:Rights.ContainsKey($Right)) { @($script:Rights[$Right]) } else { @() } }
         $script:RightSet = { param($Right, $Sids) $script:Rights[$Right] = @($Sids) }
+        # État simulé de chaque correction « Custom », par contrôle et journaux visés.
+        $script:FixCur = @{
+            'GuestEnabled|' = $true; 'DefenderRealtime|' = $true; 'AsrLsass|' = $null
+            'EventLogSizeKB|Security' = @(@{ N = 'Security'; V = 20971520 })
+            'EventLogSizeKB|Application,System' = @(@{ N = 'Application'; V = 20971520 }, @{ N = 'System'; V = 67108864 })
+            'FirewallEnabled|' = @(@{ N = 'Domain'; V = 'True' }, @{ N = 'Private'; V = 'False' }, @{ N = 'Public'; V = 'False' })
+            'FirewallInboundBlock|' = @(@{ N = 'Domain'; V = 'Block' }, @{ N = 'Private'; V = 'Allow' }, @{ N = 'Public'; V = 'Allow' })
+        }
+        foreach ($fn in @($script:Fixers.Keys)) {
+            $script:Fixers[$fn].Get = { param($A) $script:FixCur['{0}|{1}' -f $A.Function, (@($A.Logs) -join ',')] }
+            $script:Fixers[$fn].Put = { param($A, $State) $script:FixCur['{0}|{1}' -f $A.Function, (@($A.Logs) -join ',')] = $State }
+        }
         $script:Plan = New-Plan 'PC-0042' 'Maximal'
         $reg = @($Plan.Actions | Where-Object { $_.Type -eq 'Registry' })
         # Une valeur existait déjà (type chaîne), les autres étaient absentes.
@@ -127,6 +149,16 @@ Describe 'Application et retour arrière (registre simulé)' {
         $script:Backup = Join-Path -Path $TestDrive -ChildPath 'backup.json'
         $script:Journal = Join-Path -Path $TestDrive -ChildPath 'journal.jsonl'
         $script:Res = Invoke-HSFHardenApply -Plan $Plan -BackupPath $Backup -JournalPath $Journal -SysmonSource 'C:\dl\Sysmon.zip'
+    }
+    It 'pose l''état voulu des contrôles « Custom »' {
+        $FixCur['GuestEnabled|'] | Should -BeFalse
+        $FixCur['DefenderRealtime|'] | Should -BeFalse
+        $FixCur['AsrLsass|'] | Should -Be 1
+        @($FixCur['FirewallEnabled|'] | Where-Object { $_.V -ne 'True' }).Count | Should -Be 0
+        @($FixCur['FirewallInboundBlock|'] | Where-Object { $_.V -ne 'Block' }).Count | Should -Be 0
+        @($FixCur['EventLogSizeKB|Security'])[0].V | Should -BeGreaterOrEqual (196608 * 1024)
+        # Un journal déjà plus grand que le minimum n'est pas réduit.
+        @($FixCur['EventLogSizeKB|Application,System'] | Where-Object { $_.N -eq 'System' })[0].V | Should -Be 67108864
     }
     It 'ajoute les SID exigés et retire les comptes non admis' {
         $Rights.SeDenyNetworkLogonRight | Should -Contain 'S-1-5-113'
@@ -176,6 +208,12 @@ Describe 'Application et retour arrière (registre simulé)' {
         $Sysmon.Uninstalled | Should -Be 1
         @($Rights.SeDebugPrivilege) | Should -Be @('S-1-5-32-544', 'S-1-5-21-4000-5000-6000-1001')
         @($Rights.SeDenyNetworkLogonRight).Count | Should -Be 0
+        $FixCur['GuestEnabled|'] | Should -BeTrue
+        $FixCur['DefenderRealtime|'] | Should -BeTrue
+        $FixCur['AsrLsass|'] | Should -BeNullOrEmpty
+        (@($FixCur['FirewallEnabled|']) | ForEach-Object { $_.V }) -join ',' | Should -Be 'True,False,False'
+        (@($FixCur['FirewallInboundBlock|']) | ForEach-Object { $_.V }) -join ',' | Should -Be 'Block,Allow,Allow'
+        @($FixCur['EventLogSizeKB|Security'])[0].V | Should -Be 20971520
     }
     It 'ne réinstalle ni ne retire un Sysmon déjà présent' {
         $script:Sysmon = @{ Installed = $true; Source = $null; Uninstalled = 0 }

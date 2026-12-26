@@ -5,6 +5,11 @@
 - Durcissement Windows : les droits utilisateur sont corrigés automatiquement (secedit), avec sauvegarde et
   retour arrière. Un droit qui doit contenir des comptes les reçoit sans perdre les autres ; un droit
   réservé (« Déboguer des programmes ») ne garde que les comptes admis.
+- Durcissement Windows : nouvelles corrections automatiques, avec sauvegarde de l'état d'origine et retour
+  arrière : compte Invité désactivé, taille des journaux Sécurité, Application et Système (seulement agrandie),
+  protection en temps réel de Defender, règle ASR LSASS en blocage, pare-feu actif et entrées bloquées par
+  défaut sur les trois profils, spouleur arrêté sur les contrôleurs de domaine, exécution automatique
+  désactivée.
 - Durcissement Linux : nouvelles corrections automatiques, avec sauvegarde et retour arrière :
   `/etc/login.defs` (PASS_MAX_DAYS, ENCRYPT_METHOD, UMASK), sudo (`use_pty`, journal, délai de
   réauthentification, vérifié par `visudo`), déconnexion après inactivité du shell et de SSH, core dumps
